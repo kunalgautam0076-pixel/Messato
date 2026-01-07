@@ -1,16 +1,10 @@
 const express = require("express");
 const router = express.Router();
-const authController = require("../controllers/authController");
-const { verifyUser } = require("../middleware/authMiddleware");
 
-router.post("/login", authController.login);
+const { signup, login } = require("../controllers/authController");
 
-// User dashboard API
-router.get("/user/dashboard", verifyUser("user"), (req, res) => {
-  res.json({
-    message: "Welcome to User Dashboard",
-    userId: req.user.id
-  });
-});
+// ✅ PASS FUNCTION REFERENCE (NO BRACKETS)
+router.post("/signup", signup);
+router.post("/login", login);
 
 module.exports = router;
