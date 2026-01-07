@@ -1,40 +1,106 @@
 import { useState } from "react";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
 
 const AuthTabs = ({ role }) => {
   const [tab, setTab] = useState("login");
 
+  // 🔹 login state
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  // 🔹 signup state
+  const [name, setName] = useState("");
+
+  const navigate = useNavigate();
+
+  // ✅ LOGIN
+  const handleLogin = async () => {
+    try {
+      const res = await axios.post(
+        "http://localhost:5000/api/auth/login",
+        { email, password }
+      );
+
+      alert(res.data.message);
+      navigate("/user-dashboard");
+    } catch (err) {
+      alert(err.response?.data?.message || "Login failed");
+    }
+  };
+
+  // ✅ SIGNUP
+  const handleSignup = async () => {
+    try {
+      const res = await axios.post(
+        "http://localhost:5000/api/auth/signup",
+        {
+          name,
+          email,
+          password
+        }
+      );
+
+      alert(res.data.message);
+
+      // after signup → go to login tab
+      setTab("login");
+      setName("");
+      setPassword("");
+    } catch (err) {
+      alert(err.response?.data?.message || "Signup failed");
+    }
+  };
+
   return (
-    <div className="auth-container">
+    <div>
       <h2>{role === "user" ? "User" : "Vendor"} Access</h2>
 
-      <div className="tabs">
-        <button
-          className={tab === "login" ? "active" : ""}
-          onClick={() => setTab("login")}
-        >
-          Login
-        </button>
+      <button onClick={() => setTab("login")}>Login</button>
+      <button onClick={() => setTab("signup")}>Signup</button>
 
-        <button
-          className={tab === "signup" ? "active" : ""}
-          onClick={() => setTab("signup")}
-        >
-          Signup
-        </button>
-      </div>
+      {/* 🔐 LOGIN FORM */}
+      {tab === "login" && (
+        <div>
+          <input
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
 
-      {tab === "login" ? (
-        <div className="form">
-          <input placeholder="Email" />
-          <input type="password" placeholder="Password" />
-          <button>Login</button>
+          <input
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
+          <button onClick={handleLogin}>Login</button>
         </div>
-      ) : (
-        <div className="form">
-          <input placeholder="Name" />
-          <input placeholder="Email" />
-          <input type="password" placeholder="Password" />
-          <button>Signup</button>
+      )}
+
+      {/* 📝 SIGNUP FORM */}
+      {tab === "signup" && (
+        <div>
+          <input
+            placeholder="Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+
+          <input
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+
+          <input
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            />
+            <button onClick={handleSignup}>Signup</button>
         </div>
       )}
     </div>
