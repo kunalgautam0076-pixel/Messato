@@ -133,9 +133,14 @@ const verifyOtp = async () => {
   required
 />
 
-<button type="button" onClick={sendOtp}>
+<button
+  type="button"
+  onClick={sendOtp}
+  className="otp-btn send"
+>
   Send OTP
 </button>
+
 {otpSent && (
   <>
     <input
@@ -143,13 +148,19 @@ const verifyOtp = async () => {
       placeholder="Enter OTP"
       value={otp}
       onChange={(e) => setOtp(e.target.value)}
+      className="otp-input"
     />
 
-    <button type="button" onClick={verifyOtp}>
+    <button
+      type="button"
+      onClick={verifyOtp}
+      className="otp-btn verify"
+    >
       Verify OTP
     </button>
   </>
 )}
+
 
 {otpVerified && (
   <p style={{ color: "green" }}>Phone number verified ✔</p>

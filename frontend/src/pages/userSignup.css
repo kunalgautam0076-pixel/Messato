@@ -1,79 +1,192 @@
+/* ===== PAGE BACKGROUND ===== */
 .signup-page {
   height: 100vh;
   background: #7a7a7a;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-family: "Segoe UI", sans-serif;
 }
 
+/* ===== CARD ===== */
 .signup-card {
   width: 900px;
-  height: 520px;
-  background: white;
+  height: 560px;
+  background: #ffffff;
   display: flex;
-  border-radius: 20px;
+  border-radius: 22px;
   overflow: hidden;
-  box-shadow: 0 30px 60px rgba(0,0,0,0.35);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
 }
 
-/* LEFT */
+/* ===== LEFT PANEL ===== */
 .signup-left {
   width: 45%;
   background: linear-gradient(135deg, #4f6df5, #5b7cfa);
   color: white;
-  padding: 50px;
+  padding: 60px 50px;
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 
 .signup-left h1 {
-  font-size: 2.4rem;
+  font-size: 3rem;
+  margin-bottom: 20px;
 }
 
-/* RIGHT */
+.signup-left p {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  opacity: 0.95;
+}
+
+/* ===== RIGHT PANEL ===== */
 .signup-right {
   width: 55%;
-  padding: 50px 60px;
+   padding: 55px 60px;
+  overflow-y: auto; 
 }
 
 .signup-right h2 {
-  color: #3f5efb;
-  margin-bottom: 25px;
+  font-size: 2rem;
+  color: #4f6df5;
+  margin-bottom: 10px;
+  margin-top:1px;
+}
+.signup-right::-webkit-scrollbar {
+  width: 6px;
 }
 
+.signup-right::-webkit-scrollbar-thumb {
+  background: #c5cfff;
+  border-radius: 10px;
+}
+
+.signup-right::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ===== FORM ===== */
+.signup-right form {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== INPUT FIELDS ===== */
 .signup-right input {
   width: 100%;
-  padding: 14px;
-  margin-bottom: 18px;
-  border-radius: 10px;
+  padding: 15px 18px;
+  margin-bottom: 16px;
+  border-radius: 14px;
   border: none;
   background: #eef3ff;
+  font-size: 0.95rem;
   outline: none;
 }
 
-.signup-btn {
+.signup-right input:focus {
+  box-shadow: 0 0 0 2px rgba(79, 94, 251, 0.35);
+}
+
+/* ===== SEND OTP BUTTON ===== */
+.otp-btn.send {
   width: 100%;
-  padding: 14px;
-  background: linear-gradient(135deg, #4f6df5, #5b7cfa);
-  color: white;
-  border: none;
+  height: 48px;
+  margin-bottom: 16px;
   border-radius: 12px;
+  border: none;
+  background: #4f6df5;
+  color: #fff;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.otp-btn.send:hover {
+  background: #3f5efb;
+}
+
+/* ===== OTP INPUT ===== */
+.otp-input {
+  width: 100%;
+  padding: 15px 18px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  border: none;
+  background: #eef3ff;
+  font-size: 0.95rem;
+}
+
+/* ===== VERIFY OTP BUTTON ===== */
+.otp-btn.verify {
+  width: 100%;
+  height: 48px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: none;
+  background: #5b7cfa;
+  color: #fff;
+  font-size: 0.95rem;
   cursor: pointer;
 }
 
+.otp-btn.verify:hover {
+  background: #3f5efb;
+}
+
+/* ===== OTP SUCCESS TEXT ===== */
+.signup-right p {
+  font-size: 0.9rem;
+  margin-bottom: 10px;
+}
+
+/* ===== CREATE ACCOUNT BUTTON ===== */
+.signup-btn {
+  width: 100%;
+  height: 52px;
+  margin-top: 10px;
+  border-radius: 14px;
+  border: none;
+  background: linear-gradient(135deg, #4f6df5, #5b7cfa);
+  color: white;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.signup-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(79, 94, 251, 0.4);
+}
+
+/* ===== LOGIN LINK ===== */
 .login-link {
-  margin-top: 15px;
+  margin-top: 16px;
   text-align: center;
   font-size: 0.9rem;
 }
 
 .login-link span {
   color: #4f6df5;
-  cursor: pointer;
   font-weight: 600;
+  cursor: pointer;
 }
-.password p{
-    color: "red";
-    font-size: "0.9rem";
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 900px) {
+  .signup-card {
+    flex-direction: column;
+    width: 90%;
+  }
+
+  .signup-left,
+  .signup-right {
+    width: 100%;
+  }
+
+  .signup-left {
+    text-align: center;
+  }
 }
