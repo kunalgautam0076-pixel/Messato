@@ -1,5 +1,5 @@
 import {  useState } from "react";
-import "";
+import "./searchBar.css";
 
 const SearchBar = () => {
   const [location, setLocation] = useState("");
@@ -35,7 +35,7 @@ const SearchBar = () => {
 
   return (
     <div className="search-container">
-      <h1>Order Healthy and Delicious Home Food</h1>
+      
 
       <div className="search-box">
         {/* Location Input */}
