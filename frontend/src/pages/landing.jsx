@@ -1,14 +1,16 @@
-import { useNavigate } from "react-router-dom";
+// import { useNavigate } from "react-router-dom";
 import "./Landing.css";
 import Navbar from "../components/navbar"
 import foodVideo from "../assets/3578-172488167_small.mp4"
+import SearchBar from "../components/searchBar"
 
 const Landing = () => {
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
 
   return (
     <>
     <Navbar/>
+    <SearchBar/>
     <section className="video-hero">
       
       {/* Background Video */}
@@ -27,20 +29,7 @@ const Landing = () => {
         <p>Fresh • Hygienic • Homemade food near you</p>
 
 
-      <div className="role-box">
-        <div className="card" onClick={() => navigate("/user-auth")}>
-          👤
-          <h3>Continue as User</h3>
-          <p>Order fresh homemade food</p>
-        </div>
-
-        <div className="card" onClick={() => navigate("/vendor-auth")}>
-          🏪
-          <h3>Continue as Vendor</h3>
-          <p>Sell your tiffin service</p>
-        </div>
-      </div>
-    </div>
+     </div>
     <div className="scroll-down">Scroll down ⌄</div>
 
     </section>

@@ -14,6 +14,8 @@ const Navbar = () => {
         <li onClick={() => navigate("/")}>Home</li>
         <li onClick={() => navigate("/about")}>About</li>
         <li onClick={() => navigate("/contact")}>Contact</li>
+        <li onClick={() => navigate("/Menu")}>Menu</li>
+        
       </ul>
 
       <div className="nav-actions">
