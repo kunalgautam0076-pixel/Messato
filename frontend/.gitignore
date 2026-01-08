@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# encrypyted data not going in the github
+.env
+backend/.env
