@@ -1,10 +1,13 @@
 import { useState } from "react";
 import axios from "axios";
 import "../pages/userLogin.css"
+import { useNavigate } from "react-router-dom";
+import "./userSignup.css";
 
 function UserLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+    const navigate = useNavigate();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -14,12 +17,17 @@ function UserLogin() {
         "http://localhost:5000/api/auth/login",
         { email, password }
       );
+localStorage.setItem("token", res.data.token);
 
+      // 🔥 REDIRECT (YOU ALREADY HAVE THIS)
+      navigate("/user-dashboard");
       alert(res.data.message); 
     } catch (err) {
       alert(err.response.data.message); 
     }
   };
+  
+
 
   return (
    <div className="login-page">
@@ -33,7 +41,7 @@ function UserLogin() {
             Order fresh homemade tiffins from trusted vendors near you.
           </p>
 
-          <button className="outline-btn">
+          <button className="outline-btn"onClick={() => navigate("/user-signup")}>
             New User? Register
           </button>
         </div>

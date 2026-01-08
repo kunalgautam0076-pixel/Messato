@@ -19,7 +19,7 @@ const Navbar = () => {
       </ul>
 
       <div className="nav-actions">
-        <button onClick={() => navigate("/user-auth")}>User</button>
+        <button onClick={() => navigate("/user-login")}>User</button>
         <button onClick={() => navigate("/vendor-auth")} className="vendor-btn">
           Vendor
         </button>

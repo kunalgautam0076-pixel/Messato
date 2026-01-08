@@ -1,0 +1,79 @@
+.signup-page {
+  height: 100vh;
+  background: #7a7a7a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.signup-card {
+  width: 900px;
+  height: 520px;
+  background: white;
+  display: flex;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 30px 60px rgba(0,0,0,0.35);
+}
+
+/* LEFT */
+.signup-left {
+  width: 45%;
+  background: linear-gradient(135deg, #4f6df5, #5b7cfa);
+  color: white;
+  padding: 50px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.signup-left h1 {
+  font-size: 2.4rem;
+}
+
+/* RIGHT */
+.signup-right {
+  width: 55%;
+  padding: 50px 60px;
+}
+
+.signup-right h2 {
+  color: #3f5efb;
+  margin-bottom: 25px;
+}
+
+.signup-right input {
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 18px;
+  border-radius: 10px;
+  border: none;
+  background: #eef3ff;
+  outline: none;
+}
+
+.signup-btn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #4f6df5, #5b7cfa);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.login-link {
+  margin-top: 15px;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.login-link span {
+  color: #4f6df5;
+  cursor: pointer;
+  font-weight: 600;
+}
+.password p{
+    color: "red";
+    font-size: "0.9rem";
+}
