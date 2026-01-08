@@ -9,6 +9,7 @@ import VendorAuth from "./pages/VendorAuth";
 
 function App() {
   return (
+  
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/user-auth" element={<UserAuth />} />
