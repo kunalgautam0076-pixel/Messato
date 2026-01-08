@@ -7,7 +7,63 @@
   justify-content: center;
   text-align: center;
 }
+.video-hero {
+  position: relative;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+}
+.bg-video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: 100%;
+  min-height: 100%;
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+  z-index: 1;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 2;
+}
+.hero-content {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+}
 
+.hero-content h1 {
+  font-size: 56px;
+  font-weight: 700;
+}
+
+.hero-content h2 {
+  margin-top: 10px;
+  font-size: 32px;
+}
+
+.hero-content p {
+  margin: 18px 0 35px;
+  font-size: 18px;
+  opacity: 0.9;
+}
+.scroll-down {
+  position: absolute;
+  bottom: 30px;
+  font-size: 14px;
+  opacity: 0.8;
+  text-align: center;
+}
 .logo {
   font-size: 52px;
   color: #5c76eb;
@@ -25,20 +81,61 @@
 }
 
 .card {
-  width: 260px;
-  padding: 30px;
-  border-radius: 16px;
-  background: #fff;
+background: white;
+  border-radius: 22px;
+  padding: 40px 30px;
+  width: 360px;
+  text-align: center;
   cursor: pointer;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-  transition: transform 0.3s ease;
+
+  border: 2px solid transparent;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+
+  transition: all 0.35s ease;
+}
+.card:active {
+  transform: scale(0.98);
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
 }
 
 .card:hover {
-  transform: translateY(-8px);
+ transform: translateY(-12px) scale(1.03);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.25);
+  border-color: #4c39ef;
 }
 
 .card h3 {
   margin-top: 10px;
   color: #2f4f2f;
+}
+.card i,
+.card span,
+.card svg {
+  font-size: 34px;
+  display: inline-block;
+  margin-bottom: 15px;
+  transition: transform 0.35s ease;
+}
+
+.card:hover i,
+.card:hover span,
+.card:hover svg {
+  transform: scale(1.2) rotate(-5deg);
+}
+.card p{margin-top: 8px;
+  font-size: 15px;
+  color: #555;}
+ 
+@media (max-width: 768px) {
+  .hero-content h1 {
+    font-size: 40px;
+  }
+
+  .hero-content h2 {
+    font-size: 24px;
+  }
+
+  .hero-buttons {
+    flex-direction: column;
+  }
 }

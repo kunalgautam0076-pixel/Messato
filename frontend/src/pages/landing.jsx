@@ -1,15 +1,31 @@
 import { useNavigate } from "react-router-dom";
 import "./Landing.css";
+import Navbar from "../components/navbar"
+import foodVideo from "../assets/3578-172488167_small.mp4"
 
 const Landing = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="landing">
-      <h1 className="logo">Messato</h1>
-      <p className="tagline">
-        Fresh • Home-style • Tiffin Services
-      </p>
+    <>
+    <Navbar/>
+    <section className="video-hero">
+      
+      {/* Background Video */}
+      <video
+        className="bg-video"
+        src={foodVideo}
+        autoPlay
+        loop
+        muted
+        playsInline
+      />
+      <div className="overlay"></div>
+      <div className="hero-content">
+        <h1>Messato</h1>
+        <h2>India’s trusted home-style tiffin service</h2>
+        <p>Fresh • Hygienic • Homemade food near you</p>
+
 
       <div className="role-box">
         <div className="card" onClick={() => navigate("/user-auth")}>
@@ -25,6 +41,10 @@ const Landing = () => {
         </div>
       </div>
     </div>
+    <div className="scroll-down">Scroll down ⌄</div>
+
+    </section>
+    </>
   );
 };
 
