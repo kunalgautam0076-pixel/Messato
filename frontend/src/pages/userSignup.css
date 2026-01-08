@@ -62,6 +62,8 @@
 .signup-right::-webkit-scrollbar-thumb {
   background: #c5cfff;
   border-radius: 10px;
+
+
 }
 
 .signup-right::-webkit-scrollbar-track {
