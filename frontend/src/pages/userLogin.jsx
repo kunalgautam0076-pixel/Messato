@@ -1,5 +1,6 @@
 import { useState } from "react";
 import axios from "axios";
+import "../pages/userLogin.css"
 
 function UserLogin() {
   const [email, setEmail] = useState("");
@@ -21,20 +22,51 @@ function UserLogin() {
   };
 
   return (
-    <form onSubmit={handleLogin}>
-      <input
-        placeholder="Email"
-        onChange={(e) => setEmail(e.target.value)}
-      />
+   <div className="login-page">
+      <div className="login-card">
 
-      <input
-        type="password"
-        placeholder="Password"
-        onChange={(e) => setPassword(e.target.value)}
-      />
+        {/* LEFT PANEL */}
+        <div className="login-left">
+          <h1>Messato</h1>
+          <h3>Welcome Back</h3>
+          <p>
+            Order fresh homemade tiffins from trusted vendors near you.
+          </p>
 
-      <button type="submit" >Login</button>
-    </form>
+          <button className="outline-btn">
+            New User? Register
+          </button>
+        </div>
+
+        {/* RIGHT PANEL */}
+        <div className="login-right">
+          <h2>User Login</h2>
+
+          <form onSubmit={handleLogin}>
+            <input
+              type="email"
+              placeholder="Email address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+
+            <input
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+
+            <button type="submit" className="login-btn">
+              Login
+            </button>
+          </form>
+        </div>
+
+      </div>
+    </div>
   );
 }
 
