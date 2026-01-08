@@ -1,16 +1,15 @@
 const sqlite3 = require("sqlite3").verbose();
 const path = require("path");
 
-// 🔴 IMPORTANT: absolute path to DB
-const dbPath = path.join(__dirname, "..", "database", "mess.db");
+const dbPath = path.resolve(__dirname, "../database/mess.db");
 
-console.log("Using DB file:", dbPath);
+console.log("✅ Using DB file:", dbPath);
 
 const db = new sqlite3.Database(dbPath, (err) => {
   if (err) {
-    console.error("Database connection failed:", err.message);
+    console.error("❌ Database connection failed:", err.message);
   } else {
-    console.log("Connected to SQLite database");
+    console.log("✅ Connected to SQLite database");
   }
 });
 
