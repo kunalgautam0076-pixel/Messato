@@ -1,17 +1,15 @@
 .dashboard-container {
-  padding: 30px;
-  background: #f4f6fb;
-  min-height: 100vh;
+  padding: 0;
 }
 
 .dashboard-title {
-  margin-bottom: 25px;
+  margin-bottom: 20px;
   color: #333;
 }
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 20px;
 }
 
@@ -19,12 +17,8 @@
   background: #fff;
   padding: 20px;
   border-radius: 14px;
-  box-shadow: 0 10px 20px rgba(0,0,0,0.08);
-  transition: transform 0.2s ease;
-}
-
-.stat-card:hover {
-  transform: translateY(-5px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+  text-align: center;
 }
 
 .stat-title {
@@ -36,4 +30,13 @@
 .stat-value {
   font-size: 22px;
   color: #4169e1;
+  font-weight: bold;
 }
+
+/* 📱 MOBILE */
+@media (max-width: 480px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

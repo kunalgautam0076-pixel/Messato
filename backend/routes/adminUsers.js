@@ -4,29 +4,19 @@ const verifyAdmin = require("../middleware/verifyAdmin");
 
 const router = express.Router();
 
-/**
- * GET /api/admin/users
- * Fetch all users (admin only)
- */
+// GET all users (admin only)
 router.get("/users", verifyAdmin, (req, res) => {
-  db.all(
-    "SELECT id, name, email, created_at FROM users",
-    [],
-    (err, users) => {
-      if (err) {
-        return res.status(500).json({
-          message: "DB error",
-          error: err.message
-        });
-      }
-
-      res.json({
-        message: "Users fetched successfully",
-        users
-      });
+  db.all("SELECT * FROM users", [], (err, users) => {
+    if (err) {
+      console.log("DB ERROR:", err.message);
+      return res.status(500).json({ message: "DB error", error: err.message });
     }
-  );
-});
 
+    console.log("USERS FETCHED:", users.length);
+    res.json({
+      users
+    });
+  });
+});
 
 module.exports = router;

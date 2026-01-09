@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 
-const AdminNavbar = () => {
+const AdminNavbar = ({ toggle }) => {
   const navigate = useNavigate();
 
   const logout = () => {
@@ -11,7 +11,11 @@ const AdminNavbar = () => {
 
   return (
     <header className="navbar">
-      <h3>Admin Panel</h3>
+      <div className="navbar-left">
+        <button className="menu-btn" onClick={toggle}>☰</button>
+        <h3>Admin Panel</h3>
+      </div>
+
       <button onClick={logout}>Logout</button>
     </header>
   );
