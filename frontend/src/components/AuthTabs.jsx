@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
@@ -5,11 +6,11 @@ import { useNavigate } from "react-router-dom";
 const AuthTabs = ({ role }) => {
   const [tab, setTab] = useState("login");
 
-  // 🔹 common state
+  // login state
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  // 🔹 signup only
+  // signup state
   const [name, setName] = useState("");
 
   const navigate = useNavigate();
@@ -44,8 +45,6 @@ const AuthTabs = ({ role }) => {
       );
 
       alert(res.data.message);
-
-      // reset
       setTab("login");
       setName("");
       setPassword("");
@@ -63,7 +62,6 @@ const AuthTabs = ({ role }) => {
         <button onClick={() => setTab("signup")}>Signup</button>
       </div>
 
-      {/* 🔐 LOGIN */}
       {tab === "login" && (
         <form onSubmit={handleLogin}>
           <input
@@ -83,7 +81,6 @@ const AuthTabs = ({ role }) => {
         </form>
       )}
 
-      {/* 📝 SIGNUP */}
       {tab === "signup" && (
         <form onSubmit={handleSignup}>
           <input
@@ -105,8 +102,8 @@ const AuthTabs = ({ role }) => {
             onChange={(e) => setPassword(e.target.value)}
           />
 
-          <button type="submit">Signup</button>
-        </form>
+          <button onClick={handleSignup}>Signup</button>
+        </div>
       )}
     </div>
   );
