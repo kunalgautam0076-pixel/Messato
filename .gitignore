@@ -1,3 +1,6 @@
+
+node_modules
+=======
 # Node modules
 node_modules/
 
@@ -28,4 +31,5 @@ Thumbs.db
 *.db
 
 # Package lock (o
+
 

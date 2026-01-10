@@ -1,6 +1,7 @@
 const db = require("../config/db");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+bcrypt.hash("admin123", 10).then(console.log);
 
 exports.signup = (req, res) => {
   const { name, email, password,user_number } = req.body;
