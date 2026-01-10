@@ -7,90 +7,106 @@ const UserSignup = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [phone, setPhone] = useState("");
-const [otp, setOtp] = useState("");
-const [otpSent, setOtpSent] = useState(false);
-const [otpVerified, setOtpVerified] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
 
   const navigate = useNavigate();
 
- const handleSignup = async () => {
+  // ✅ SIGNUP
+  const handleSignup = async (e) => {
+    e.preventDefault();
 
-  // 🔥 Confirm password validation
-  if (password !== confirmPassword) {
-    alert("Passwords do not match");
-    return;
-  }
+    if (!otpVerified) {
+      alert("Please verify phone number first");
+      return;
+    }
 
-  const res = await fetch("/api/signup", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name,
-      email,
-      password
-    })
-  });
+    if (password !== confirmPassword) {
+      alert("Passwords do not match");
+      return;
+    }
 
-  const data = await res.json();
+    const res = await fetch(
+      "http://localhost:5000/api/auth/signup",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email,
+          password,
+          user_number: phone
+        })
+      }
+    );
 
-  if (res.ok) {
-    alert("Signup successful");
-    navigate("/user-login");
-  } else {
-    alert(data.message);
-  }
-};
+    const data = await res.json();
 
-const sendOtp = async () => {
-  if (phone.length !== 10) {
-    alert("Enter valid 10-digit phone number");
-    return;
-  }
+    if (res.ok) {
+      alert("Signup successful");
+      navigate("/user-login");
+    } else {
+      alert(data.message || "Signup failed");
+    }
+  };
 
-  const res = await fetch("http://localhost:5000/api/send-otp", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ phone })
-  });
+  // ✅ SEND OTP
+  const sendOtp = async () => {
+    if (phone.length !== 10) {
+      alert("Enter valid 10-digit phone number");
+      return;
+    }
 
-  const data = await res.json();
+    const res = await fetch(
+      "http://localhost:5000/api/send-otp",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone })
+      }
+    );
 
-  if (res.ok) {
-    setOtpSent(true);
-    alert("OTP sent successfully");
-  } else {
-    alert(data.message || "Failed to send OTP");
-  }
-};
-const verifyOtp = async () => {
-  const res = await fetch("http://localhost:5000/api/verify-otp", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ phone, otp })
-  });
+    const data = await res.json();
 
-  const data = await res.json();
+    if (res.ok) {
+      setOtpSent(true);
+      alert("OTP sent successfully");
+    } else {
+      alert(data.message || "Failed to send OTP");
+    }
+  };
 
-  if (res.ok) {
-    setOtpVerified(true);
-    alert(data.message); // 👈 USED
-  } else {
-    alert(data.message || "Invalid OTP");
-  }
-};
+  // ✅ VERIFY OTP
+  const verifyOtp = async () => {
+    const res = await fetch(
+      "http://localhost:5000/api/verify-otp",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, otp })
+      }
+    );
 
+    const data = await res.json();
+
+    if (res.ok) {
+      setOtpVerified(true);
+      alert(data.message);
+    } else {
+      alert(data.message || "Invalid OTP");
+    }
+  };
 
   return (
     <div className="signup-page">
       <div className="signup-card">
 
-        {/* LEFT PANEL */}
         <div className="signup-left">
           <h1>Messato</h1>
           <p>Create your account and enjoy homemade meals near you</p>
         </div>
 
-        {/* RIGHT PANEL */}
         <div className="signup-right">
           <h2>User Signup</h2>
 
@@ -118,53 +134,51 @@ const verifyOtp = async () => {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
+
             <input
-        type="password"
-        placeholder="ConfirmPassword"
-        value={confirmPassword}
-        onChange={(e) => setConfirmPassword(e.target.value)}
-        required
-      />
-      <input
-  type="tel"
-  placeholder="Phone Number"
-  value={phone}
-  onChange={(e) => setPhone(e.target.value)}
-  required
-/>
+              type="password"
+              placeholder="Confirm Password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
 
-<button
-  type="button"
-  onClick={sendOtp}
-  className="otp-btn send"
->
-  Send OTP
-</button>
+            <input
+              type="tel"
+              placeholder="Phone Number"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              required
+            />
 
-{otpSent && (
-  <>
-    <input
-      type="text"
-      placeholder="Enter OTP"
-      value={otp}
-      onChange={(e) => setOtp(e.target.value)}
-      className="otp-input"
-    />
+            <button type="button" onClick={sendOtp} className="otp-btn send">
+              Send OTP
+            </button>
 
-    <button
-      type="button"
-      onClick={verifyOtp}
-      className="otp-btn verify"
-    >
-      Verify OTP
-    </button>
-  </>
-)}
+            {otpSent && (
+              <>
+                <input
+                  type="text"
+                  placeholder="Enter OTP"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                />
 
+                <button
+                  type="button"
+                  onClick={verifyOtp}
+                  className="otp-btn verify"
+                >
+                  Verify OTP
+                </button>
+              </>
+            )}
 
-{otpVerified && (
-  <p style={{ color: "green" }}>Phone number verified ✔</p>
-)}
+            {otpVerified && (
+              <p style={{ color: "green" }}>
+                Phone number verified ✔
+              </p>
+            )}
 
             <button type="submit" className="signup-btn">
               Create Account
@@ -178,10 +192,9 @@ const verifyOtp = async () => {
             </span>
           </p>
         </div>
-
       </div>
     </div>
-     );
+  );
 };
 
 export default UserSignup;

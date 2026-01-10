@@ -12,6 +12,7 @@ const AuthTabs = ({ role }) => {
 
   // signup state
   const [name, setName] = useState("");
+  const [userNumber, setUserNumber] = useState("")
 
   const navigate = useNavigate();
 
@@ -27,7 +28,6 @@ const AuthTabs = ({ role }) => {
 
       localStorage.setItem("token", res.data.token);
       alert(res.data.message);
-
       navigate("/user-dashboard");
     } catch (err) {
       alert(err.response?.data?.message || "Login failed");
@@ -35,19 +35,23 @@ const AuthTabs = ({ role }) => {
   };
 
   // ✅ SIGNUP
-  const handleSignup = async (e) => {
-    e.preventDefault();
-
+  const handleSignup = async () => {
     try {
       const res = await axios.post(
         "http://localhost:5000/api/auth/signup",
-        { name, email, password }
+        {
+          name,
+          email,
+          password,
+          user_number: userNumber
+        }
       );
 
       alert(res.data.message);
       setTab("login");
       setName("");
       setPassword("");
+      setUserNumber("");
     } catch (err) {
       alert(err.response?.data?.message || "Signup failed");
     }
@@ -57,13 +61,11 @@ const AuthTabs = ({ role }) => {
     <div>
       <h2>{role === "user" ? "User" : "Vendor"} Access</h2>
 
-      <div style={{ marginBottom: "15px" }}>
-        <button onClick={() => setTab("login")}>Login</button>
-        <button onClick={() => setTab("signup")}>Signup</button>
-      </div>
+      <button onClick={() => setTab("login")}>Login</button>
+      <button onClick={() => setTab("signup")}>Signup</button>
 
       {tab === "login" && (
-        <form onSubmit={handleLogin}>
+        <div>
           <input
             placeholder="Email"
             value={email}
@@ -77,12 +79,12 @@ const AuthTabs = ({ role }) => {
             onChange={(e) => setPassword(e.target.value)}
           />
 
-          <button type="submit">Login</button>
-        </form>
+          <button onClick={handleLogin}>Login</button>
+        </div>
       )}
 
       {tab === "signup" && (
-        <form onSubmit={handleSignup}>
+        <div>
           <input
             placeholder="Name"
             value={name}
@@ -101,6 +103,11 @@ const AuthTabs = ({ role }) => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+ <input
+            placeholder="Phone Number"
+            value={userNumber}
+            onChange={(e) => setUserNumber(e.target.value)}
+          />
 
           <button onClick={handleSignup}>Signup</button>
         </div>
@@ -110,3 +117,5 @@ const AuthTabs = ({ role }) => {
 };
 
 export default AuthTabs;
+
+

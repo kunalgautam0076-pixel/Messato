@@ -4,9 +4,9 @@ const jwt = require("jsonwebtoken");
 bcrypt.hash("admin123", 10).then(console.log);
 
 exports.signup = (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password,user_number } = req.body;
 
-  if (!name || !email || !password) {
+  if (!name || !email || !password||!user_number) {
     return res.status(400).json({ message: "All fields required" });
   }
 
@@ -29,8 +29,8 @@ exports.signup = (req, res) => {
         }
 
         db.run(
-          "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)",
-          [name, email, hashedPassword, "user"],
+          "INSERT INTO users (name, email, password, role,user_number) VALUES (?, ?, ?, ?,?)",
+          [name, email, hashedPassword, "user",user_number],
           function (err) {
             if (err) {
               console.error("INSERT ERROR:", err.message);

@@ -1,9 +1,11 @@
 import { useState } from "react";
 import axios from "axios";
 import "./vendorAuth.css";
+import { useNavigate } from "react-router-dom";
 
 const VendorAuth = () => {
-  // ✅ ALL STATES INSIDE COMPONENT
+  const navigate = useNavigate(); // ✅ INSIDE component
+
   const [isSignup, setIsSignup] = useState(true);
 
   const [shopName, setShopName] = useState("");
@@ -27,24 +29,24 @@ const VendorAuth = () => {
 
       alert("Vendor Registered Successfully");
     } catch (err) {
-      alert("Signup failed");
+      alert(err.response?.data?.message || "Signup failed");
     }
   };
 
   // ✅ VENDOR LOGIN
-  const handleVendorLogin = async () => {
+   const handleVendorLogin = async () => {
     try {
-      await axios.post("http://localhost:5000/api/vendor/login", {
-        email,
-        password
-      });
+      const res = await axios.post(
+        "http://localhost:5000/api/vendor/login",
+        { email, password }
+      );
 
-      alert("Vendor Login Successful");
+      alert(res.data.message);
+      navigate("/vendor-dashboard");
     } catch (err) {
-      alert("Login failed");
+      alert(err.response?.data?.message || "Login failed");
     }
   };
-
   return (
     <div className="vendor-auth-page">
       <div className={`vendor-container ${isSignup ? "slide" : ""}`}>
@@ -119,6 +121,7 @@ const VendorAuth = () => {
           />
 
           <button
+            type="button"   // 🔥 prevent auto submit
             className="submit-btn"
             onClick={isSignup ? handleVendorSignup : handleVendorLogin}
           >
