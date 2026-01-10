@@ -126,6 +126,101 @@ background: white;
   font-size: 15px;
   color: #555;}
  
+  /* HOW IT WORKS SECTION */
+.how-it-works {
+  padding: 80px 20px;
+  background: #fffaf5;
+  text-align: center;
+}
+
+.how-it-works h2 {
+  font-size: 2.5rem;
+  margin-bottom: 50px;
+  color: #2d2d2d;
+  font-weight: 700;
+}
+
+/* Steps Container */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 25px;
+  max-width: 1200px;
+  margin: auto;
+}
+
+/* Individual Step Card */
+.step-card {
+  background: #ffffff;
+  padding: 30px 20px;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+  transition: all 0.35s ease;
+  position: relative;
+}
+
+/* Hover Effect */
+.step-card:hover {
+  transform: translateY(-12px);
+  box-shadow: 0 20px 45px rgba(255, 165, 0, 0.25);
+}
+
+/* Icon */
+.step-icon {
+  font-size: 2.8rem;
+  display: inline-block;
+  margin-bottom: 18px;
+}
+
+/* Title */
+.step-card h3 {
+  font-size: 1.25rem;
+  margin-bottom: 10px;
+  color: #333;
+}
+
+/* Description */
+.step-card p {
+  font-size: 0.95rem;
+  color: #666;
+  line-height: 1.6;
+}
+
+/* Accent Border on Hover */
+.step-card::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  width: 0;
+  background: linear-gradient(90deg, #ff9800, #ff5722);
+  border-radius: 0 0 18px 18px;
+  transition: width 0.35s ease;
+}
+
+.step-card:hover::after {
+  width: 100%;
+}
+.about-mission{
+  font-size: 1rem;
+  font-weight: 500;
+  color: #333;
+  border-left: 4px solid #6952eb;
+  padding-left: 15px;
+  font-family:'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+}
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .how-it-works h2 {
+    font-size: 2rem;
+  }
+
+  .step-card {
+    padding: 25px 18px;
+  }
+}
+
 @media (max-width: 768px) {
   .hero-content h1 {
     font-size: 40px;
