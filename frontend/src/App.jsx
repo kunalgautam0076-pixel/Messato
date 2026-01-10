@@ -6,6 +6,7 @@ import UserSignup from "./pages/userSignup";
 import UserDashboard from "./pages/userDashboard";
 import UserAuth from "./pages/UserAuth";
 import VendorAuth from "./pages/VendorAuth";
+import Users from "./components/Users";
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
       <Route path="/user-signup" element={<UserSignup />} />
       <Route path="/user-dashboard" element={<UserDashboard />} />
       <Route path="/vendor-auth" element={<VendorAuth />} />
+      <Route path="users" element={<Users />} />
     </Routes>
   );
 }
