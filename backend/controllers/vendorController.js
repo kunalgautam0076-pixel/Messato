@@ -1,7 +1,5 @@
-
-
-
 const Vendor = require("../models/vendorModel");
+const bcrypt = require("bcryptjs");
 
 // 🔹 VENDOR SIGNUP
 exports.vendorSignup = (req, res) => {
@@ -25,8 +23,15 @@ exports.vendorSignup = (req, res) => {
     },
     (err) => {
       if (err) {
-        return res.status(400).json({
-          message: "Vendor already exists"
+        if (err.message === "VENDOR_EXISTS") {
+          return res.status(400).json({
+            message: "Vendor already exists"
+          });
+        }
+
+        return res.status(500).json({
+          message: "Server error",
+          error: err.message
         });
       }
 
@@ -37,24 +42,24 @@ exports.vendorSignup = (req, res) => {
   );
 };
 
-// 🔹 VENDOR LOGIN
+
 exports.vendorLogin = (req, res) => {
   const { email, password } = req.body;
 
-  Vendor.findVendorByEmail(email, (err, vendor) => {
+  Vendor.findVendorByEmail(email, async (err, vendor) => {
     if (err || !vendor) {
       return res.status(404).json({
         message: "Vendor not found"
       });
     }
 
-    if (vendor.password !== password) {
+    const isMatch = await bcrypt.compare(password, vendor.password);
+if (!isMatch) {
       return res.status(401).json({
         message: "Wrong password"
       });
     }
-
-    res.json({
+     res.json({
       message: "Login successful",
       vendorId: vendor.id
     });

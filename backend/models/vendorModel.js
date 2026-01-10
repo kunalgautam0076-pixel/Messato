@@ -1,20 +1,43 @@
+const db = require("../config/db");
+const bcrypt = require("bcryptjs");
 
+exports.createVendor = async (data, callback) => {
+  const { shopName, ownerName, email, phone, location, password } = data;
 
-const sqlite3 = require("sqlite3").verbose();
-const db = new sqlite3.Database("./database/mess.db");
+  db.get(
+    "SELECT id FROM vendors WHERE email = ?",
+    [email],
+    async (err, vendor) => {
+      if (err) return callback(err);
 
-exports.createVendor = (vendor, callback) => {
-  const { shopName, ownerName, email, phone, location, password } = vendor;
+      if (vendor) {
+        return callback(new Error("VENDOR_EXISTS"));
+      }
 
-  const sql = `
-    INSERT INTO vendors (shopName, ownerName, email, phone, location, password)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `;
+      try {
+        // 🔐 hash password
+        const hashedPassword = await bcrypt.hash(password, 10);
 
-  db.run(sql, [shopName, ownerName, email, phone, location, password], callback);
+        db.run(
+          `INSERT INTO vendors 
+          (shop_name, owner_name, email, phone, location, password, status)
+          VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
+          [shopName, ownerName, email, phone, location, hashedPassword],
+          function (err) {
+            if (err) return callback(err);
+            callback(null);
+          }
+        );
+      } catch (error) {
+        callback(error);
+      }
+    }
+  );
 };
-
 exports.findVendorByEmail = (email, callback) => {
-  const sql = `SELECT * FROM vendors WHERE email = ?`;
-  db.get(sql, [email], callback);
+  db.get(
+    "SELECT * FROM vendors WHERE email = ?",
+    [email],
+    callback
+  );
 };
