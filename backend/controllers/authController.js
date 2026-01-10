@@ -69,3 +69,39 @@ exports.login = (req, res) => {
     }
   );
 };
+
+
+
+// vendor
+
+const Vendor = require("../models/vendorModel");
+
+// 🔹 VENDOR SIGNUP
+exports.vendorSignup = (req, res) => {
+  Vendor.createVendor(req.body, (err) => {
+    if (err) {
+      return res.status(400).json({ message: "Vendor already exists" });
+    }
+    res.json({ message: "Vendor registered successfully" });
+  });
+};
+
+// 🔹 VENDOR LOGIN
+exports.vendorLogin = (req, res) => {
+  const { email, password } = req.body;
+
+  Vendor.findVendorByEmail(email, (err, vendor) => {
+    if (!vendor) {
+      return res.status(404).json({ message: "Vendor not found" });
+    }
+
+    if (vendor.password !== password) {
+      return res.status(401).json({ message: "Wrong password" });
+    }
+
+    res.json({
+      message: "Login successful",
+      vendorId: vendor.id
+    });
+  });
+};
