@@ -27,6 +27,7 @@ const AuthTabs = ({ role }) => {
 
       localStorage.setItem("token", res.data.token);
       alert(res.data.message);
+
       navigate("/user-dashboard");
     } catch (err) {
       alert(err.response?.data?.message || "Login failed");
@@ -34,15 +35,13 @@ const AuthTabs = ({ role }) => {
   };
 
   // ✅ SIGNUP
-  const handleSignup = async () => {
+  const handleSignup = async (e) => {
+    e.preventDefault();
+
     try {
       const res = await axios.post(
         "http://localhost:5000/api/auth/signup",
-        {
-          name,
-          email,
-          password
-        }
+        { name, email, password }
       );
 
       alert(res.data.message);
@@ -58,11 +57,13 @@ const AuthTabs = ({ role }) => {
     <div>
       <h2>{role === "user" ? "User" : "Vendor"} Access</h2>
 
-      <button onClick={() => setTab("login")}>Login</button>
-      <button onClick={() => setTab("signup")}>Signup</button>
+      <div style={{ marginBottom: "15px" }}>
+        <button onClick={() => setTab("login")}>Login</button>
+        <button onClick={() => setTab("signup")}>Signup</button>
+      </div>
 
       {tab === "login" && (
-        <div>
+        <form onSubmit={handleLogin}>
           <input
             placeholder="Email"
             value={email}
@@ -76,12 +77,12 @@ const AuthTabs = ({ role }) => {
             onChange={(e) => setPassword(e.target.value)}
           />
 
-          <button onClick={handleLogin}>Login</button>
-        </div>
+          <button type="submit">Login</button>
+        </form>
       )}
 
       {tab === "signup" && (
-        <div>
+        <form onSubmit={handleSignup}>
           <input
             placeholder="Name"
             value={name}
