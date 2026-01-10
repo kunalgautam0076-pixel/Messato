@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
@@ -107,6 +108,7 @@ const AuthTabs = ({ role }) => {
             value={userNumber}
             onChange={(e) => setUserNumber(e.target.value)}
           />
+
           <button onClick={handleSignup}>Signup</button>
         </div>
       )}
@@ -115,3 +117,4 @@ const AuthTabs = ({ role }) => {
 };
 
 export default AuthTabs;
+
