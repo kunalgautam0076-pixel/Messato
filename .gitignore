@@ -28,7 +28,7 @@ Thumbs.db
 .idea/
 
 # Database (if using local DB)
-*.db
+# *.db
 
 # Package lock (o
 
