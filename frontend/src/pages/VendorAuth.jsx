@@ -42,6 +42,8 @@ const VendorAuth = () => {
       alert("Vendor Login Successful");
     } catch (err) {
       alert(err.response?.data?.message||"Login failed");
+      alert("Login failed");
+
     }
   };
 
