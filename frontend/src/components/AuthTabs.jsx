@@ -5,20 +5,16 @@ import { useNavigate } from "react-router-dom";
 const AuthTabs = ({ role }) => {
   const [tab, setTab] = useState("login");
 
-  // 🔹 login state
+  // 🔹 common state
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  // 🔹 signup state
+  // 🔹 signup only
   const [name, setName] = useState("");
 
   const navigate = useNavigate();
 
   // ✅ LOGIN
-
-
-  const handleLogin = async () => {
-
   const handleLogin = async (e) => {
     e.preventDefault();
 
@@ -27,9 +23,10 @@ const AuthTabs = ({ role }) => {
         "http://localhost:5000/api/auth/login",
         { email, password }
       );
-      localStorage.setItem("token", res.data.token);
 
+      localStorage.setItem("token", res.data.token);
       alert(res.data.message);
+
       navigate("/user-dashboard");
     } catch (err) {
       alert(err.response?.data?.message || "Login failed");
@@ -37,20 +34,18 @@ const AuthTabs = ({ role }) => {
   };
 
   // ✅ SIGNUP
-  const handleSignup = async () => {
+  const handleSignup = async (e) => {
+    e.preventDefault();
+
     try {
       const res = await axios.post(
         "http://localhost:5000/api/auth/signup",
-        {
-          name,
-          email,
-          password
-        }
+        { name, email, password }
       );
 
       alert(res.data.message);
 
-      // after signup → go to login tab
+      // reset
       setTab("login");
       setName("");
       setPassword("");
@@ -63,12 +58,14 @@ const AuthTabs = ({ role }) => {
     <div>
       <h2>{role === "user" ? "User" : "Vendor"} Access</h2>
 
-      <button onClick={() => setTab("login")}>Login</button>
-      <button onClick={() => setTab("signup")}>Signup</button>
+      <div style={{ marginBottom: "15px" }}>
+        <button onClick={() => setTab("login")}>Login</button>
+        <button onClick={() => setTab("signup")}>Signup</button>
+      </div>
 
-      {/* 🔐 LOGIN FORM */}
+      {/* 🔐 LOGIN */}
       {tab === "login" && (
-        <div>
+        <form onSubmit={handleLogin}>
           <input
             placeholder="Email"
             value={email}
@@ -82,13 +79,13 @@ const AuthTabs = ({ role }) => {
             onChange={(e) => setPassword(e.target.value)}
           />
 
-          <button onClick={handleLogin}>Login</button>
-        </div>
+          <button type="submit">Login</button>
+        </form>
       )}
 
-      {/* 📝 SIGNUP FORM */}
+      {/* 📝 SIGNUP */}
       {tab === "signup" && (
-        <div>
+        <form onSubmit={handleSignup}>
           <input
             placeholder="Name"
             value={name}
@@ -106,41 +103,13 @@ const AuthTabs = ({ role }) => {
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            />
-            <button onClick={handleSignup}>Signup</button>
-        </div>
+          />
+
+          <button type="submit">Signup</button>
+        </form>
       )}
     </div>
   );
 };
-
-
-// 098978767667565
-
-// const handleVendorSignup = async () => {
-//   await axios.post("http://localhost:5000/api/vendor/signup", {
-//     shopName,
-//     ownerName,
-//     email,
-//     phone,
-//     location,
-//     password
-//   });
-
-//   alert("Vendor Registered");
-// };
-
-// const handleVendorLogin = async () => {
-//   await axios.post("http://localhost:5000/api/vendor/login", {
-//     email,
-//     password
-//   });
-
-//   alert("Vendor Logged In");
-// };
-
-
-
-
 
 export default AuthTabs;
