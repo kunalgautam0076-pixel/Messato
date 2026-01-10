@@ -16,10 +16,6 @@ const AuthTabs = ({ role }) => {
   const navigate = useNavigate();
 
   // ✅ LOGIN
-
-
-  const handleLogin = async () => {
-
   const handleLogin = async (e) => {
     e.preventDefault();
 
@@ -117,34 +113,5 @@ const AuthTabs = ({ role }) => {
     </div>
   );
 };
-
-
-// 098978767667565
-
-// const handleVendorSignup = async () => {
-//   await axios.post("http://localhost:5000/api/vendor/signup", {
-//     shopName,
-//     ownerName,
-//     email,
-//     phone,
-//     location,
-//     password
-//   });
-
-//   alert("Vendor Registered");
-// };
-
-// const handleVendorLogin = async () => {
-//   await axios.post("http://localhost:5000/api/vendor/login", {
-//     email,
-//     password
-//   });
-
-//   alert("Vendor Logged In");
-// };
-
-
-
-
 
 export default AuthTabs;
