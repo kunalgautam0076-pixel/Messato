@@ -3,9 +3,9 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 exports.signup = (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password,user_number } = req.body;
 
-  if (!name || !email || !password) {
+  if (!name || !email || !password||!user_number) {
     return res.status(400).json({ message: "All fields required" });
   }
 
@@ -28,8 +28,8 @@ exports.signup = (req, res) => {
         }
 
         db.run(
-          "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)",
-          [name, email, hashedPassword, "user"],
+          "INSERT INTO users (name, email, password, role,user_number) VALUES (?, ?, ?, ?,?)",
+          [name, email, hashedPassword, "user",user_number],
           function (err) {
             if (err) {
               console.error("INSERT ERROR:", err.message);
@@ -67,4 +67,40 @@ exports.login = (req, res) => {
       res.json({ message: "Login successful" });
     }
   );
+};
+
+
+
+// vendor
+
+const Vendor = require("../models/vendorModel");
+
+// 🔹 VENDOR SIGNUP
+exports.vendorSignup = (req, res) => {
+  Vendor.createVendor(req.body, (err) => {
+    if (err) {
+      return res.status(400).json({ message: "Vendor already exists" });
+    }
+    res.json({ message: "Vendor registered successfully" });
+  });
+};
+
+// 🔹 VENDOR LOGIN
+exports.vendorLogin = (req, res) => {
+  const { email, password } = req.body;
+
+  Vendor.findVendorByEmail(email, (err, vendor) => {
+    if (!vendor) {
+      return res.status(404).json({ message: "Vendor not found" });
+    }
+
+    if (vendor.password !== password) {
+      return res.status(401).json({ message: "Wrong password" });
+    }
+
+    res.json({
+      message: "Login successful",
+      vendorId: vendor.id
+    });
+  });
 };
