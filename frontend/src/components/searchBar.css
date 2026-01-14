@@ -1,6 +1,6 @@
 .search-container {
     position: absolute;
-  top: 90px; 
+  top: 20px; 
   left: 50%;
   transform: translateX(-50%);
   width: 100%;
@@ -12,7 +12,7 @@
 
 
 .search-box {
-  max-width: 1000px;
+  max-width: 900px;
   margin-bottom: 20px;
   background: white;
   display: flex;

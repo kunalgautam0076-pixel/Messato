@@ -1,0 +1,106 @@
+.restaurant-card {
+ width: 100%;
+  max-width: 320px;     /* 🔥 bigger card */
+  background: #ffffff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  margin-bottom: 29px;
+  gap: 11px;
+}
+.image-wrapper {
+  position: relative;
+}
+.add-cart-btn {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: #515de6;
+  color: #fff;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.add-cart-btn:hover {
+  background: #081069;
+  transform: scale(1.05);
+}
+
+.restaurant-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+}
+
+/* ===== Image ===== */
+.restaurant-card img {
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+}
+
+/* ===== Card Body ===== */
+.card-body {
+  padding: 14px 16px;
+}
+
+/* ===== Header ===== */
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card-header h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #222;
+}
+
+/* ===== Rating ===== */
+.rating {
+  background: #0f9d58;
+  color: #ffffff;
+  font-size: 12px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* ===== Cuisine ===== */
+.cuisine {
+  font-size: 13px;
+  color: #666;
+  margin: 6px 0;
+}
+
+/* ===== Footer ===== */
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #444;
+}
+
+.card-footer span {
+  font-weight: 500;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 480px) {
+  .restaurant-card {
+    max-width: 100%;
+  }
+
+  .restaurant-card img {
+    height: 140px;
+  }
+}

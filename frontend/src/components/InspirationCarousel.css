@@ -1,0 +1,63 @@
+/* SECTION */
+.inspiration-section {
+  width: 100%;
+  padding: 40px 60px;   /* space from screen edges */
+  box-sizing: border-box;
+  display: block;
+}
+
+/* TITLE */
+.inspiration-section h2 {
+  font-size: 26px;
+  font-weight: 600;
+  margin-bottom: 24px;
+}
+
+/* FULL WIDTH ROW */
+.inspiration-row {
+  display: flex;
+  gap: 87px;
+
+  overflow-x: auto;
+  scroll-behavior: smooth;
+
+  width: 100%;               /* 🔥 full screen */
+  padding-bottom: 16px;
+}
+
+/* HIDE SCROLLBAR (optional) */
+.inspiration-row::-webkit-scrollbar {
+  display: none;
+}
+.inspiration-row {
+  scrollbar-width: none;
+}
+
+/* ITEM */
+.inspiration-item {
+  flex: 0 0 140px;           /* 🔥 EXACT width of each item */
+  text-align: center;
+}
+
+/* IMAGE */
+.inspiration-item img {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s ease;
+  cursor: pointer;
+}
+
+.inspiration-item img:hover {
+  transform: scale(1.06);
+}
+
+/* LABEL */
+.inspiration-item p {
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1e293b;
+}

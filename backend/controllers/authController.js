@@ -1,107 +1,246 @@
 const db = require("../config/db");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-bcrypt.hash("admin123", 10).then(console.log);
 
+// 🔹 USER SIGNUP
 exports.signup = (req, res) => {
-  const { name, email, password,user_number } = req.body;
+  const { name, email, password, user_number } = req.body;
 
-  if (!name || !email || !password||!user_number) {
+  if (!name || !email || !password || !user_number) {
     return res.status(400).json({ message: "All fields required" });
   }
 
-  db.get(
+  // ✅ MYSQL: use db.query
+  db.query(
     "SELECT id FROM users WHERE email = ?",
     [email],
-    (err, user) => {
+    async (err, results) => {
       if (err) {
-        console.error("SELECT ERROR:", err.message);
-        return res.status(500).json({ message: err.message });
+        console.error("SELECT ERROR:", err);
+        return res.status(500).json({ message: "Database error" });
       }
 
-      if (user) {
+      if (results.length > 0) {
         return res.status(400).json({ message: "User already exists" });
       }
 
-      bcrypt.hash(password, 10, (err, hashedPassword) => {
-        if (err) {
-          return res.status(500).json({ message: "Hash error" });
-        }
+      try {
+        const hashedPassword = await bcrypt.hash(password, 10);
 
-        db.run(
-          "INSERT INTO users (name, email, password, role,user_number) VALUES (?, ?, ?, ?,?)",
-          [name, email, hashedPassword, "user",user_number],
-          function (err) {
+        db.query(
+          "INSERT INTO users (name, email, password, role, user_number) VALUES (?, ?, ?, ?, ?)",
+          [name, email, hashedPassword, "user", user_number],
+          (err, result) => {
             if (err) {
-              console.error("INSERT ERROR:", err.message);
-              return res.status(500).json({ message: err.message });
+              console.error("INSERT ERROR:", err);
+              return res.status(500).json({ message: "Insert failed" });
             }
 
             res.status(201).json({
               message: "Signup successful",
-              userId: this.lastID
+              userId: result.insertId // ✅ MYSQL WAY
             });
           }
         );
-      });
+      } catch (error) {
+        res.status(500).json({ message: "Password hash error" });
+      }
     }
   );
 };
-// LOGIN (THIS VALIDATES DATABASE)
+// 🔹 USER LOGIN
 exports.login = (req, res) => {
   const { email, password } = req.body;
 
-  db.get(
+  if (!email || !password) {
+    return res.status(400).json({
+      message: "Email and password required"
+    });
+  }
+
+  db.query(
     "SELECT * FROM users WHERE email = ?",
     [email],
-    async (err, user) => {
-      if (!user) {
-        return res.status(401).json({ message: "User not found" });
+    async (err, results) => {
+      if (err) {
+        console.error("LOGIN ERROR:", err);
+        return res.status(500).json({ message: "Database error" });
       }
+
+      if (results.length === 0) {
+        return res.status(401).json({
+          message: "User not found"
+        });
+      }
+
+      const user = results[0]; // ✅ MySQL returns array
 
       const isMatch = await bcrypt.compare(password, user.password);
 
       if (!isMatch) {
-        return res.status(401).json({ message: "Wrong password" });
+        return res.status(401).json({
+          message: "Wrong password"
+        });
       }
 
-      res.json({ message: "Login successful" });
+      // 🔐 OPTIONAL JWT (recommended)
+      const token = jwt.sign(
+        {
+          id: user.id,
+          email: user.email,
+          role: user.role
+        },
+        process.env.JWT_SECRET,
+        { expiresIn: "1d" }
+      );
+
+      res.json({
+        message: "Login successful",
+        token,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          user_number: user.user_number,
+          role: user.role
+        }
+      });
     }
   );
 };
 
 
-
-// vendor
-
-const Vendor = require("../models/vendorModel");
-
+// 🔹 VENDOR SIGNUP (ADD THIS)
 // 🔹 VENDOR SIGNUP
 exports.vendorSignup = (req, res) => {
-  Vendor.createVendor(req.body, (err) => {
-    if (err) {
-      return res.status(400).json({ message: "Vendor already exists" });
+  const {
+    shopName,
+    ownerName,
+    email,
+    phone,
+    location,
+    password
+  } = req.body;
+
+  if (!shopName || !ownerName || !email || !phone || !location || !password) {
+    return res.status(400).json({
+      message: "All fields required"
+    });
+  }
+
+  
+
+  // check vendor exists
+  db.query(
+    "SELECT id FROM vendors WHERE email = ?",
+    [email],
+    async (err, results) => {
+      if (err) {
+        console.error("VENDOR SELECT ERROR:", err);
+        return res.status(500).json({ message: "Database error" });
+      }
+
+      if (results.length > 0) {
+        return res.status(400).json({
+          message: "Vendor already exists"
+        });
+      }
+
+      try {
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        db.query(
+          `INSERT INTO vendors
+           (shop_name, owner_name, email, phone, location, password, status)
+           VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
+          [
+            shopName,
+            ownerName,
+            email,
+            phone,
+            location,
+            hashedPassword
+          ],
+          (err, result) => {
+            if (err) {
+              console.error("VENDOR INSERT ERROR:", err);
+              return res.status(500).json({ message: "Insert failed" });
+            }
+
+            res.status(201).json({
+              message: "Vendor registered successfully",
+              vendorId: result.insertId
+            });
+          }
+        );
+      } catch (error) {
+        res.status(500).json({ message: "Password hash error" });
+      }
     }
-    res.json({ message: "Vendor registered successfully" });
-  });
+  );
 };
 
+// 🔹 VENDOR LOGIN (ADD THIS)
 // 🔹 VENDOR LOGIN
 exports.vendorLogin = (req, res) => {
   const { email, password } = req.body;
 
-  Vendor.findVendorByEmail(email, (err, vendor) => {
-    if (!vendor) {
-      return res.status(404).json({ message: "Vendor not found" });
-    }
-
-    if (vendor.password !== password) {
-      return res.status(401).json({ message: "Wrong password" });
-    }
-
-    res.json({
-      message: "Login successful",
-      vendorId: vendor.id
+  if (!email || !password) {
+    return res.status(400).json({
+      message: "Email and password required"
     });
-  });
+  }
+
+  db.query(
+    "SELECT * FROM vendors WHERE email = ?",
+    [email],
+    async (err, results) => {
+      if (err) {
+        console.error("VENDOR LOGIN ERROR:", err);
+        return res.status(500).json({ message: "Database error" });
+      }
+
+      if (results.length === 0) {
+        return res.status(404).json({
+          message: "Vendor not found"
+        });
+      }
+
+      const vendor = results[0];
+
+      const isMatch = await bcrypt.compare(password, vendor.password);
+
+      if (!isMatch) {
+        return res.status(401).json({
+          message: "Wrong password"
+        });
+      }
+
+      // 🔐 JWT for vendor
+      const token = jwt.sign(
+        {
+          id: vendor.id,
+          email: vendor.email,
+          role: "vendor"
+        },
+        process.env.JWT_SECRET,
+        { expiresIn: "1d" }
+      );
+
+      res.json({
+        message: "Login successful",
+        token,
+        vendor: {
+          id: vendor.id,
+          shopName: vendor.shop_name,
+          ownerName: vendor.owner_name,
+          email: vendor.email,
+          phone: vendor.phone,
+          location: vendor.location,
+          status: vendor.status
+        }
+      });
+    }
+  );
 };
+
