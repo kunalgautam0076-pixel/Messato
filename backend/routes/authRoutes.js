@@ -1,10 +1,17 @@
 const express = require("express");
 const router = express.Router();
 
-const { signup, login } = require("../controllers/authController");
+const authController = require("../controllers/authController");
 
-// USER AUTH ROUTES
-router.post("/signup", signup);
-router.post("/login", login);
+// 🔴 CRITICAL DEBUG (KEEP THIS)
+console.log("authController:", authController);
+
+// USER ROUTES
+router.post("/signup", authController.signup);
+router.post("/login", authController.login);
+
+// // VENDOR ROUTES
+router.post("/vendor/signup", authController.vendorSignup);
+router.post("/vendor/login", authController.vendorLogin);
 
 module.exports = router;

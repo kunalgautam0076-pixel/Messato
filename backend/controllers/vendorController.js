@@ -12,6 +12,12 @@ exports.vendorSignup = (req, res) => {
     password
   } = req.body;
 
+  if (!shopName || !ownerName || !email || !phone || !location || !password) {
+    return res.status(400).json({
+      message: "All fields are required"
+    });
+  }
+
   Vendor.createVendor(
     {
       shopName,
@@ -42,9 +48,15 @@ exports.vendorSignup = (req, res) => {
   );
 };
 
-
+// 🔹 VENDOR LOGIN
 exports.vendorLogin = (req, res) => {
   const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({
+      message: "Email and password required"
+    });
+  }
 
   Vendor.findVendorByEmail(email, async (err, vendor) => {
     if (err || !vendor) {
@@ -54,14 +66,23 @@ exports.vendorLogin = (req, res) => {
     }
 
     const isMatch = await bcrypt.compare(password, vendor.password);
-if (!isMatch) {
+
+    if (!isMatch) {
       return res.status(401).json({
         message: "Wrong password"
       });
     }
-     res.json({
+
+    res.json({
       message: "Login successful",
-      vendorId: vendor.id
+      vendor: {
+        id: vendor.id,
+        shopName: vendor.shopName,
+        ownerName: vendor.ownerName,
+        email: vendor.email,
+        phone: vendor.phone,
+        location: vendor.location
+      }
     });
   });
 };
