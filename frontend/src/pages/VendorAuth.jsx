@@ -8,17 +8,18 @@ const VendorAuth = () => {
 
   const [isSignup, setIsSignup] = useState(true);
 
-  // const [shopName, setShopName] = useState("");
+  const [shopName, setShopName] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  // const [location, setLocation] = useState("");
+  const [location, setLocation] = useState("");
   const [password, setPassword] = useState("");
 
   // ✅ VENDOR SIGNUP
   const handleVendorSignup = async () => {
     try {
       await axios.post("http://localhost:5000/api/vendor/signup", {
+        shopName,
         ownerName,
         email,
         phone,
@@ -73,6 +74,12 @@ const VendorAuth = () => {
 
           {isSignup && (
             <>
+              <input
+                type="text"
+                placeholder="Shop Name"
+                value={shopName}
+                onChange={(e) => setShopName(e.target.value)}
+              />
 
               <input
                 type="text"
@@ -97,7 +104,14 @@ const VendorAuth = () => {
             onChange={(e) => setPhone(e.target.value)}
           />
 
-         
+          {isSignup && (
+            <input
+              type="text"
+              placeholder="Business Location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            />
+          )}
 
           <input
             type="password"
