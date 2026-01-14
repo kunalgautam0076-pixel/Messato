@@ -155,8 +155,8 @@ padding: 14px 20px;
 
 /* RIGHT */
 .filter-right {
-  flex: 1;
-  padding: 30px;
+ flex: 1;
+  padding: 22px 26px;
 }
 
 .option-row {
@@ -171,16 +171,13 @@ padding: 14px 20px;
 }
 
 .chip {
-  padding: 12px 22px;
+ padding: 10px 20px;
   border-radius: 999px;
+  font-size: 13px;
 
   border: 1px solid #e2e8f0;
-  background: white;
+  background: #ffffff;
 
-  font-size: 14px;
-  font-weight: 500;
-
-  cursor: pointer;
   transition: all 0.2s ease;
 }
 .chip:hover {
@@ -188,7 +185,11 @@ padding: 14px 20px;
   border-color: #2563eb;
   color: #2563eb;
 }
-
+.chip.selected {
+  background: #2563eb;
+  color: white;
+  border-color: #2563eb;
+}
 .veg {
   border-color: #16a34a;
   color: #16a34a;
@@ -232,7 +233,10 @@ padding: 14px 20px;
 
 /* FOOTER */
 .filter-footer {
-  padding: 20px;
+  padding: 16px 24px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: flex-end;
 }
 
 .apply-btn {
@@ -250,6 +254,9 @@ padding: 14px 20px;
 
   cursor: pointer;
   transition: all 0.25s ease;
+   width: 180px;
+  padding: 12px;
+  font-size: 14px;
 }
 .apply-btn:hover {
   transform: translateY(-2px);
