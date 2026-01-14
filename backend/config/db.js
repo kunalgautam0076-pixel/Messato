@@ -1,26 +1,32 @@
+
 const mysql = require("mysql2");
 const dotenv = require("dotenv");
 
 dotenv.config();
 
-// SUPPORT BOTH URL AND NORMAL CONFIG
-const pool = process.env.MYSQL_SERVICE_URL
-  ? mysql.createPool(process.env.MYSQL_SERVICE_URL)
-  : mysql.createPool({
-      host: process.env.DB_HOST || "localhost",
-      user: process.env.DB_USER || "root",
-      password: process.env.DB_PASSWORD || "",
-      database: process.env.DB_NAME || "messato_db",
-      port: 3306,
-      waitForConnections: true,
-      connectionLimit: 10,
-      queueLimit: 0
-    });
+const DATABASE_URL = process.env.MYSQL_SERVICE_URL;
 
-console.log("✅ MySQL Pool created");
+console.log("✅ Using MySQL service URL");
 
-// CREATE TABLES SAFELY
-pool.query(`
+const db = mysql.createPool({
+  uri: DATABASE_URL,
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0
+});
+
+// Optional test
+db.getConnection((err, connection) => {
+  if (err) {
+    console.error("❌ MySQL pool connection failed:", err.message);
+  } else {
+    console.log("✅ MySQL pool connected");
+    connection.release();
+  }
+});
+
+// USERS TABLE
+db.query(`
   CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -32,15 +38,19 @@ pool.query(`
   )
 `);
 
-pool.query(`
+// VENDORS TABLE (FIXED TO MATCH CONTROLLER)
+db.query(`
   CREATE TABLE IF NOT EXISTS vendors (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    shop_name VARCHAR(150) NOT NULL,
     owner_name VARCHAR(100) NOT NULL,
     email VARCHAR(150) NOT NULL UNIQUE,
     phone VARCHAR(20) NOT NULL,
+    location VARCHAR(255) NOT NULL,
     password VARCHAR(255) NOT NULL,
+    status ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
   )
 `);
 
-module.exports = pool;
+module.exports = db;

@@ -128,8 +128,6 @@ exports.vendorSignup = (req, res) => {
     });
   }
 
-  
-
   // check vendor exists
   db.query(
     "SELECT id FROM vendors WHERE email = ?",
