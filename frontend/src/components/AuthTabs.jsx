@@ -17,22 +17,34 @@ const AuthTabs = ({ role }) => {
   const navigate = useNavigate();
 
   // ✅ LOGIN
-  const handleLogin = async (e) => {
-    e.preventDefault();
+ const handleLogin = async (e) => {
+  e.preventDefault();
 
-    try {
-      const res = await axios.post(
-        "http://localhost:5000/api/auth/login",
-        { email, password }
-      );
+  try {
+    const res = await axios.post(
+      "http://localhost:5000/api/auth/login",
+      {
+        email,
+        password
+      }
+    );
 
+    // 🔥 STORE USER (IMPORTANT FOR PROFILE PAGE)
+    localStorage.setItem("user", JSON.stringify(res.data.user));
+
+    // (Optional) store token if you are using JWT
+    if (res.data.token) {
       localStorage.setItem("token", res.data.token);
-      alert(res.data.message);
-      navigate("/user-dashboard");
-    } catch (err) {
-      alert(err.response?.data?.message || "Login failed");
     }
-  };
+
+    alert(res.data.message);
+    navigate("/user-dashboard");
+
+  } catch (err) {
+    alert(err.response?.data?.message || "Login failed");
+  }
+};
+
 
   // ✅ SIGNUP
   const handleSignup = async () => {

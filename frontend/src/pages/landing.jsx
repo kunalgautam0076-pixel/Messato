@@ -2,7 +2,7 @@
 import "./Landing.css";
 import Navbar from "../components/navbar"
 import foodVideo from "../assets/3578-172488167_small.mp4"
-import SearchBar from "../components/searchBar"
+// import SearchBar from "../components/searchBar"
 
 const Landing = () => {
   // const navigate = useNavigate();
@@ -10,7 +10,7 @@ const Landing = () => {
   return (
     <>
     <Navbar/>
-    <SearchBar/>
+    {/* <SearchBar/> */}
     <section className="video-hero">
       
       {/* Background Video */}

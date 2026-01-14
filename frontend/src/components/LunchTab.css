@@ -1,0 +1,15 @@
+.lunch-container {
+  padding: 20px 25px;
+}
+
+.section-title {
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+
+.restaurant-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(300px, 1fr));
+  gap: 2px;              /* ✅ controlled spacing */
+  padding: 20px;
+}

@@ -1,0 +1,109 @@
+/* ===== PAGE ===== */
+.payment-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #eaf1ff, #f7faff);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* ===== TITLE ===== */
+.payment-page h2 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #0b3c8c;
+  margin-bottom: 20px;
+}
+
+/* ===== PAYMENT CARD ===== */
+.total-amount {
+  background: #ffffff;
+  width: 100%;
+  max-width: 440px;
+  padding: 26px;
+  border-radius: 18px;
+  box-shadow: 0 20px 40px rgba(0, 64, 128, 0.15);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ===== TOTAL ROW ===== */
+.total-amount > span:first-child {
+  font-size: 15px;
+  color: #6b7280;
+}
+
+.total-amount > span:last-of-type {
+  font-size: 22px;
+  font-weight: 700;
+  color: #2563eb;
+  margin-bottom: 10px;
+}
+
+/* ===== PAYMENT OPTIONS ===== */
+.total-amount label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #dbe7ff;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 16px;
+  color: #1f2937;
+  transition: all 0.25s ease;
+}
+
+.total-amount label:hover {
+  background: #f3f7ff;
+  border-color: #3b82f6;
+}
+
+.total-amount input[type="radio"] {
+  accent-color: #2563eb;
+  width: 16px;
+  height: 16px;
+}
+
+/* ===== PAY BUTTON ===== */
+.total-amount button {
+  margin-top: 10px;
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 600;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.total-amount button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(37, 99, 235, 0.5);
+}
+
+.total-amount button:active {
+  transform: translateY(0);
+}
+
+/* ===== MOBILE ===== */
+@media (max-width: 480px) {
+  .payment-page h2 {
+    font-size: 22px;
+  }
+
+  .total-amount {
+    padding: 22px;
+  }
+
+  .total-amount > span:last-of-type {
+    font-size: 20px;
+  }
+}

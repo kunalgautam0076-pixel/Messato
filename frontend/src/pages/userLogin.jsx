@@ -17,7 +17,15 @@ function UserLogin() {
         "http://localhost:5000/api/auth/login",
         { email, password }
       );
-localStorage.setItem("token", res.data.token);
+      localStorage.setItem("user", JSON.stringify(res.data.user,));
+      localStorage.setItem("token", res.data.token);
+// localStorage.setItem( "user", JSON.stringify({
+//     name: res.name,
+//     email: res.email,
+//     role: "user",
+//     isLoggedIn: true
+//   })
+// );
 
       // 🔥 REDIRECT (YOU ALREADY HAVE THIS)
       navigate("/user-dashboard");
