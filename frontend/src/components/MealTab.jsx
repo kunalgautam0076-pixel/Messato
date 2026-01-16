@@ -1,32 +1,23 @@
-// import { useState } from "react";
 import "./MealTabs.css";
-// import { useNavigate } from "react-router-dom";
 import {
   FaCoffee,
   FaUtensils,
   FaMoon,
   FaBoxOpen,
   FaShoppingCart,
-   FaUser
+  FaUser
 } from "react-icons/fa";
 
-const MealNavbar = ({ activeTab, setActiveTab })  => {
-  // const [active, setActive] = useState("lunch");
-  // const navigate = useNavigate();
-
-  // const handleClick = (tab, path) => {
-  //   setActiveTab(tab);
-  //   if (path) navigate(path);
-  // } ;
-
+const MealNavbar = ({ activeTab, setActiveTab }) => {
   return (
     <div className="meal-navbar">
       <div
         className={`meal-item ${activeTab === "breakfast" ? "active" : ""}`}
         onClick={() => setActiveTab("breakfast")}
       >
-        <FaCoffee /> Breakfast
+        <FaCoffee /> <span>Breakfast</span>
       </div>
+
       <div
         className={`meal-item ${activeTab === "lunch" ? "active" : ""}`}
         onClick={() => setActiveTab("lunch")}
@@ -54,18 +45,15 @@ const MealNavbar = ({ activeTab, setActiveTab })  => {
       >
         <FaShoppingCart /> <span>Cart</span>
       </div>
-       <div
+
+      <div
         className={`meal-item ${activeTab === "profile" ? "active" : ""}`}
         onClick={() => setActiveTab("profile")}
       >
         <FaUser /> <span>Profile</span>
       </div>
     </div>
-    
-    
   );
 };
-
-
 
 export default MealNavbar;

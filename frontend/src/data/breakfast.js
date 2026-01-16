@@ -3,10 +3,18 @@ const breakfastRestaurants = [
     id: 1,
     name: "Poha Tiffin Centre",
     image: "https://res.cloudinary.com/dioka4inb/image/upload/v1768291888/Poha_India_ohhuvg.jpg",
-    cuisine: "Poha",
+    cuisine: "Nagpur special",
     rating: "4.3",
-    price: "₹40 per plate",
+    price: "40",
     description: "Fresh poha with peanuts & lemon",
+    menu: [
+    "poha",
+    "upma",
+    "Idli ",
+    "Dosa",
+    "APPE",
+    "PARAtha"
+  ]
   },
   {
     id: 2,
@@ -14,8 +22,16 @@ const breakfastRestaurants = [
     image: "https://res.cloudinary.com/dioka4inb/image/upload/v1768292034/How_to_make_perfect_idli_dosa_batter_at_home_to_get_soft_spongy_idlis_all_the_time_or_thin_crispy_dosas_all_the_time_e3gwf6.jpg",
     cuisine: "South Indian",
     rating: "4.5",
-    price: "₹60 per plate",
+    price: "60",
     description: "Soft idlis & crispy dosa",
+     menu: [
+    "poha",
+    "upma",
+    "Idli ",
+    "Dosa",
+    "APPE",
+    "PARAtha"
+  ]
   },
   {
     id: 3,
@@ -23,8 +39,16 @@ const breakfastRestaurants = [
     image: "https://res.cloudinary.com/dioka4inb/image/upload/v1768292144/download_8_mwitup.jpg",
     cuisine: "NON-Veg",
     rating: "4.5",
-    price: "₹60",
+    price: "60",
     description: "Soft eggs",
+     menu: [
+    "poha",
+    "upma",
+    "Idli ",
+    "Dosa",
+    "APPE",
+    "PARAtha"
+  ]
   },
   {
     id: 4,
@@ -32,8 +56,18 @@ const breakfastRestaurants = [
     image: "https://res.cloudinary.com/dioka4inb/image/upload/v1768292327/Paneer_Bhurji_Panini_Recipe__This_fusion_recipe_combines_the_spicy_flavorful_paneer_bhurji_with_the_crunch_of_toasted_panini_bread_for_a_satisfying_snack_or_light_meal___Ingredients__For_the_Paneer_Bhurji___1_1_4_cups_crumbled_yphuyj.jpg",
     cuisine: "South Indian",
     rating: "4.5",
-    price: "₹60 per plate",
+    price: "60",
     description: "Soft idlis & crispy dosa",
+      menu: [
+    "poha",
+    "upma",
+    "Idli ",
+    "Dosa",
+    "APPE",
+    "PARAtha"
+  ]
+    
+
   },
   {
     id: 5,
@@ -41,8 +75,16 @@ const breakfastRestaurants = [
     image: "https://res.cloudinary.com/dioka4inb/image/upload/v1768292985/photo-1728734866304-02c4e7ef783b_wkm0qf.jpg",
     cuisine: "South Indian",
     rating: "4.5",
-    price: "₹60 per plate",
+    price: "60",
     description: "Soft idlis & crispy dosa",
+      menu: [
+    "poha",
+    "upma",
+    "Idli ",
+    "Dosa",
+    "APPE",
+    "PARAtha"
+  ]
   },
   {
     id: 6,
@@ -50,8 +92,16 @@ const breakfastRestaurants = [
     image: "https://res.cloudinary.com/dioka4inb/image/upload/v1768296145/Is_Dhokla_Healthy___Dhokla_Nutrition_Value_Indian_Food_bu8ywo.jpg",
     cuisine: "South Indian",
     rating: "4.5",
-    price: "₹60 per plate",
+    price: "60",
     description: "Soft idlis & crispy dosa",
+      menu: [
+    "poha",
+    "upma",
+    "Idli ",
+    "Dosa",
+    "APPE",
+    "PARAtha"
+  ]
   },
   {
     id: 7,
@@ -59,8 +109,16 @@ const breakfastRestaurants = [
     image: "https://res.cloudinary.com/dioka4inb/image/upload/v1768296254/5_Tips_To_Make_Perfect_Rava_Upma_At_Home_nwfxuy.jpg",
     cuisine: "South Indian",
     rating: "4.5",
-    price: "₹60 per plate",
+    price: "60",
     description: "Soft idlis & crispy dosa",
+      menu: [
+    "poha",
+    "upma",
+    "Idli ",
+    "Dosa",
+    "APPE",
+    "PARAtha"
+  ]
   },
   {
     id: 8,
@@ -68,8 +126,16 @@ const breakfastRestaurants = [
     image: "https://res.cloudinary.com/dioka4inb/image/upload/v1768296333/Bangina_Breakfast_Potatoes__The_Ultimate_Morning_Kickstart_m31yb9.jpg",
     cuisine: "South Indian",
     rating: "4.5",
-    price: "₹60 per plate",
+    price: "60",
     description: "Soft idlis & crispy dosa",
+      menu: [
+    "poha",
+    "upma",
+    "Idli ",
+    "Dosa",
+    "APPE",
+    "PARAtha"
+  ]
   },
   {
     id: 9,
@@ -77,8 +143,16 @@ const breakfastRestaurants = [
     image: "https://res.cloudinary.com/dioka4inb/image/upload/v1768296413/Sabudana_Khichdi_Recipe_I_Sabudana_Khichdi_For_Fasting_Video_oevbo1.jpg",
     cuisine: "South Indian",
     rating: "4.5",
-    price: "₹60 per plate",
+    price: "60",
     description: "Soft idlis & crispy dosa",
+      menu: [
+    "poha",
+    "upma",
+    "Idli ",
+    "Dosa",
+    "APPE",
+    "PARAtha"
+  ]
   },
   
 ];

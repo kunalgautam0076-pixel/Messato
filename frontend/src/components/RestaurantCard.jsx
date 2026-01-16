@@ -1,69 +1,78 @@
 import { useNavigate } from "react-router-dom";
+import { useCart } from "../components/useCart";
+import { useState } from "react";
 import "./RestaurantCard.css";
 
-const RestaurantCard = ({
-  restaurant,
-  image,
-  name,
-  cuisine,
-  price,
-  rating,
-  time,
-  onAddToCart, // ✅ FIX: receive the prop
-}) => {
+const RestaurantCard = ({ restaurant }) => {
   const navigate = useNavigate();
+  const { cart, addToCart, updateQty } = useCart();
+  const [toast, setToast] = useState(false);
 
-  // ✅ fallback logic
-  const data = restaurant || {
-    image,
-    name,
-    cuisine,
-    price,
-    rating,
-    time,
+  if (!restaurant?.id || !restaurant.name || !restaurant.image) return null;
+
+  const cartItem = cart.find((c) => c.id === restaurant.id);
+
+  const handleAdd = (e) => {
+    e.stopPropagation();
+
+    addToCart({
+      id: restaurant.id,
+      name: restaurant.name,
+      price: Number(restaurant.price || 0),
+      image: restaurant.image,
+    });
+
+    setToast(true);
+    setTimeout(() => setToast(false), 1500);
   };
-
-  // 🛡 safety guard
-  if (!data || !data.name || !data.image) return null;
 
   return (
     <div
       className="restaurant-card"
-      onClick={() =>
-        restaurant?.id &&
-        navigate(`/card-details/${restaurant.id}`)
-      }
+      onClick={() => navigate(`/card-details/${restaurant.id}`)}
     >
+      {/* IMAGE */}
       <div className="image-wrapper">
-        <img src={data.image} alt={data.name} />
+        <img src={restaurant.image} alt={restaurant.name} />
 
-        {/* 🔥 ADD TO CART BUTTON */}
-        <button
-          className="add-cart-btn"
-          onClick={(e) => {
-            e.stopPropagation(); // prevent card click
-            onAddToCart?.(restaurant || data);
-          }}
-        >
-          + Add
-        </button>
+        {/* ADD / QTY */}
+        {!cartItem ? (
+          <button className="add-cart-btn" onClick={handleAdd}>
+            + Add
+          </button>
+        ) : (
+          <div
+            className="add-cart-btn qty-mode"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="qty-inline">
+              <span onClick={() => updateQty(restaurant.id, "dec")}>−</span>
+              <strong>{cartItem.quantity}</strong>
+              <span onClick={() => updateQty(restaurant.id, "inc")}>+</span>
+            </div>
+          </div>
+        )}
       </div>
 
+      {/* TOAST */}
+      {toast && <div className="toast">✅ Added to cart</div>}
+
+      {/* BODY */}
       <div className="card-body">
         <div className="card-header">
-          <h4>{data.name}</h4>
-          {data.rating && (
-            <span className="rating">{data.rating} ★</span>
+          <h4>{restaurant.name}</h4>
+          {restaurant.rating && (
+            <span className="rating">{restaurant.rating} ★</span>
           )}
         </div>
 
-        {data.cuisine && (
-          <p className="cuisine">{data.cuisine}</p>
+        {restaurant.cuisine && (
+          <p className="cuisine">{restaurant.cuisine}</p>
         )}
 
         <div className="card-footer">
-          {data.price && <span>₹{data.price}</span>}
-          {data.time && <span>{data.time}</span>}
+          <span>₹{Number(restaurant.price)}</span>
+          {restaurant.time && <span>{restaurant.time}</span>}
         </div>
       </div>
     </div>

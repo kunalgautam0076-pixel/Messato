@@ -1,87 +1,70 @@
-import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import "./CartPage.css";
+import { useCart } from "../components/useCart";
 
-const CartPage = ({ cart = [], setCart, isOpen, onClose }) => {
+const CartPage = () => {
+  const navigate = useNavigate();
+  const { cart, updateQty, clearCart } = useCart();
 
-  // 🔒 Disable background scroll when cart opens
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
-    }
-
-    return () => {
-      document.body.style.overflow = "auto";
-    };
-  }, [isOpen]);
-
-  // ➕➖ Update quantity
-  const updateQty = (id, type) => {
-    if (!setCart) return;
-
-    const updatedCart = cart
-      .map((item) => {
-        if (item.id !== id) return item;
-
-        const qty =
-          type === "inc" ? item.quantity + 1 : item.quantity - 1;
-
-        return { ...item, quantity: qty };
-      })
-      .filter((item) => item.quantity > 0);
-
-    setCart(updatedCart);
-    localStorage.setItem("cart", JSON.stringify(updatedCart));
-  };
-
-  // 💰 Calculate total
   const total = cart.reduce(
-    (sum, item) => sum + (item.price || 0) * (item.quantity || 1),
+    (sum, item) => sum + item.price * item.quantity,
     0
   );
 
   return (
-    <>
-      {/* Overlay */}
-      {isOpen && <div className="cart-overlay" onClick={onClose} />}
+    <div className="cart-page">
+      <h1>Your Cart</h1>
 
-      {/* Drawer */}
-      <div className={`cart-drawer ${isOpen ? "open" : ""}`}>
-        <h2>🛒 Your Cart</h2>
+      {cart.length === 0 ? (
+        <p className="empty">Your cart is empty</p>
+      ) : (
+        <>
+          <div className="cart-list">
+            {cart.map((item) => (
+              <div key={item.id} className="cart-item">
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="cart-img"
+                />
 
-        {cart.length === 0 ? (
-          <p className="empty">Your cart is empty</p>
-        ) : (
-          cart.map((item) => (
-            <div key={item.id} className="cart-item">
-              <span className="cart-name">{item.name}</span>
+                <div className="cart-info">
+                  <h4>{item.name}</h4>
+                  <p>₹{item.price}</p>
 
-              <div className="qty">
-                <button onClick={() => updateQty(item.id, "dec")}>−</button>
-                <span>{item.quantity}</span>
-                <button onClick={() => updateQty(item.id, "inc")}>+</button>
+                  <div className="qty">
+                    <button onClick={() => updateQty(item.id, "dec")}>−</button>
+                    <span>{item.quantity}</span>
+                    <button onClick={() => updateQty(item.id, "inc")}>+</button>
+                  </div>
+                </div>
+
+                <strong className="item-total">
+                  ₹{item.price * item.quantity}
+                </strong>
               </div>
+            ))}
+          </div>
 
-              <span className="cart-price">
-                ₹{item.price * item.quantity}
-              </span>
+          <div className="cart-footer">
+            <h2>Total: ₹{total}</h2>
+
+            <div className="cart-actions">
+              <button className="clear-btn" onClick={clearCart}>
+                Clear Cart
+              </button>
+
+              <button
+                className="checkout-btn"
+                onClick={() => navigate("/payment")}
+              >
+                Place Order
+              </button>
             </div>
-          ))
-        )}
-
-        {/* Footer */}
-        <div className="cart-total">
-          <strong>Total: ₹{total}</strong>
-          <button
-            className="checkout-btn"
-            disabled={cart.length === 0}
-          >
-            Place Order
-          </button>
-        </div>
-      </div>
-    </>
+          </div>
+        </>
+      )}
+    </div>
   );
 };
 

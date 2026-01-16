@@ -62,6 +62,15 @@ const Navbar = () => {
     () => alert("Location permission denied")
   );
 };
+const handleLogoClick = () => {
+  const user = JSON.parse(localStorage.getItem("user"));
+
+  if (user) {
+    navigate("/user-dashboard");   // after login
+  } else {
+    navigate("/");                 // landing page
+  }
+};
 
 useEffect(() => {
   const handleClickOutside = (e) => {
@@ -80,7 +89,7 @@ useEffect(() => {
     
     <nav className="navbar">
       {/* Logo */}
-      <div className="nav-logo" onClick={() => navigate("/")}>
+      <div className="nav-logo" onClick={handleLogoClick}>
         Messato
       </div>
 
