@@ -82,7 +82,14 @@ exports.login = (req, res) => {
           message: "Wrong password"
         });
       }
+      req.session.user = {
+    id: user.id,
+    email: user.email
+  };
+req.session.userId = user.id;
+      req.session.role = user.role;
 
+      console.log("✅ USER SESSION:", req.session);
       // 🔐 OPTIONAL JWT (recommended)
       const token = jwt.sign(
         {
@@ -213,7 +220,10 @@ exports.vendorLogin = (req, res) => {
           message: "Wrong password"
         });
       }
+req.session.userId = vendor.id;
+    req.session.role = "vendor";
 
+    console.log("✅ VENDOR SESSION CREATED:", req.session);
       // 🔐 JWT for vendor
       const token = jwt.sign(
         {
@@ -242,3 +252,19 @@ exports.vendorLogin = (req, res) => {
   );
 };
 
+exports.authCheck = (req, res) => {
+  if (req.session && req.session.userId) {
+    return res.json({
+      authenticated: true,
+      role: req.session.role
+    });
+  }
+  res.status(401).json({ authenticated: false });
+};
+
+exports.logout = (req, res) => {
+  req.session.destroy(() => {
+    res.clearCookie("messato_sid");
+    res.json({ success: true });
+  });
+};

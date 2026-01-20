@@ -1,30 +1,27 @@
 const mysql = require("mysql2");
-const dotenv = require("dotenv");
-
-dotenv.config();
-
-const DATABASE_URL = process.env.MYSQL_SERVICE_URL;
-
-console.log("✅ Using MySQL service URL");
+require("dotenv").config();
 
 const db = mysql.createPool({
-  uri: DATABASE_URL,
+  uri: process.env.MYSQL_SERVICE_URL,
+  ssl: {
+    rejectUnauthorized: false
+  },
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0
 });
 
-// Optional test
-db.getConnection((err, connection) => {
+// Test connection
+db.getConnection((err, conn) => {
   if (err) {
-    console.error("❌ MySQL pool connection failed:", err.message);
+    console.error("❌ MySQL pool failed:", err.message);
   } else {
     console.log("✅ MySQL pool connected");
-    connection.release();
+    conn.release();
   }
 });
 
-// USERS TABLE
+// USERS
 db.query(`
   CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -37,7 +34,7 @@ db.query(`
   )
 `);
 
-// VENDORS TABLE (FIXED TO MATCH CONTROLLER)
+// VENDORS
 db.query(`
   CREATE TABLE IF NOT EXISTS vendors (
     id INT AUTO_INCREMENT PRIMARY KEY,

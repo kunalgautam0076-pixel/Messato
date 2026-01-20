@@ -1,5 +1,11 @@
 const jwt = require("jsonwebtoken");
 
+/**
+ * 🔐 Hybrid Auth Middleware
+ * - Checks SESSION first (browser login)
+ * - Falls back to JWT (API / mobile)
+ * - Supports role-based protection
+ */
 exports.verifyUser = (roles = []) => {
   // allow single role OR multiple roles
   if (typeof roles === "string") {
@@ -7,11 +13,35 @@ exports.verifyUser = (roles = []) => {
   }
 
   return (req, res, next) => {
+   
+
+    if (req.session && req.session.userId) {
+      // role check (if required)
+      if (roles.length && !roles.includes(req.session.role)) {
+        return res.status(403).json({
+          message: "Access denied (role mismatch)"
+        });
+      }
+
+      // attach user info
+      req.user = {
+        id: req.session.userId,
+        role: req.session.role,
+        authType: "session"
+      };
+
+      return next();
+    }
+
+    /* =========================
+       🔐 2️⃣ JWT CHECK (FALLBACK)
+    ========================= */
+
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({
-        message: "Authorization token missing"
+        message: "Not authenticated"
       });
     }
 
@@ -24,13 +54,19 @@ exports.verifyUser = (roles = []) => {
         });
       }
 
+      // role check
       if (roles.length && !roles.includes(decoded.role)) {
         return res.status(403).json({
           message: "Access denied"
         });
       }
 
-      req.user = decoded;
+      req.user = {
+        id: decoded.id,
+        role: decoded.role,
+        authType: "jwt"
+      };
+
       next();
     });
   };

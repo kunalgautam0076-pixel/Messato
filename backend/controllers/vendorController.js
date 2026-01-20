@@ -54,14 +54,39 @@ exports.vendorLogin = (req, res) => {
     }
 
     const isMatch = await bcrypt.compare(password, vendor.password);
-if (!isMatch) {
+    if (!isMatch) {
       return res.status(401).json({
         message: "Wrong password"
       });
     }
-     res.json({
+
+    // ✅ CREATE SESSION (THIS CREATES COOKIE)
+    req.session.userId = vendor.id;
+    req.session.role = "vendor";
+
+    console.log("✅ VENDOR SESSION CREATED:", req.session);
+
+    // 🔐 OPTIONAL JWT (KEEP IF YOU WANT)
+    const token = jwt.sign(
+      {
+        id: vendor.id,
+        email: vendor.email,
+        role: "vendor"
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
+
+    res.json({
+      success: true,
       message: "Login successful",
-      vendorId: vendor.id
+      token, // optional
+      vendor: {
+        id: vendor.id,
+        shopName: vendor.shop_name,
+        email: vendor.email,
+        status: vendor.status
+      }
     });
   });
 };
