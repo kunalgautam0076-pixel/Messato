@@ -1,64 +1,93 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { CartContext } from "./CartContext";
 
 const CartProvider = ({ children }) => {
+  // 🔐 Logged-in user
+  const user = JSON.parse(localStorage.getItem("user"));
+  const cartKey = user ? `cart_${user.id}` : "cart_guest";
+
+  // 🛒 Cart state
   const [cart, setCart] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem("cart")) || [];
+      return JSON.parse(localStorage.getItem(cartKey)) || [];
     } catch {
       return [];
     }
   });
 
-  // ➕ Add to cart
+  /* =====================
+     SYNC CART TO STORAGE
+  ===================== */
+  useEffect(() => {
+    localStorage.setItem(cartKey, JSON.stringify(cart));
+    window.dispatchEvent(new Event("cart-updated"));
+  }, [cart, cartKey]);
+
+  /* =====================
+     ADD TO CART
+  ===================== */
   const addToCart = (item) => {
     if (!item || !item.id) return;
 
     setCart((prev) => {
-      const updated = [...prev];
-      const existing = updated.find((c) => c.id === item.id);
+      const existing = prev.find((c) => c.id === item.id);
 
       if (existing) {
-        existing.quantity += 1;
-      } else {
-        updated.push({ ...item, quantity: 1 });
+        return prev.map((c) =>
+          c.id === item.id
+            ? { ...c, quantity: c.quantity + 1 }
+            : c
+        );
       }
 
-      localStorage.setItem("cart", JSON.stringify(updated));
-      return updated;
+      return [
+        ...prev,
+        {
+          ...item,          // ✅ keeps vendor_id
+          quantity: 1,
+        },
+      ];
     });
   };
 
-  // ➕➖ Update quantity
+  /* =====================
+     UPDATE QUANTITY
+  ===================== */
   const updateQty = (id, type) => {
-    setCart((prev) => {
-      const updated = prev
-        .map((item) => {
-          if (item.id !== id) return item;
-
-          const qty =
-            type === "inc"
-              ? item.quantity + 1
-              : item.quantity - 1;
-
-          return { ...item, quantity: qty };
-        })
-        .filter((item) => item.quantity > 0);
-
-      localStorage.setItem("cart", JSON.stringify(updated));
-      return updated;
-    });
+    setCart((prev) =>
+      prev
+        .map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                quantity:
+                  type === "inc"
+                    ? item.quantity + 1
+                    : item.quantity - 1,
+              }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
   };
 
-  // ❌ Clear cart
+  /* =====================
+     CLEAR CART
+  ===================== */
   const clearCart = () => {
-    localStorage.removeItem("cart");
+    localStorage.removeItem(cartKey);
     setCart([]);
+    window.dispatchEvent(new Event("cart-updated"));
   };
 
   return (
     <CartContext.Provider
-      value={{ cart, addToCart, updateQty, clearCart }}
+      value={{
+        cart,
+        addToCart,
+        updateQty,
+        clearCart,
+      }}
     >
       {children}
     </CartContext.Provider>

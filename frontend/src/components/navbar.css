@@ -3,25 +3,29 @@
   font-family: "Segoe UI", sans-serif;
 }
 
+
 /* ================= NAVBAR ================= */
 .navbar {
+  position: sticky;
+  top: 0;
+  z-index: 9999;
+
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
 
-  padding: 18px 40px;
+  padding: 16px 40px;
   width: 100%;
-  position: sticky;
-  top: 0;
-  z-index: 1000;
 
-  background: rgba(234, 244, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid #dbeafe;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  background: rgba(240, 248, 255, 0.9);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+
+  border-bottom: 1px solid rgba(147, 197, 253, 0.4);
+  box-shadow: 0 8px 30px rgba(37, 99, 235, 0.15);
 }
+
 
 /* ================= LOGO ================= */
 .nav-logo {
@@ -63,6 +67,20 @@
 
 .location-box:hover {
   background: #eff6ff;
+}
+.user-initial-btn {
+  width:48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #ff6f00; /* brand color */
+  color: white;
+  font-weight: 600;
+  font-size: 16px;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* SEARCH INPUT */
@@ -131,6 +149,115 @@
 .nav-actions button:first-child:hover {
   background: #eff6ff;
 }
+.user-menu {
+  position: relative; /* 🔑 reference point */
+}
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 12px); /* ⬇ outside navbar */
+  right: 0;
+
+  width: 180px;
+  background: #ffffff;
+  border-radius: 12px;
+
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+  border: 1px solid #eaeaea;
+
+  z-index: 9999; /* 🚀 above navbar */
+  overflow: hidden;
+}
+.user-dropdown div {
+  padding: 12px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #333;
+
+  transition: background 0.2s ease;
+}
+
+.user-dropdown div:hover {
+  background: #f4f8ff;
+}
+
+.user-dropdown .logout {
+  color: #d11a2a;
+  font-weight: 600;
+}
+
+.user-dropdown .logout:hover {
+  background: #ffecec;
+}
+.user-dropdown::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  right: 20px;
+
+  width: 14px;
+  height: 14px;
+  background: white;
+  transform: rotate(45deg);
+  border-left: 1px solid #eaeaea;
+  border-top: 1px solid #eaeaea;
+}
+.nav-icon {
+  width: 48px;
+  height: 48px;
+ position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+
+  font-size: 20px;
+  color: #1f2937;
+
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+
+  background: #ef4444;
+  color: #ffffff;
+
+  font-size: 11px;
+  font-weight: 600;
+
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 2px solid #ffffff;
+}
+
+
+.nav-icon:hover {
+ transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(37, 99, 235, 0.2);
+  color: #2563eb;
+}
+.nav-icon.active {
+  /* background: #2563eb;
+  border-color: #2563eb; */
+  color: #ffffff;
+}
+
+/* .nav-icon span {
+  font-size: 14px;
+} */
+
 
 /* VENDOR BUTTON */
 .vendor-btn {

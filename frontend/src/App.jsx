@@ -16,19 +16,22 @@ import TiffinDashboard from "./pages/TiffinDashboard";
 import Myorders from "./pages/MyOrder";
 import Logout from "./pages/logOut";
 import DashboardOffer from "./data/dashboardoffer";
-
+// import CartProvider from "./components/cartProviser";
 import CardDetails from "./pages/CardDetails";
 import CartPage from "./pages/CartPage";
 import Payment from "./pages/Payment";
+import PublicRoute from "./routes/PublicRoute";
+// import ProtectedRoute from "./routes/ProtectedRoute";
+
 
 function App() {
 
   return (
     <CartProvider>
     <Routes>
-      <Route path="/" element={<Landing />} />
+      <Route path="/landing" element={<Landing />} />
       <Route path="/user-auth" element={<UserAuth />} />
-      <Route path="/user-login" element={<UserLogin />} />
+      <Route path="/user-login" element={<PublicRoute><UserLogin /></PublicRoute>} />
       <Route path="/user-signup" element={<UserSignup />} />
       <Route path="/user-dashboard" element={<UserDashboard />} />
       <Route path="/vendor-auth" element={<VendorAuth />} />

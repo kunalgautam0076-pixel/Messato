@@ -12,19 +12,24 @@ const RestaurantCard = ({ restaurant }) => {
 
   const cartItem = cart.find((c) => c.id === restaurant.id);
 
-  const handleAdd = (e) => {
-    e.stopPropagation();
+ const handleAdd = (e) => {
+  e.stopPropagation();
 
-    addToCart({
-      id: restaurant.id,
-      name: restaurant.name,
-      price: Number(restaurant.price || 0),
-      image: restaurant.image,
-    });
+  addToCart({
+    id: restaurant.id,
+    vendor_id: restaurant.vendor_id,
+    name: restaurant.name,
+    price: Number(restaurant.price || 0),
+    image: restaurant.image,
+  });
 
-    setToast(true);
-    setTimeout(() => setToast(false), 1500);
-  };
+  // 🔔 Notify Navbar
+  window.dispatchEvent(new Event("cart-updated"));
+
+  setToast(true);
+  setTimeout(() => setToast(false), 1500);
+};
+
 
   return (
     <div
@@ -46,9 +51,26 @@ const RestaurantCard = ({ restaurant }) => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="qty-inline">
-              <span onClick={() => updateQty(restaurant.id, "dec")}>−</span>
-              <strong>{cartItem.quantity}</strong>
-              <span onClick={() => updateQty(restaurant.id, "inc")}>+</span>
+           <span
+  onClick={() => {
+    updateQty(restaurant.id, "dec");
+    window.dispatchEvent(new Event("cart-updated"));
+  }}
+>
+  −
+</span>
+
+<strong>{cartItem.quantity}</strong>
+
+<span
+  onClick={() => {
+    updateQty(restaurant.id, "inc");
+    window.dispatchEvent(new Event("cart-updated"));
+  }}
+>
+  +
+</span>
+
             </div>
           </div>
         )}

@@ -108,6 +108,7 @@ const UserSignup = () => {
         </div>
 
         <div className="signup-right">
+          
           <h2>User Signup</h2>
 
           <form onSubmit={handleSignup}>

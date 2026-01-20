@@ -2,13 +2,13 @@ import "./MealTabs.css";
 import {
   FaCoffee,
   FaUtensils,
-  FaMoon,
-  FaBoxOpen,
-  FaShoppingCart,
-  FaUser
+  FaMoon
+  // FaBoxOpen,
+  // FaShoppingCart,
+  // FaUser
 } from "react-icons/fa";
 
-const MealNavbar = ({ activeTab, setActiveTab }) => {
+const MealTab = ({ activeTab, setActiveTab }) => {
   return (
     <div className="meal-navbar">
       <div
@@ -32,28 +32,28 @@ const MealNavbar = ({ activeTab, setActiveTab }) => {
         <FaMoon /> <span>Dinner</span>
       </div>
 
-      <div
+      {/* <div
         className={`meal-item ${activeTab === "orders" ? "active" : ""}`}
         onClick={() => setActiveTab("orders")}
       >
         <FaBoxOpen /> <span>My Orders</span>
-      </div>
+      </div> */}
 
-      <div
+      {/* <div
         className={`meal-item ${activeTab === "cart" ? "active" : ""}`}
         onClick={() => setActiveTab("cart")}
       >
         <FaShoppingCart /> <span>Cart</span>
-      </div>
+      </div> */}
 
-      <div
+      {/* <div
         className={`meal-item ${activeTab === "profile" ? "active" : ""}`}
         onClick={() => setActiveTab("profile")}
       >
         <FaUser /> <span>Profile</span>
-      </div>
+      </div> */}
     </div>
   );
 };
 
-export default MealNavbar;
+export default MealTab;

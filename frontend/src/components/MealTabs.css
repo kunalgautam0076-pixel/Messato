@@ -2,9 +2,9 @@
 .meal-navbar {
   display: flex;
   align-items: center;
-  gap: 120px;
+  gap: 190px;
 
-  padding: 16px 32px;
+  padding: 16px 300px;
   background: #ffffff;
   border-bottom: 1px solid #e5e7eb;
   width: 100%;
@@ -67,7 +67,7 @@
 @media (max-width: 992px) {
   .meal-navbar {
     gap: 28px;
-    padding: 14px 20px;
+    padding: 14px 50px;
   }
 
   .meal-item {
@@ -82,8 +82,8 @@
 /* ================= MOBILE ================= */
 @media (max-width: 600px) {
   .meal-navbar {
-    gap: 18px;
-    padding: 12px 16px;
+    gap: 25px;
+    padding: 12px 50px;
   }
 
   .meal-item {

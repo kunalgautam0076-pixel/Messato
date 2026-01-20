@@ -11,6 +11,41 @@ const CartPage = () => {
     0
   );
 
+  // ✅ PLACE ORDER HANDLER
+  const handlePlaceOrder = async () => {
+    try {
+      const res = await fetch(
+        "http://localhost:5000/api/orders/place",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            cart,
+            total_amount: total,
+          }),
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        alert(data.message || "Unable to place order");
+        return;
+      }
+
+      // ✅ Clear cart AFTER order is created
+      clearCart();
+
+      // ✅ Redirect to payment with order id
+      navigate(`/payment?order_id=${data.order_id}&amount=${total}`);
+    } catch  {
+      alert("Server error while placing order");
+    }
+  };
+
   return (
     <div className="cart-page">
       <h1>Your Cart</h1>
@@ -33,9 +68,13 @@ const CartPage = () => {
                   <p>₹{item.price}</p>
 
                   <div className="qty">
-                    <button onClick={() => updateQty(item.id, "dec")}>−</button>
+                    <button onClick={() => updateQty(item.id, "dec")}>
+                      −
+                    </button>
                     <span>{item.quantity}</span>
-                    <button onClick={() => updateQty(item.id, "inc")}>+</button>
+                    <button onClick={() => updateQty(item.id, "inc")}>
+                      +
+                    </button>
                   </div>
                 </div>
 
@@ -56,7 +95,7 @@ const CartPage = () => {
 
               <button
                 className="checkout-btn"
-                onClick={() => navigate("/payment")}
+                onClick={handlePlaceOrder}
               >
                 Place Order
               </button>
