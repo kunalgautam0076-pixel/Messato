@@ -1,0 +1,304 @@
+/* ================= PAGE ================= */
+.users-page {
+  padding: 24px;
+}
+
+.users-header h2 {
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.subtitle {
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+/* ================= STATS ================= */
+.user-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.stat {
+  background: #fff;
+  padding: 14px 16px;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.06);
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.stat.green { color: #16a34a; }
+.stat.red { color: #dc2626; }
+.stat.blue { color: #2563eb; }
+
+/* ================= USER LIST ================= */
+.user-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ================= USER CARD ================= */
+.user-row {
+  background: #fff;
+  border-radius: 10px;
+  padding: 8px 12px;
+  display: grid;
+  grid-template-columns:
+    2fr
+    1fr
+    .8fr
+    1fr
+    .9fr
+    .9fr
+    auto;
+  align-items: center;
+  column-gap: 14px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.07);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.user-row:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(0,0,0,.12);
+}
+
+/* ================= NAME ================= */
+.user-name strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.user-name span {
+  display: block;
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+/* ================= COLUMNS ================= */
+.user-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.col-label {
+  font-size: 11px;
+  color: #9ca3af;
+  line-height: 1;
+}
+
+.col-value {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+/* ================= STATUS (TEXT ONLY) ================= */
+.status-badge {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.status-badge.active {
+  color: #16a34a;
+}
+
+.status-badge.blocked {
+  color: #dc2626;
+}
+
+/* ================= ACTION ================= */
+.user-action {
+  text-align: right;
+}
+
+.view-btn {
+  background: none;
+  border: none;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.view-btn:hover {
+  background: #eff6ff;
+}
+
+/* ================= DRAWER OVERLAY ================= */
+.drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 200;
+}
+
+
+/* ================= DRAWER PANEL ================= */
+.drawer-panel {
+  width: 380px;
+  max-width: 100%;
+  height: 100%;
+  background: #ffffff;
+  padding: 24px 20px;
+  overflow-y: auto;
+
+  /* 🔥 FORCE RIGHT SIDE */
+  position: relative;
+  margin-left: auto;
+
+  animation: slideInRight .3s ease;
+}
+
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+
+/* ================= DRAWER HEADER ================= */
+.drawer-panel h3 {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+/* ================= PROFILE ================= */
+.drawer-profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.drawer-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #c7ddff;
+  color: #1d4ed8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.drawer-profile strong {
+  font-size: 15px;
+}
+
+.drawer-profile span {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+/* ================= INFO ================= */
+.drawer-info p {
+  font-size: 14px;
+  margin: 8px 0;
+}
+
+.drawer-info b {
+  font-weight: 600;
+}
+
+/* ================= BLOCK REASON ================= */
+.reason-box {
+  background: #fef2f2;
+  border-left: 4px solid #ef4444;
+  padding: 1px 10px;
+  border-radius: 10px;
+  margin: 18px 0;
+}
+
+.reason-box h4 {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #dc2626;
+}
+
+.reason-box p {
+  font-size: 14px;
+  color: #7f1d1d;
+  word-break: break-word;
+}
+
+/* ================= DRAWER BUTTONS ================= */
+.drawer-panel button {
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.drawer-panel .approve-btn {
+  background: #dcfce7;
+  color: #15803d;
+  margin-top: 10px;
+}
+
+.drawer-panel .danger {
+  background: #ef4444;
+  color: #fff;
+  margin-top: 10px;
+}
+
+.drawer-panel .close-btn {
+  background: #f3f4f6;
+  margin-top: 10px;
+}
+
+/* ================= RESPONSIVE ================= */
+@media (max-width: 1024px) {
+  .user-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .user-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .user-action {
+    text-align: left;
+  }
+}
+
+@media (max-width: 768px) {
+  .drawer-panel {
+    width: 100%;
+    padding: 20px 16px;
+  }
+
+  .user-col {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .status-badge {
+    font-size: 12px;
+  }
+}
