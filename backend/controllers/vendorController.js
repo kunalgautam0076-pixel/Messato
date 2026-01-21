@@ -65,3 +65,49 @@ if (!isMatch) {
     });
   });
 };
+
+
+//   save vendor profile
+
+// exports.saveProfile = (req, res) => {
+//   const vendorId = req.user.id; // from authMiddleware
+
+//   Vendor.saveVendorProfile(
+//     {
+//       ...req.body,
+//       vendor_id: vendorId
+//     },
+//     (err) => {
+//       if (err) {
+//         console.error("PROFILE SAVE ERROR ❌", err);
+//         return res.status(500).json({
+//           message: "Failed to save vendor profile"
+//         });
+//       }
+
+//       res.json({
+//         message: "Vendor profile saved successfully"
+//       });
+//     }
+//   );
+// };
+
+
+// // get vendor profile
+
+// exports.getProfile = (req, res) => {
+//   const vendorId = req.user.id;
+
+//   Vendor.getVendorProfile(vendorId, (err, result) => {
+//     if (err) {
+//       console.error("PROFILE FETCH ERROR ❌", err);
+//       return res.status(500).json({
+//         message: "Failed to fetch vendor profile"
+//       });
+//     }
+
+//     res.json(result[0] || {});
+//   });
+// };
+
+
