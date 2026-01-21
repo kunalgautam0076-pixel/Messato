@@ -1,6 +1,7 @@
 const DinnerTiffin = [
   {
   id:"Shivraj-Tiffin",
+  vendor_id: 1,
   name: "Shivraj The Thali Restaurant",
   cuisine: "North Indian",
   price: "₹200  ",
@@ -19,6 +20,7 @@ const DinnerTiffin = [
   },
   {
   id:"Krishna-Tiffin",
+  vendor_id: 1,
   name: "Krishnum Restaurant",
   cuisine: "South Indian, North Indian",
   price: "₹200  ",
@@ -37,6 +39,7 @@ const DinnerTiffin = [
   },
   {
   id:"Mullaji-Tiffin",
+  vendor_id: 1,
   name: "Mullaji Zillah Biryani Centre",
   cuisine: "Biryani",
   price: "₹210  ",
@@ -55,6 +58,7 @@ const DinnerTiffin = [
   },
   {
   id:"unique-Tiffin",
+  vendor_id: 1,
   name: "Mullaji Zillah Biryani Centre",
   cuisine: "Biryani",
   price: "₹210  ",
@@ -73,6 +77,7 @@ const DinnerTiffin = [
   },
   {
   id:"north-Tiffin",
+  vendor_id: 1,
   name: "Mullaji Zillah Biryani Centre",
   cuisine: "Biryani",
   price: "₹210  ",
@@ -91,6 +96,7 @@ const DinnerTiffin = [
   },
   {
   id:"south-Tiffin",
+  vendor_id: 1,
   name: "Mullaji Zillah Biryani Centre",
   cuisine: "Biryani",
   price: "210",
@@ -110,6 +116,7 @@ const DinnerTiffin = [
 
   {
   id:"east-Tiffin",
+  vendor_id: 1,
   name: "Mullaji Zillah Biryani Centre",
   cuisine: "Biryani",
   price: "210",
@@ -128,6 +135,7 @@ const DinnerTiffin = [
   },
   {
   id:"west-Tiffin",
+  vendor_id: 1,
   name: "Mullaji Zillah Biryani Centre",
   cuisine: "Biryani",
   price: "210",
@@ -146,6 +154,7 @@ const DinnerTiffin = [
   },  
   {
   id:"center-Tiffin",
+  vendor_id: 1,
   name: "Mullaji Zillah Biryani Centre",
   cuisine: "Biryani",
   price: "210",
