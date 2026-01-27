@@ -1,10 +1,65 @@
 const express = require("express");
 const router = express.Router();
-const verifyAdmin = require("../middleware/verifyAdmin");
+const db = require("../config/db");
 
-router.get("/dashboard", verifyAdmin, (req, res) => {
-  res.json({
-    message: "Admin dashboard route working ✅"
+/* =============================
+   DASHBOARD STATS
+============================= */
+router.get("/stats", (req, res) => {
+  const stats = {};
+
+  db.query("SELECT COUNT(*) AS total FROM users", (err, users) => {
+    if (err) return res.status(500).json({ message: "Users error" });
+    stats.users = users[0].total;
+
+    db.query("SELECT COUNT(*) AS total FROM vendors", (err, vendors) => {
+      if (err) return res.status(500).json({ message: "Vendors error" });
+      stats.vendors = vendors[0].total;
+
+      db.query("SELECT COUNT(*) AS total FROM orders", (err, orders) => {
+        if (err) return res.status(500).json({ message: "Orders error" });
+        stats.orders = orders[0].total;
+
+        db.query(
+          "SELECT COALESCE(SUM(total_amount),0) AS revenue FROM orders WHERE payment_status='paid'",
+          (err, revenue) => {
+            if (err) return res.status(500).json({ message: "Revenue error" });
+            stats.revenue = revenue[0].revenue;
+
+            res.json(stats);
+          }
+        );
+      });
+    });
+  });
+});
+
+/* =============================
+   MONTHLY REVENUE (CHART)
+   ✔ only_full_group_by SAFE
+============================= */
+router.get("/revenue/monthly", (req, res) => {
+  const sql = `
+    SELECT 
+      YEAR(created_at) AS yr,
+      MONTH(created_at) AS ord,
+      DATE_FORMAT(created_at, '%b') AS label,
+      SUM(total_amount) AS value
+    FROM orders
+    WHERE payment_status = 'paid'
+    GROUP BY 
+      YEAR(created_at),
+      MONTH(created_at),
+      DATE_FORMAT(created_at, '%b')
+    ORDER BY yr, ord
+  `;
+
+  db.query(sql, (err, rows) => {
+    if (err) {
+      console.error("❌ Monthly revenue error:", err);
+      return res.status(500).json({ message: "DB error" });
+    }
+    res.json(rows);
   });
 });
 

@@ -1,8 +1,10 @@
 const Vendor = require("../models/vendorModel");
 const bcrypt = require("bcryptjs");
 
-// 🔹 VENDOR SIGNUP
-exports.vendorSignup = (req, res) => {
+/* =================================================
+   🔹 VENDOR SIGNUP
+================================================= */
+const vendorSignup = (req, res) => {
   const {
     shopName,
     ownerName,
@@ -42,8 +44,10 @@ exports.vendorSignup = (req, res) => {
   );
 };
 
-
-exports.vendorLogin = (req, res) => {
+/* =================================================
+   🔹 VENDOR LOGIN
+================================================= */
+const vendorLogin = (req, res) => {
   const { email, password } = req.body;
 
   Vendor.findVendorByEmail(email, async (err, vendor) => {
@@ -54,60 +58,69 @@ exports.vendorLogin = (req, res) => {
     }
 
     const isMatch = await bcrypt.compare(password, vendor.password);
-if (!isMatch) {
+    if (!isMatch) {
       return res.status(401).json({
         message: "Wrong password"
       });
     }
-     res.json({
+
+    res.json({
       message: "Login successful",
       vendorId: vendor.id
     });
   });
 };
 
+/* =================================================
+   🔹 SAVE VENDOR PROFILE
+================================================= */
+const saveProfile = (req, res) => {
+  const vendorId = req.user.id; // from authMiddleware
 
-//   save vendor profile
+  Vendor.saveVendorProfile(
+    {
+      ...req.body,
+      vendor_id: vendorId
+    },
+    (err) => {
+      if (err) {
+        console.error("PROFILE SAVE ERROR ❌", err);
+        return res.status(500).json({
+          message: "Failed to save vendor profile"
+        });
+      }
 
-// exports.saveProfile = (req, res) => {
-//   const vendorId = req.user.id; // from authMiddleware
+      res.json({
+        message: "Vendor profile saved successfully"
+      });
+    }
+  );
+};
 
-//   Vendor.saveVendorProfile(
-//     {
-//       ...req.body,
-//       vendor_id: vendorId
-//     },
-//     (err) => {
-//       if (err) {
-//         console.error("PROFILE SAVE ERROR ❌", err);
-//         return res.status(500).json({
-//           message: "Failed to save vendor profile"
-//         });
-//       }
+/* =================================================
+   🔹 GET VENDOR PROFILE
+================================================= */
+const getProfile = (req, res) => {
+  const vendorId = req.user.id;
 
-//       res.json({
-//         message: "Vendor profile saved successfully"
-//       });
-//     }
-//   );
-// };
+  Vendor.getVendorProfile(vendorId, (err, result) => {
+    if (err) {
+      console.error("PROFILE FETCH ERROR ❌", err);
+      return res.status(500).json({
+        message: "Failed to fetch vendor profile"
+      });
+    }
 
+    res.json(result[0] || {});
+  });
+};
 
-// // get vendor profile
-
-// exports.getProfile = (req, res) => {
-//   const vendorId = req.user.id;
-
-//   Vendor.getVendorProfile(vendorId, (err, result) => {
-//     if (err) {
-//       console.error("PROFILE FETCH ERROR ❌", err);
-//       return res.status(500).json({
-//         message: "Failed to fetch vendor profile"
-//       });
-//     }
-
-//     res.json(result[0] || {});
-//   });
-// };
-
-
+/* =================================================
+   ✅ EXPORTS (VERY IMPORTANT)
+================================================= */
+module.exports = {
+  vendorSignup,
+  vendorLogin,
+  saveProfile,
+  getProfile
+};
