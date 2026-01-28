@@ -1,50 +1,22 @@
-import "./Payment.css";
+import { useLocation } from "react-router-dom";
 
 const Payment = () => {
-  const cart = JSON.parse(localStorage.getItem("cart")) || [];
-
-  if (cart.length === 0) {
-    return <h2 style={{ padding: 20 }}>No items to pay for</h2>;
-  }
-
-  const total = cart.reduce(
-    (sum, item) => sum + (item.price || 0),
-    0
-  );
-
-  const placeOrder = () => {
-    const orders = JSON.parse(localStorage.getItem("orders")) || [];
-    localStorage.setItem(
-      "orders",
-      JSON.stringify([...orders, ...cart])
-    );
-    localStorage.removeItem("cart");
-    alert("✅ Order placed successfully!");
-  };
+  const query = new URLSearchParams(useLocation().search);
+  const orderId = query.get("order_id");
+  const amount = query.get("amount");
 
   return (
-    <div className="payment-page">
-      <h2>Payment Method</h2>
+    <div style={{ padding: 40 }}>
+      <h2>Payment</h2>
+      <p><strong>Order ID:</strong> {orderId}</p>
+      <p><strong>Amount:</strong> ₹{amount}</p>
 
-      <div className="total-amount">
-  <span>Total Amount</span>
-  <span>₹{total}</span>
-
-
-        <label>
-          <input type="radio" name="pay" defaultChecked />
-          Cash on Delivery
-        </label>
-
-        <label>
-          <input type="radio" name="pay" />
-          UPI / Card (Coming Soon)
-        </label>
-
-        <button onClick={placeOrder}>Pay & Place Order</button>
-      </div>
+      <button
+        onClick={() => alert("Payment gateway coming next")}
+      >
+        Pay Now
+      </button>
     </div>
-    
   );
 };
 

@@ -98,16 +98,29 @@ const AdminDashboard = () => {
     fetchDashboard();
   }, []);
 
-  const fetchDashboard = async () => {
-    try {
-      const res = await API.get("/admin/dashboard/stats");
-      setStats(res.data);
-    } catch (err) {
-      console.error("Dashboard error:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+const fetchDashboard = async () => {
+  try {
+    const res = await API.get("/admin/dashboard/stats");
+
+    setStats({
+      users: res?.data?.users || 0,
+      vendors: res?.data?.vendors || 0,
+      orders: res?.data?.orders || 0,
+      revenue: res?.data?.revenue || 0,
+    });
+  } catch (err) {
+    console.warn("Dashboard API not reachable");
+    setStats({
+      users: 0,
+      vendors: 0,
+      orders: 0,
+      revenue: 0,
+    });
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   if (loading) {
     return <p className="dashboard-loading">Loading dashboard…</p>;

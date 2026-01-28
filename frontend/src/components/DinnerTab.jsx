@@ -1,20 +1,24 @@
 import RestaurantCard from "../components/RestaurantCard";
-import breakfastRestaurants from "../data/dinnerData";
-import "./breakFastTab.css"
+import dinnerRestaurants from "../data/dinnerData";
+import "./breakFastTab.css"; // you can rename later if you want
 
-const BreakfastTab = () => {
+const DinnerTab = () => {
   return (
     <div className="lunch-container">
       <h2 className="section-title">
-      ORDER DINNER TIFFIN
+        ORDER DINNER TIFFIN
       </h2>
-    <div className="restaurant-grid">
-        {breakfastRestaurants.map((item, index) => (
-          <RestaurantCard key={index} {...item} />
+
+      <div className="restaurant-grid">
+        {dinnerRestaurants.map((item) => (
+          <RestaurantCard
+            key={item.id}
+            restaurant={item}
+          />
         ))}
       </div>
-      </div>
+    </div>
   );
 };
 
-export default BreakfastTab;
+export default DinnerTab;

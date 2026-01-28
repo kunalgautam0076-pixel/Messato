@@ -1,0 +1,564 @@
+* {
+  font-family: Inter, sans-serif;
+  box-sizing: border-box;
+}
+
+.vendor-profile-bg {
+  min-height: 80vh; 
+  background: #e5e5e5;
+  display: flex;
+  justify-content: center;
+  padding: 40px 10px;
+}
+
+.vendor-profile-card {
+  background: white;
+  width: 100%;
+  max-width: 550px;
+  border-radius: 28px;
+  padding: 20px;
+  border: 2px solid #e9eef5;
+}
+
+/* .header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+} */
+.profile-header {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.profile-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.back-btn.right {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #5b6cff;
+  color: white;
+  border: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-size: 18px;
+}
+
+.back-btn {
+  background: #f1f4f8;
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+}
+
+.edit-btn {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: #1976ff;
+  font-weight: 600;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 14px;
+  font-size: 16px;
+  margin-top: 12px;
+  border-radius: 12px;
+  border: none;
+  background: #f4f7fb;
+}
+
+textarea {
+  resize: none;
+}
+
+.err {
+  outline: 2px solid #1976ff;
+}
+
+.upload-wrapper {
+  margin-top: 12px;
+}
+
+.upload-box {
+  border: 1.5px dashed #1976ff;
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  justify-content: space-between;
+  background: #fafcff;
+  position: relative;
+  cursor: pointer;
+}
+
+.upload-box.uploaded {
+  border-color: #22c55e;
+  background: #f0fdf4;
+}
+
+.upload-box input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.upload-text {
+  color: #9aa4b2;
+  font-size: 14px;
+}
+
+.upload-action {
+  color: #1976ff;
+  font-size: 16px;
+}
+
+.upload-success {
+  font-size: 12px;
+  color: #16a34a;
+  margin-top: 6px;
+}
+
+.view-doc {
+  font-size: 12px;
+  color: #1976ff;
+  cursor: pointer;
+}
+
+.req {
+  color: red;
+}
+
+.center {
+  text-align: center;
+  margin-top: 10px;
+}
+
+.sub {
+  text-align: center;
+  font-size: 13px;
+  color: #7a869a;
+}
+
+.stepper {
+  display: flex;
+  justify-content: space-between;
+  margin: 20px 0;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  background: #cfd6e3;
+  border-radius: 50%;
+}
+
+.dot.active {
+  background: #1976ff;
+}
+
+.main-btn {
+  width: 100%;
+  background: #1976ff;
+  color: white;
+  padding: 16px;
+  margin-top: 20px ;
+  border-radius: 16px;
+  border: none;
+  font-weight: 600;
+}
+
+/* .popup {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.popup-card {
+  background: white;
+  padding: 24px;
+  border-radius: 16px;
+  text-align: center;
+} */
+
+/* ================= POPUP OVERLAY ================= */
+
+.popup {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    animation: fadeIn 0.25s ease-in-out;
+}
+
+/* ================= POPUP CARD ================= */
+
+.popup-card {
+    background: #ffffff;
+    width: 90%;
+    max-width: 360px;
+    padding: 28px 22px;
+    border-radius: 18px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+    animation: slideUp 0.3s ease-in-out;
+}
+
+/* Title */
+.popup-card h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 10px;
+}
+
+/* Description */
+.popup-card p {
+    font-size: 14px;
+    color: #6b7280;
+    line-height: 1.5;
+    margin-bottom: 22px;
+}
+
+/* OK Button */
+.popup-card button {
+    width: 100%;
+    padding: 12px;
+    background: #1f73ff;
+    border: none;
+    border-radius: 12px;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.popup-card button:hover {
+    background: #155ed8;
+    transform: translateY(-1px);
+}
+
+.popup-card button:active {
+    transform: scale(0.97);
+}
+
+/* ================= ANIMATIONS ================= */
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* ================= MOBILE TWEAK ================= */
+@media (max-width: 480px) {
+    .popup-card {
+        padding: 24px 18px;
+    }
+}
+
+
+
+/* 2nd page */
+
+/* ===== SERVICE AREA (EXACT MATCH) ===== */
+
+.service-area {
+  margin-top: 10px;
+}
+
+.page-subtitle {
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+
+.service-title {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.service-desc {
+  text-align: center;
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 16px;
+}
+
+/* Current Location Box */
+.current-location {
+  background: #f3f6fb;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: #1f2937;
+  margin-bottom: 16px;
+}
+
+.location-icons {
+  display: flex;
+  gap: 10px;
+}
+
+.location-icons button {
+  background: #e7efff;
+  border: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: #2563eb;
+  cursor: pointer;
+}
+
+/* Section Labels */
+.section-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  margin: 14px 0 6px;
+  display: block;
+}
+
+/* Dropdowns */
+.dropdown-box {
+  background: #f4f7fb;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.dropdown-box.disabled {
+  opacity: 0.6;
+}
+
+.placeholder {
+  color: #9aa4b2;
+}
+
+.dropdown-arrow {
+  font-size: 16px;
+  color: #6b7280;
+}
+
+/* Radio Buttons */
+.radio-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.radio-list label {
+  font-size: 13px;
+  color: #374151;
+}
+
+/* Upload Inputs */
+.upload-box {
+  border: 1.5px dashed #3b82f6;
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  background: #fafcff;
+  cursor: pointer;
+}
+
+.upload-link {
+  font-size: 14px;
+  color: #3b82f6;
+}
+
+
+/* ===== DOCUMENTS REQUIRED (ANY ONE) ===== */
+
+.documents-required {
+  margin-top: 18px;
+}
+
+.documents-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 12px;
+}
+
+/* Each radio row */
+.radio-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;              /* space between radio & text */
+  margin-bottom: 14px;
+  cursor: pointer;
+}
+
+/* Native radio – LEFT side */
+.radio-item input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #2563eb; /* BLUE like screenshot */
+  cursor: pointer;
+  margin: 0;             /* VERY IMPORTANT */
+}
+
+/* Text */
+.radio-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1f2937;
+}
+
+
+/* ================= SELECT INPUT (EXACT UI) ================= */
+
+.select-input {
+  width: 100%;
+  height: 52px;
+
+  /* Remove default browser style */
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+
+  background-color: #f4f7fb;          /* light grey card */
+  border: none;
+  border-radius: 14px;
+
+  padding: 0 44px 0 16px;              /* space for arrow */
+  margin-bottom: 12px;
+
+  font-size: 14px;
+  font-weight: 500;
+  color: #9aa4b2;                      /* placeholder grey */
+
+  outline: none;
+  cursor: pointer;
+
+  /* Custom arrow (exact like screenshot) */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%236b7280' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 18px;
+}
+
+/* When user selects a value */
+.select-input:focus,
+.select-input:not([value=""]) {
+  color: #111827;                      /* dark text */
+}
+
+/* Disabled look (if you ever disable it) */
+.select-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+
+/* step three food type */
+
+/* ================= FOOD TYPE STEP ================= */
+
+.food-type-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.food-type-box {
+    background: #f6f9fc;
+    border-radius: 14px;
+    padding: 16px;
+}
+
+.food-type-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #9aa3ad;
+    margin-bottom: 12px;
+}
+
+.check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 10px;
+    cursor: pointer;
+}
+
+.check-item input {
+    width: 16px;
+    height: 16px;
+    accent-color: #1f73ff;
+}
+
+.dropdown-input select {
+    width: 100%;
+    padding: 18px 16px;
+    border-radius: 14px;
+    border: none;
+    background: #f6f9fc;
+    font-size: 16px;
+    margin-top: 20px;
+    color: #333;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24'%3E%3Cpath fill='%239aa3ad' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    background-size: 14px;
+}
+
+.dropdown-input select:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px #1f73ff;
+}
+
+/* Mobile spacing */
+@media (max-width: 768px) {
+    .food-type-box {
+        padding: 14px;
+    }
+}

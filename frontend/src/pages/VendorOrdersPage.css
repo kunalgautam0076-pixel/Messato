@@ -1,0 +1,95 @@
+
+.vendor-orders-page {
+  padding: 20px;
+}
+
+.page-title {
+  font-size: 22px;
+  margin-bottom: 16px;
+}
+
+/* SUMMARY */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin-bottom: 25px;
+}
+
+.summary-card {
+  background: #f6f9ff;
+  padding: 14px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.summary-card.green {
+  background: #e9fff2;
+  color: #1a7f37;
+}
+
+.summary-card.orange {
+  background: #fff4e5;
+  color: #b45309;
+}
+
+.summary-card.blue {
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+/* TABLE */
+.section-title {
+  margin: 25px 0 10px;
+}
+
+.orders-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.orders-table th,
+.orders-table td {
+  padding: 10px;
+  font-size: 13px;
+  border-bottom: 1px solid #eee;
+  text-align: center;
+}
+
+.orders-table th {
+  background: #f1f5fb;
+}
+
+/* BADGES */
+.badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.badge.paid {
+  background: #e6fffa;
+  color: #047857;
+}
+
+.badge.pending {
+  background: #fff7ed;
+  color: #b45309;
+}
+
+.badge.delivered {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .orders-table {
+    font-size: 12px;
+  }
+}

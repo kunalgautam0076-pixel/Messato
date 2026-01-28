@@ -1,0 +1,97 @@
+
+.payments-page {
+  padding: 20px;
+}
+
+.page-title {
+  font-size: 22px;
+  margin-bottom: 20px;
+}
+
+/* SUMMARY */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.summary-card {
+  background: #f6f9ff;
+  border-radius: 14px;
+  padding: 18px;
+  text-align: center;
+}
+
+.summary-card h3 {
+  margin-top: 8px;
+  font-size: 22px;
+}
+
+.summary-card.green {
+  background: #e9fff2;
+  color: #1a7f37;
+}
+
+.summary-card.orange {
+  background: #fff4e5;
+  color: #b45309;
+}
+
+/* TABLE */
+.table-wrapper {
+  background: white;
+  border-radius: 14px;
+  padding: 10px;
+  overflow-x: auto;
+}
+
+.payment-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.payment-table th,
+.payment-table td {
+  padding: 12px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.payment-table th {
+  background: #f1f5fb;
+}
+
+.payment-table tr {
+  border-bottom: 1px solid #eee;
+}
+
+/* STATUS */
+.status {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.status.paid {
+  background: #e6fffa;
+  color: #047857;
+}
+
+.status.pending {
+  background: #fff7ed;
+  color: #b45309;
+}
+
+.status.delivered {
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .payment-table th,
+  .payment-table td {
+    font-size: 13px;
+  }
+}
