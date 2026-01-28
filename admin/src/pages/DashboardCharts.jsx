@@ -13,7 +13,6 @@ import {
 import { Line, Bar } from "react-chartjs-2";
 import "./DashboardCharts.css";
 
-
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -30,38 +29,45 @@ const DashboardCharts = () => {
   const [orders, setOrders] = useState([]);
   const REFRESH_INTERVAL = 30000; // 30 seconds
 
-
+  /* ================= REVENUE ================= */
   useEffect(() => {
-  loadRevenue();
+    let intervalId;
 
-  const interval = setInterval(() => {
+    const loadRevenue = async () => {
+      try {
+        const res = await API.get(`/admin/charts/revenue?type=${type}`);
+        setRevenue(res?.data || []);
+      } catch (err) {
+        console.warn("Revenue chart API not reachable");
+        setRevenue([]);
+      }
+    };
+
     loadRevenue();
-  }, REFRESH_INTERVAL);
+    intervalId = setInterval(loadRevenue, REFRESH_INTERVAL);
 
-  return () => clearInterval(interval);
-}, [type]);
+    return () => clearInterval(intervalId);
+  }, [type]);
 
-
+  /* ================= ORDERS ================= */
   useEffect(() => {
-  loadOrders();
+    let intervalId;
 
-  const interval = setInterval(() => {
+    const loadOrders = async () => {
+      try {
+        const res = await API.get("/admin/charts/orders");
+        setOrders(res?.data || []);
+      } catch (err) {
+        console.warn("Orders chart API not reachable");
+        setOrders([]);
+      }
+    };
+
     loadOrders();
-  }, REFRESH_INTERVAL);
+    intervalId = setInterval(loadOrders, REFRESH_INTERVAL);
 
-  return () => clearInterval(interval);
-}, []);
-
-
-  const loadRevenue = async () => {
-    const res = await API.get(`/admin/charts/revenue?type=${type}`);
-    setRevenue(res.data || []);
-  };
-
-  const loadOrders = async () => {
-    const res = await API.get("/admin/charts/orders");
-    setOrders(res.data || []);
-  };
+    return () => clearInterval(intervalId);
+  }, []);
 
   const options = {
     responsive: true,
@@ -84,7 +90,6 @@ const DashboardCharts = () => {
   return (
     <div className="dashboard-section">
       <div className="chart-grid">
-
         {/* REVENUE */}
         <div className="chart-card">
           <div className="chart-header">
@@ -118,9 +123,7 @@ const DashboardCharts = () => {
                     backgroundColor: "rgba(37,99,235,0.15)",
                     tension: 0.4,
                     fill: true,
-                    showLine: true,
                     pointRadius: 4,
-                    pointHoverRadius: 6,
                   },
                 ],
               }}

@@ -1,0 +1,28 @@
+/* Initial hidden state */
+.fade-observe {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+/* When visible */
+.fade-observe.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Optional stagger effect for children */
+.fade-observe.visible > * {
+  animation: fadeUp 0.6s ease forwards;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

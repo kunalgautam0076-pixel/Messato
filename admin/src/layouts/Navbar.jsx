@@ -9,7 +9,7 @@ const Navbar = ({ setOpen }) => {
   const [notifications, setNotifications] = useState([]);
 
   /* =====================
-     LOGOUT
+     LOGOUT (UNCHANGED)
   ====================== */
   const logout = () => {
     localStorage.clear();
@@ -17,35 +17,39 @@ const Navbar = ({ setOpen }) => {
   };
 
   /* =====================
-     FETCH COUNT (AUTO)
+     FETCH COUNT (SAFE)
   ====================== */
   useEffect(() => {
-    fetchCount();
-    const interval = setInterval(fetchCount, 5000); // 🔁 auto refresh
-    return () => clearInterval(interval);
-  }, []);
+    let intervalId;
 
-  const fetchCount = async () => {
-    try {
-      const res = await API.get("/admin/notifications/count");
-      setCount(res.data.count || 0);
-    } catch (err) {
-      console.error("Notification count error", err);
-    }
-  };
+    const fetchCount = async () => {
+      try {
+        const res = await API.get("/admin/notifications/count");
+        setCount(res?.data?.count || 0);
+      } catch (err) {
+        // 🔕 silent fail (backend may be down)
+        setCount(0);
+      }
+    };
+
+    fetchCount();
+    intervalId = setInterval(fetchCount, 10000); // ⏱ slower + safer
+
+    return () => clearInterval(intervalId);
+  }, []);
 
   /* =====================
      OPEN NOTIFICATIONS
   ====================== */
   const toggleNotifications = async () => {
-    setOpenBox(!openBox);
+    setOpenBox((prev) => !prev);
 
     if (!openBox) {
       try {
         const res = await API.get("/admin/notifications");
         setNotifications(res.data || []);
       } catch (err) {
-        console.error("Notification fetch error", err);
+        setNotifications([]);
       }
     }
   };
@@ -57,7 +61,6 @@ const Navbar = ({ setOpen }) => {
     try {
       await API.put(`/admin/notifications/${id}/read`);
 
-      // UI update instantly
       setNotifications((prev) =>
         prev.map((n) =>
           n.id === id ? { ...n, is_read: 1 } : n
@@ -66,7 +69,7 @@ const Navbar = ({ setOpen }) => {
 
       setCount((c) => Math.max(c - 1, 0));
     } catch (err) {
-      console.error("Mark read error", err);
+      // silent fail
     }
   };
 
@@ -96,9 +99,11 @@ const Navbar = ({ setOpen }) => {
             <span className="notification-count">{count}</span>
           )}
 
-          {/* DROPDOWN */}
           {openBox && (
-            <div className="notification-box" onClick={(e) => e.stopPropagation()}>
+            <div
+              className="notification-box"
+              onClick={(e) => e.stopPropagation()}
+            >
               <h4>Notifications</h4>
 
               {notifications.length === 0 && (

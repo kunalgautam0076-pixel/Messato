@@ -40,22 +40,24 @@ const FilterBar = ({ data, setFilteredData }) => {
           <CiSliderHorizontal />
         </button>
 
-        {[
-          "Veg | Non-Veg",
-          "Cuisines",
-          "Services",
-          "Rating",
-          "Price",
-          "By Distance",
-        ].map((item) => (
-          <button
-            key={item}
-            className="filter-btn"
-            onClick={() => setOpen(true)}
-          >
-            {item}
-          </button>
-        ))}
+        <div className="filter-bar-desktop">
+    {[
+      "Veg | Non-Veg",
+      "Cuisines",
+      "Services",
+      "Rating",
+      "Price",
+      "By Distance",
+    ].map((item) => (
+      <button
+        key={item}
+        className="filter-btn"
+        onClick={() => setOpen(true)}
+      >
+        {item}
+      </button>
+    ))}
+  </div>
       </div>
 
       {open && (

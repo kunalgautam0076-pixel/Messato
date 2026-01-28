@@ -1,8 +1,10 @@
 import { useState } from "react";
 import "./profile.css";
-
+import { useNavigate } from "react-router-dom";
 const Profile = () => {
-  const [user, setUser] = useState(() => {
+  const navigate = useNavigate();
+
+  const [user] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("user"));
     } catch {
@@ -10,172 +12,118 @@ const Profile = () => {
     }
   });
 
-  const [showEdit, setShowEdit] = useState(false);
-  const [activeSection, setActiveSection] = useState("reviews");
+  const [showLogout, setShowLogout] = useState(false);
 
   if (!user) return <p style={{ padding: 20 }}>User not logged in</p>;
 
-  /* ===== SAVE USER ===== */
-  const saveUser = (updatedUser) => {
-    setUser(updatedUser);
-    localStorage.setItem("user", JSON.stringify(updatedUser));
-  };
-
-  /* ===== LOGOUT ===== */
-  const handleLogout = () => {
+  const initial = user.name?.charAt(0).toUpperCase();
+const handleConfirmLogout = async () => {
+  try {
+    await fetch("http://localhost:5000/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+    });
+  } catch (err) {
+    console.error("Logout API failed", err);
+  } finally {
     localStorage.removeItem("user");
-    window.location.reload();
-  };
-
-  return (
-    <div className="profile-page">
-      {/* COVER */}
-      <div className="profile-cover">
-        <div className="profile-info">
-          <div className="avatar">
-            <img
-              src={
-                user.avatar ||
-                "https://cdn-icons-png.flaticon.com/512/847/847969.png"
-              }
-              alt="profile"
-            />
-          </div>
-          <h2>{user.name}</h2>
-        </div>
-
-        <div className="profile-actions">
-          <div className="stats">
-            <div>
-              <strong>{user.reviews.length}</strong>
-              <span>Reviews</span>
-            </div>
-            <div>
-              <strong>0</strong>
-              <span>Photos</span>
-            </div>
-            <div>
-              <strong>0</strong>
-              <span>Followers</span>
-            </div>
-          </div>
-
-          <button className="edit-btn" onClick={() => setShowEdit(true)}>
-            ✏️ Edit profile
-          </button>
-
-          <button className="logout-btn" onClick={handleLogout}>
-            Logout
-          </button>
-        </div>
-      </div>
-
-      {/* CONTENT */}
-      <div className="profile-content">
-        {/* SIDEBAR */}
-        <div className="profile-sidebar">
-          <p className="sidebar-title">ACTIVITY</p>
-          <ul>
-            <li
-              className={activeSection === "reviews" ? "active" : ""}
-              onClick={() => setActiveSection("reviews")}
-            >
-              Reviews
-            </li>
-            <li>Photos</li>
-            <li>Followers</li>
-            <li>Recently Viewed</li>
-          </ul>
-        </div>
-
-        {/* MAIN */}
-        <div className="profile-main">
-          {activeSection === "reviews" && (
-            <>
-              <h3>Reviews</h3>
-
-              {user.reviews.length === 0 ? (
-                <div className="empty-state">
-                  <img
-                    src="https://cdn-icons-png.flaticon.com/512/4076/4076549.png"
-                    alt="empty"
-                  />
-                  <p>You haven’t written any reviews yet</p>
-                </div>
-              ) : (
-                user.reviews.map((r, i) => (
-                  <div key={i} className="review-card">
-                    <strong>{r.restaurant}</strong>
-                    <p>{r.comment}</p>
-                  </div>
-                ))
-              )}
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* EDIT PROFILE MODAL */}
-      {showEdit && (
-        <EditProfile
-          user={user}
-          onClose={() => setShowEdit(false)}
-          onSave={saveUser}
-        />
-      )}
-    </div>
-  );
+    localStorage.removeItem("token");
+    setShowLogout(false);
+    navigate("/user-login", { replace: true }); // 👈 landing page
+  }
 };
 
-/* ================= MODAL ================= */
-
-const EditProfile = ({ user, onClose, onSave }) => {
-  const [name, setName] = useState(user.name);
-  const [phone, setPhone] = useState(user.phone);
-  const [avatar, setAvatar] = useState(user.avatar);
-
-  const handleImage = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onloadend = () => setAvatar(reader.result);
-    reader.readAsDataURL(file);
-  };
-
-  const handleSave = () => {
-    onSave({ ...user, name, phone, avatar });
-    onClose();
-  };
+  // const  handleConfirmLogout = () => {
+    
+  //   localStorage.clear(); // ✅ CLEAN EXIT
+  //   navigate("/user-login", { replace: true });
+//   // };
+//   const handleConfirmLogout = async () => {
+//   try {
+//     await fetch("http://localhost:5000/api/auth/logout", {
+//       method: "POST",
+//       credentials: "include",
+//     });
+//   } catch (err) {
+//     console.error("Logout API failed", err);
+//   } finally {
+//     localStorage.removeItem("user");
+//     localStorage.removeItem("token");
+//     setShowLogout(false);
+//     navigate("/", { replace: true }); // 👈 landing page
+//   }
+// };
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal">
-        <h3>Edit Profile</h3>
+    <div className="profile-wrapper">
+      
 
-        <input
-          type="text"
-          placeholder="Name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
+      {/* TOP CARD */}
+      <div className="profile-card">
+        <div className="profile-header">
+          <div className="avatar-circle">{initial}</div>
 
-        <input
-          type="text"
-          placeholder="Phone"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-        />
+          <div>
+            <h3>{user.name}</h3>
+            <p className="location">
+              {user.city || "Nagpur"}, {user.country || "India"}
+            </p>
+          </div>
 
-        <input type="file" onChange={handleImage} />
-
-        <div className="modal-actions">
-          <button onClick={handleSave}>Save</button>
-          <button className="cancel" onClick={onClose}>
-            Cancel
-          </button>
+          <button className="edit-btn">✏ Edit</button>
         </div>
+
+        {/* DETAILS */}
+        <div className="profile-grid">
+          <div>
+            <h4>Personal Information</h4>
+
+            <label>First Name</label>
+            <input value={user.name?.split(" ")[0]} readOnly />
+
+            <label>Last Name</label>
+            <input value={user.name?.split(" ")[1] || ""} readOnly />
+
+            <label>Email Address</label>
+            <input value={user.email} readOnly />
+          </div>
+
+          <div>
+            <h4>Address</h4>
+
+            <label>Country</label>
+            <input value={user.country || "India"} readOnly />
+
+            <label>State</label>
+            <input value={user.state || "Maharashtra"} readOnly />
+
+            <label>Zip Code</label>
+            <input value={user.zip || "440001"} readOnly />
+          </div>
+        </div>
+
+        <button className="logout-link" onClick={() => setShowLogout(true)}>
+          Log Out
+        </button>
       </div>
+
+      {/* LOGOUT MODAL */}
+      {showLogout && (
+        <div className="logout-backdrop">
+          <div className="logout-modal">
+            <button className="close-btn" onClick={() => setShowLogout(false)}>
+              ✕
+            </button>
+
+            <h3>Log Out?</h3>
+            <p>Are you sure you want to log out?</p>
+
+            <button className="confirm-logout" onClick={handleConfirmLogout}>
+              LOG OUT
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

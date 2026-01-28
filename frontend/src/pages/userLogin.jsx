@@ -15,9 +15,11 @@ function UserLogin() {
     try {
       const res = await axios.post(
         "http://localhost:5000/api/auth/login",
-        { email, password }
+        { email, password },
+        { withCredentials: true }
       );
       localStorage.setItem("user", JSON.stringify(res.data.user,));
+      localStorage.setItem("isLoggedIn", "true");
       localStorage.setItem("token", res.data.token);
 // localStorage.setItem( "user", JSON.stringify({
 //     name: res.name,
@@ -28,7 +30,7 @@ function UserLogin() {
 // );
 
       // 🔥 REDIRECT (YOU ALREADY HAVE THIS)
-      navigate("/user-dashboard");
+      navigate("/user-dashboard", { replace: true });
       alert(res.data.message); 
     } catch (err) {
       alert(err.response.data.message); 

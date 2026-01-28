@@ -1,84 +1,96 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import Navbar from "../components/navbar";
 import MealTab from "../components/MealTab";
 import InspirationCarousel from "../components/InspirationCarousel";
 import FilterTab from "../components/filterbar";
+
 import LunchTab from "../components/LunchTab";
 import BreakfastTab from "../components/breakFastTab";
 import DinnerTab from "../components/DinnerTab";
-import CartPage from "../pages/CartPage";
-import MyOrders from "../pages/MyOrder";
-import Profile from "../pages/profile";
+// import CartPage from "../pages/CartPage";
+// import MyOrders from "../pages/MyOrder";
+// import Profile from "../pages/profile";
+
+import Footer from "../components/footer";
 import "./userDashboard.css";
 
+const MEAL_TABS = ["breakfast", "lunch", "dinner"];
+
 const UserDashboard = () => {
-  const [activeTab, setActiveTab] = useState("lunch");
+  const [activeTab, setActiveTab] = useState("breakfast");
 
-  // ✅ CART STATE
-  const [cart, setCart] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("cart")) || [];
-    } catch {
-      return [];
+  const breakfastRef = useRef(null);
+  const lunchRef = useRef(null);
+  const dinnerRef = useRef(null);
+
+  // ✅ Smooth scroll ONLY for meal tabs
+  useEffect(() => {
+    const refMap = {
+      breakfast: breakfastRef,
+      lunch: lunchRef,
+      dinner: dinnerRef
+    };
+
+    if (MEAL_TABS.includes(activeTab)) {
+      setTimeout(() => {
+        refMap[activeTab]?.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+      }, 50); // ⏱ wait for DOM render
     }
-  });
-
-  const [showCart, setShowCart] = useState(false);
-
-  // ✅ ADD TO CART
-  const addToCart = (item) => {
-    if (!item) return;
-
-    const existing = cart.find((c) => c.id === item.id);
-    const updated = existing
-      ? cart.map((c) =>
-          c.id === item.id
-            ? { ...c, quantity: c.quantity + 1 }
-            : c
-        )
-      : [...cart, { ...item, quantity: 1 }];
-
-    setCart(updated);
-    localStorage.setItem("cart", JSON.stringify(updated));
-    setShowCart(true);
-  };
+  }, [activeTab]);
 
   return (
     <>
       <Navbar />
-
       <MealTab activeTab={activeTab} setActiveTab={setActiveTab} />
-{["lunch", "breakfast", "dinner"].includes(activeTab) && (
-  <>
-    <FilterTab />
-    <InspirationCarousel />
-  </>
-)}
+
+      {MEAL_TABS.includes(activeTab) && (
+        <>
+          <FilterTab />
+          <InspirationCarousel />
+        </>
+      )}
+
       <div className="dashboard-content">
-        {activeTab === "lunch" && (
-          <LunchTab onAddToCart={addToCart} />
-        )}
-
+        {/* BREAKFAST */}
         {activeTab === "breakfast" && (
-          <BreakfastTab onAddToCart={addToCart} />
+          <section ref={breakfastRef}>
+            {/* <h2 className="meal-title">ORDER BREAKFAST</h2> */}
+            <div className="fade-in">
+            <BreakfastTab />
+            </div>
+          </section>
         )}
 
+        {/* LUNCH */}
+        {activeTab === "lunch" && (
+          <section ref={lunchRef}>
+            {/* <h2 className="meal-title">ORDER LUNCH</h2> */}
+            <div className="fade-in">
+            <LunchTab />
+            </div>
+          </section>
+        )}
+
+        {/* DINNER */}
         {activeTab === "dinner" && (
-          <DinnerTab onAddToCart={addToCart} />
+          <section ref={dinnerRef}>
+            <div className="fade-in">
+            {/* <h2 className="meal-title">ORDER DINNER</h2> */}
+            <DinnerTab />
+            </div>
+          </section>
         )}
 
+        {/* OTHER TABS (NO SCROLL) */}
+        {/* {activeTab === "cart" && <CartPage />}
         {activeTab === "orders" && <MyOrders />}
-
-        {activeTab === "profile" && <Profile />}
+        {activeTab === "profile" && <Profile />} */}
       </div>
 
-      {/* 🛒 CART DRAWER */}
-      <CartPage
-        cart={cart}
-        setCart={setCart}
-        isOpen={showCart}
-        onClose={() => setShowCart(false)}
-      />
+      <Footer />
     </>
   );
 };
