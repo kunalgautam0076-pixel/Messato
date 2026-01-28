@@ -2,12 +2,13 @@ import { Navigate } from "react-router-dom";
 
 const PublicRoute = ({ children }) => {
   const token = localStorage.getItem("token");
+
+  // already logged in → dashboard
   if (token) {
     return <Navigate to="/user-dashboard" replace />;
   }
-  // const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
 
-  // return isLoggedIn ? <Navigate to="/user-dashboard" replace /> : children;
+  // not logged in → allow page
   return children;
 };
 
