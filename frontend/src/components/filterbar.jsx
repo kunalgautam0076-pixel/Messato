@@ -14,24 +14,57 @@ const FilterBar = ({ data, setFilteredData }) => {
   });
 
   const applyFilters = (newFilters) => {
-    setFilters(newFilters);
+    console.log("Applied Filters:", newFilters);
+  setFilters(newFilters);
 
-    const filtered = data.filter((item) => {
-      if (
-        newFilters.foodType !== "all" &&
-        item.foodType !== newFilters.foodType
-      ) return false;
+  let filtered = [...data];
 
-      if (item.rating < newFilters.rating) return false;
-      if (newFilters.price !== 0 && item.price > newFilters.price) return false;
-      if (item.distance > newFilters.distance) return false;
+  // 🍃 Veg / Non-Veg
+  if (newFilters.foodType !== "all") {
+    filtered = filtered.filter(
+      (item) => item.foodType === newFilters.foodType
+    );
+  }
 
-      return true;
-    });
+  // ⭐ Rating
+  if (newFilters.rating > 0) {
+    filtered = filtered.filter(
+      (item) => item.rating >= newFilters.rating
+    );
+  }
 
-    setFilteredData(filtered);
-    setOpen(false);
-  };
+  // 🍽️ Cuisines (MULTI SELECT)
+  if (newFilters.cuisines.length > 0) {
+    filtered = filtered.filter((item) =>
+      newFilters.cuisines.some((c) =>
+        item.cuisine.includes(c)
+      )
+    );
+  }
+
+  // 🚚 Service
+  if (newFilters.service) {
+    filtered = filtered.filter(
+      (item) => item.service.includes(newFilters.service)
+    );
+  }
+
+  // 💰 Price Sorting
+  if (newFilters.priceOrder === "asc") {
+    filtered.sort((a, b) => a.price - b.price);
+  }
+  if (newFilters.priceOrder === "desc") {
+    filtered.sort((a, b) => b.price - a.price);
+  }
+
+  // 📍 Distance
+  filtered = filtered.filter(
+    (item) => item.distance <= newFilters.distance
+  );
+
+  setFilteredData(filtered);
+  setOpen(false);
+};
 
   return (
     <>

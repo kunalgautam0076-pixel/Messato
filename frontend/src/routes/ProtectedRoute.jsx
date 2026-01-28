@@ -5,7 +5,7 @@ const ProtectedRoute = ({ children, role }) => {
   const token = localStorage.getItem("token");
 
   if (!user || !token) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/user-login" replace />;
   }
 
   // Optional role check
