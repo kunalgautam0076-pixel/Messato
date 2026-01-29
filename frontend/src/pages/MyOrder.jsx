@@ -1,5 +1,7 @@
 import "./MyOrder.css";
 import { useEffect, useState } from "react";
+import Navbar from "../components/navbar";
+import Footer from "../components/footer";
 
 const MyOrders = () => {
   const [orders, setOrders] = useState([]);
@@ -52,7 +54,9 @@ const MyOrders = () => {
   }
 
   return (
+   <div> <Navbar/>
     <div className="orders-container">
+      
       <h2>📦 My Orders</h2>
 
       {/* ✅ EMPTY STATE */}
@@ -101,6 +105,8 @@ const MyOrders = () => {
           </div>
         </div>
       ))}
+    </div>
+<Footer/>
     </div>
   );
 };
