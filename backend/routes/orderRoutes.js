@@ -1,14 +1,12 @@
 const express = require("express");
 const router = express.Router();
 
-// 🔹 import DB connection (adjust path if needed)
 const mysql = require("mysql2/promise");
 const { URL } = require("url");
-
-// 🔹 load env
 require("dotenv").config();
+const { verifyUser } = require("../middleware/authMiddleware");
 
-// 🔹 DB setup (same DB     as server.js)
+// 🔹 DB setup
 const dbUrl = new URL(process.env.MYSQL_SERVICE_URL);
 
 const db = mysql.createPool({
@@ -20,23 +18,27 @@ const db = mysql.createPool({
   ssl: { rejectUnauthorized: false },
 });
 
-// 🔴 DEBUG (LIKE authRoutes)
 console.log("orderRoutes loaded");
-// console.log("SESSION USER:", req.session.user);
 
-// ============================
-// GET MY ORDERS
-// ============================
-router.get("/my-orders", async (req, res) => {
+/* ============================
+   GET MY ORDERS
+============================ */
+// router.get("/my-orders", verifyUser("user"), async (req, res) => {
+//   const userId = req.user.id;
+// });
+router.get("/my-orders", verifyUser("user"),async (req, res) => {
   try {
-    const userId = req.session.user?.id;
+    const userId = req.user?.id ;
 
     if (!userId) {
       return res.status(401).json({ message: "Unauthorized" });
     }
 
     const [orders] = await db.query(
-      "SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC",
+      `SELECT *
+       FROM orders
+       WHERE user_id = ?
+       ORDER BY created_at DESC`,
       [userId]
     );
 
@@ -46,12 +48,13 @@ router.get("/my-orders", async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
-// ============================
-// PLACE ORDER
-// ============================
-router.post("/place", async (req, res) => {
+
+/* ============================
+   PLACE ORDER
+============================ */
+router.post("/place",verifyUser("user"), async (req, res) => {
   try {
-    const userId = req.session.user?.id;
+    const userId = req.user?.id;
 
     if (!userId) {
       return res.status(401).json({ message: "Unauthorized" });
@@ -63,8 +66,8 @@ router.post("/place", async (req, res) => {
       return res.status(400).json({ message: "Cart is empty" });
     }
 
-    // 🔴 Get vendor_id from cart
-    const vendor_id = cart.find(item => item.vendor_id)?.vendor_id;
+    // 🔹 vendor_id from cart
+    const vendor_id = cart[0]?.vendor_id;
 
     if (!vendor_id) {
       return res
@@ -72,17 +75,38 @@ router.post("/place", async (req, res) => {
         .json({ message: "Vendor not found for cart items" });
     }
 
-    // ✅ Save order
-    const [result] = await db.query(
-      `INSERT INTO orders 
-       (user_id, vendor_id, total_amount, payment_status, status)
-       VALUES (?, ?, ?, 'pending', 'pending')`,
-      [userId, vendor_id, total_amount]
+    // required fields
+    const address = "Nagpur";
+    const meal_time = "Lunch";
+    const order_date = new Date();
+
+    // 1️⃣ Insert order
+    const [orderResult] = await db.query(
+      `INSERT INTO orders
+      (user_id, vendor_id, total_amount, address, meal_time, order_date, payment_status, status)
+      VALUES (?, ?, ?, ?, ?, ?, 'Pending', 'Pending')`,
+      [userId, vendor_id, total_amount, address, meal_time, order_date]
     );
 
-    res.json({
-      message: "Order placed",
-      order_id: result.insertId,
+    const orderId = orderResult.insertId;
+
+    // 2️⃣ Insert order items
+    const orderItemsValues = cart.map(item => [
+      orderId,
+      item.id, // menu_id
+      item.quantity,
+      item.price
+    ]);
+
+    await db.query(
+      `INSERT INTO order_items (order_id, menu_id, quantity, price)
+       VALUES ?`,
+      [orderItemsValues]
+    );
+
+    res.status(201).json({
+      message: "Order placed successfully",
+      order_id: orderId,
     });
 
   } catch (err) {
@@ -91,10 +115,36 @@ router.post("/place", async (req, res) => {
   }
 });
 
+/* ============================
+   PAYMENT SUCCESS
+============================ */
+router.post("/payment-success", async (req, res) => {
+  try {
+    const { order_id, razorpay_payment_id } = req.body;
 
-// ============================
-// CANCEL ORDER
-// ============================
+    if (!order_id || !razorpay_payment_id) {
+      return res.status(400).json({ message: "Invalid payment data" });
+    }
+
+    await db.query(
+      `UPDATE orders
+       SET payment_status = 'Paid',
+           status = 'Accepted',
+           paid_at = NOW()
+       WHERE id = ?`,
+      [order_id]
+    );
+
+    res.json({ message: "Payment recorded successfully" });
+  } catch (err) {
+    console.error("Payment success error:", err);
+    res.status(500).json({ message: "Payment update failed" });
+  }
+});
+
+/* ============================
+   CANCEL ORDER
+============================ */
 router.put("/cancel/:id", async (req, res) => {
   try {
     const userId = req.session.user?.id;
@@ -107,9 +157,11 @@ router.put("/cancel/:id", async (req, res) => {
 
     const [result] = await db.query(
       `UPDATE orders
-       SET status = 'cancelled',
+       SET status = 'Cancelled',
            cancel_reason = ?
-       WHERE id = ? AND user_id = ? AND status = 'pending'`,
+       WHERE id = ?
+         AND user_id = ?
+         AND status = 'Pending'`,
       [cancel_reason || "User cancelled", id, userId]
     );
 
@@ -118,6 +170,7 @@ router.put("/cancel/:id", async (req, res) => {
     }
 
     res.json({ message: "Order cancelled successfully" });
+
   } catch (err) {
     console.error("Cancel order error:", err);
     res.status(500).json({ message: "Server error" });
