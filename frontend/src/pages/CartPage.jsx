@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import "./CartPage.css";
 import { useCart } from "../components/useCart";
+import Navbar from "../components/navbar";
+import Footer from "../components/footer";
 
 const CartPage = () => {
   const navigate = useNavigate();
@@ -11,16 +13,24 @@ const CartPage = () => {
     0
   );
 
-  // ✅ PLACE ORDER HANDLER
+  // ✅ PLACE ORDER HANDLER (FIXED)
   const handlePlaceOrder = async () => {
     try {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        alert("Please login first");
+        navigate("/user-login");
+        return;
+      }
+
       const res = await fetch(
         "http://localhost:5000/api/orders/place",
         {
           method: "POST",
-          credentials: "include",
           headers: {
             "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`, // 🔥 MAIN FIX
           },
           body: JSON.stringify({
             cart,
@@ -39,14 +49,16 @@ const CartPage = () => {
       // ✅ Clear cart AFTER order is created
       clearCart();
 
-      // ✅ Redirect to payment with order id
+      // ✅ Redirect to payment page
       navigate(`/payment?order_id=${data.order_id}&amount=${total}`);
-    } catch  {
+    } catch (error) {
+      console.error(error);
       alert("Server error while placing order");
     }
   };
 
   return (
+    <div><Navbar />
     <div className="cart-page">
       <h1>Your Cart</h1>
 
@@ -103,6 +115,8 @@ const CartPage = () => {
           </div>
         </>
       )}
+    </div>
+    {/* <Footer/> */}
     </div>
   );
 };

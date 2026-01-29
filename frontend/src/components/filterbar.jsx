@@ -5,65 +5,100 @@ import { CiSliderHorizontal } from "react-icons/ci";
 
 const FilterBar = ({ data, setFilteredData }) => {
   const [open, setOpen] = useState(false);
-
-  const [Filters, setFilters] = useState({
-    foodType: "all",
-    rating: 0,
-    price: 0,
-    distance: 10,
-  });
+  const [activeFilter, setActiveFilter] = useState("veg");
 
   const applyFilters = (newFilters) => {
-    setFilters(newFilters);
+    let filtered = [...data];
 
-    const filtered = data.filter((item) => {
-      if (
-        newFilters.foodType !== "all" &&
-        item.foodType !== newFilters.foodType
-      ) return false;
+    if (newFilters.foodType !== "all") {
+      filtered = filtered.filter(
+        (item) => item.foodType === newFilters.foodType
+      );
+    }
 
-      if (item.rating < newFilters.rating) return false;
-      if (newFilters.price !== 0 && item.price > newFilters.price) return false;
-      if (item.distance > newFilters.distance) return false;
+    if (newFilters.rating > 0) {
+      filtered = filtered.filter(
+        (item) => item.rating >= newFilters.rating
+      );
+    }
 
-      return true;
-    });
+    if (newFilters.cuisines?.length > 0) {
+      filtered = filtered.filter((item) =>
+        newFilters.cuisines.some((c) =>
+          item.cuisine.includes(c)
+        )
+      );
+    }
+
+    if (newFilters.service) {
+      filtered = filtered.filter((item) =>
+        item.service.includes(newFilters.service)
+      );
+    }
+
+    if (newFilters.priceOrder === "asc") {
+      filtered.sort((a, b) => a.price - b.price);
+    }
+
+    if (newFilters.priceOrder === "desc") {
+      filtered.sort((a, b) => b.price - a.price);
+    }
+
+    filtered = filtered.filter(
+      (item) => item.distance <= newFilters.distance
+    );
 
     setFilteredData(filtered);
     setOpen(false);
   };
 
+  const filtersUI = [
+    { label: "Veg | Non-Veg", id: "veg" },
+    { label: "Cuisines", id: "cuisines" },
+    { label: "Services", id: "service" },
+    { label: "Rating", id: "rating" },
+    { label: "Price", id: "price" },
+    { label: "By Distance", id: "distance" },
+  ];
+
   return (
     <>
       <div className="filter-bar-top">
-        <button className="filter-btn icon" onClick={() => setOpen(true)}>
+        {/* Mobile icon */}
+        <button
+          className="filter-btn icon"
+          onClick={() => {
+            setActiveFilter("veg");
+            setOpen(true);
+          }}
+        >
           <CiSliderHorizontal />
         </button>
 
+        {/* Desktop buttons */}
         <div className="filter-bar-desktop">
-    {[
-      "Veg | Non-Veg",
-      "Cuisines",
-      "Services",
-      "Rating",
-      "Price",
-      "By Distance",
-    ].map((item) => (
-      <button
-        key={item}
-        className="filter-btn"
-        onClick={() => setOpen(true)}
-      >
-        {item}
-      </button>
-    ))}
-  </div>
+          {filtersUI.map((f) => (
+            <button
+              key={f.id}
+              className="filter-btn"
+              onClick={() => {
+                console.log("Clicked filter:", f.id); // 🔍 DEBUG
+                setActiveFilter(f.id);
+                setOpen(true);
+              }}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {open && (
         <FilterModal
+       
           close={() => setOpen(false)}
           onApply={applyFilters}
+          defaultActive={activeFilter} // ✅ THIS IS CRITICAL
         />
       )}
     </>

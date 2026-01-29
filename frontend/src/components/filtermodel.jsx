@@ -10,9 +10,13 @@ const CUISINES = [
   "North Indian",
 ];
 
-const FilterModal = ({ close, onApply }) => {
-  const [active, setActive] = useState("veg");
-
+const FilterModal = ({ close, onApply,defaultActive }) => {
+const [active, setActive] = useState(() => defaultActive || "veg");
+  // useEffect(() => {
+  //   if (defaultActive) {
+  //     setActive(defaultActive);
+  //   }
+  // }, [defaultActive]);
   // ✅ FILTER STATE (MUST COME FIRST)
   const [filters, setFilters] = useState({
     foodType: "all",   // veg | nonveg | all
@@ -91,6 +95,7 @@ const FilterModal = ({ close, onApply }) => {
                     onClick={() => setFilters({ ...filters, foodType: type })}
                   >
                     {type === "nonveg" ? "Non-Veg" : type.charAt(0).toUpperCase() + type.slice(1)}
+                    
                   </button>
                 ))}
               </div>
