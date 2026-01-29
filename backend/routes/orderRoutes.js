@@ -145,29 +145,39 @@ router.post("/payment-success", async (req, res) => {
 /* ============================
    CANCEL ORDER
 ============================ */
-router.put("/cancel/:id", async (req, res) => {
+router.put("/cancel/:id", verifyUser("user"), async (req, res) => {
   try {
-    const userId = req.session.user?.id;
-    const { id } = req.params;
+    const userId = req.user.id;
+    const orderId = req.params.id;
     const { cancel_reason } = req.body;
 
-    if (!userId) {
-      return res.status(401).json({ message: "Unauthorized" });
+    // 1️⃣ Check order belongs to user
+    const [[order]] = await db.query(
+      `SELECT status FROM orders WHERE id = ? AND user_id = ?`,
+      [orderId, userId]
+    );
+
+    if (!order) {
+      return res.status(403).json({
+        message: "You are not allowed to cancel this order"
+      });
     }
 
-    const [result] = await db.query(
+    // 2️⃣ Check order status
+    if (["Delivered", "Cancelled"].includes(order.status)) {
+      return res.status(400).json({
+        message: "Order cannot be cancelled now"
+      });
+    }
+
+    // 3️⃣ Cancel order
+    await db.query(
       `UPDATE orders
        SET status = 'Cancelled',
            cancel_reason = ?
-       WHERE id = ?
-         AND user_id = ?
-         AND status = 'Pending'`,
-      [cancel_reason || "User cancelled", id, userId]
+       WHERE id = ?`,
+      [cancel_reason || "User cancelled order", orderId]
     );
-
-    if (result.affectedRows === 0) {
-      return res.status(400).json({ message: "Cannot cancel order" });
-    }
 
     res.json({ message: "Order cancelled successfully" });
 
@@ -176,5 +186,6 @@ router.put("/cancel/:id", async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
+
 
 module.exports = router;
