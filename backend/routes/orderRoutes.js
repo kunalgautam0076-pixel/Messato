@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const verifyToken = require("../middleware/verifytoken");
 
 const mysql = require("mysql2/promise");
 const { URL } = require("url");
@@ -119,29 +120,52 @@ router.post("/place",verifyUser("user"), async (req, res) => {
    PAYMENT SUCCESS
 ============================ */
 router.post("/payment-success", async (req, res) => {
+  const { order_id, razorpay_payment_id } = req.body;
+
   try {
-    const { order_id, razorpay_payment_id } = req.body;
-
-    if (!order_id || !razorpay_payment_id) {
-      return res.status(400).json({ message: "Invalid payment data" });
-    }
-
     await db.query(
-      `UPDATE orders
-       SET payment_status = 'Paid',
-           status = 'Accepted',
-           paid_at = NOW()
-       WHERE id = ?`,
-      [order_id]
+      `
+      UPDATE orders
+      SET 
+        payment_status = 'Paid',
+        status = 'Preparing',
+        razorpay_payment_id = ?
+      WHERE id = ?
+      `,
+      [razorpay_payment_id, order_id]
     );
 
-    res.json({ message: "Payment recorded successfully" });
+    res.json({ message: "Payment updated successfully" });
   } catch (err) {
-    console.error("Payment success error:", err);
-    res.status(500).json({ message: "Payment update failed" });
+    console.error("Payment update failed:", err);
+    res.status(500).json({ message: "Server error" });
   }
 });
 
+router.get("/:id", verifyToken, async (req, res) => {
+  try {
+    const orderId = req.params.id;
+    const userId = req.user.id;
+
+    const [rows] = await db.query(
+      `
+      SELECT id, total_amount, status
+      FROM orders
+      WHERE id = ? AND user_id = ?
+      `,
+      [orderId, userId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    res.json(rows[0]); // IMPORTANT
+  } catch (err) {
+    console.error("Order fetch error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
 /* ============================
    CANCEL ORDER
 ============================ */
@@ -186,6 +210,62 @@ router.put("/cancel/:id", verifyUser("user"), async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
+// ===============================
+// GET ORDER DETAILS BY ID
+// ===============================
+router.get("/:id", verifyToken, async (req, res) => {
+  try {
+    const orderId = req.params.id;
+    const userId = req.user.id;
+
+    // 1️⃣ Get main order + vendor + tiffin
+    const [orders] = await db.query(
+      `
+      SELECT 
+        o.id,
+        o.status,
+        o.payment_status,
+        o.total_amount,
+        o.meal_time,
+        o.address,
+        v.name AS vendor_name,
+        t.name AS tiffin_name
+      FROM orders o
+      JOIN vendors v ON o.vendor_id = v.id
+      JOIN tiffins t ON o.subscription_id = t.id
+      WHERE o.id = ? AND o.user_id = ?
+      `,
+      [orderId, userId]
+    );
+
+    if (orders.length === 0) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    const order = orders[0];
+
+    // 2️⃣ Get order items
+    const [items] = await db.query(
+      `
+      SELECT 
+        item_name AS name,
+        quantity
+      FROM order_items
+      WHERE order_id = ?
+      `,
+      [orderId]
+    );
+
+    // 3️⃣ Attach items to order
+    order.items = items;
+
+    res.json(order);
+  } catch (err) {
+    console.error("Order details error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
 
 
 module.exports = router;

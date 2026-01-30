@@ -1,36 +1,109 @@
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import "./Payment.css";
 import Navbar from "../components/navbar";
 
 const PaymentPage = () => {
-  const [params] = useSearchParams();
+  const { orderId } = useParams();
   const navigate = useNavigate();
 
-  const orderId = params.get("order_id");
-  const amount = params.get("amount");
+  const [amount, setAmount] = useState(null);
+  const [loading, setLoading] = useState(true);
 
+  // 🔹 Fetch order details safely
+  useEffect(() => {
+    const fetchOrder = async () => {
+      try {
+        const token = localStorage.getItem("token");
+
+        const res = await fetch(
+          `http://localhost:5000/api/orders/${orderId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (!res.ok) {
+          throw new Error("Order not found");
+        }
+
+        const data = await res.json();
+
+        // 🔒 BLOCK IF ALREADY PAID
+        if (data.payment_status === "Paid") {
+          alert("✅ Payment already completed for this order");
+          navigate("/my-orders");
+          return;
+        }
+
+        // 🔒 BLOCK IF ORDER NOT ACCEPTED
+        if (data.status !== "Accepted") {
+          alert("Payment is allowed only after vendor accepts the order");
+          navigate("/my-orders");
+          return;
+        }
+
+        // ✅ SAFE AMOUNT EXTRACTION
+        const fetchedAmount =
+          data.total_amount ??
+          data.totalAmount ??
+          data.order?.total_amount ??
+          data.order?.totalAmount;
+
+        setAmount(Number(fetchedAmount));
+      } catch (err) {
+        console.error(err);
+        alert("Unable to load order details");
+        navigate("/my-orders");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (orderId) {
+      fetchOrder();
+    }
+  }, [orderId, navigate]);
+
+  // 💳 Razorpay Payment
   const handlePayment = async () => {
+    if (!orderId || !amount || amount < 1) {
+      alert("Payment is not available for this order");
+      navigate("/my-orders");
+      return;
+    }
+
     try {
-      // 1️⃣ Create Razorpay order
-      const res = await fetch("http://localhost:5000/api/payment/create-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount, order_id: orderId }),
-      });
+      const res = await fetch(
+        "http://localhost:5000/api/payment/create-order",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            order_id: orderId,
+            amount: amount,
+          }),
+        }
+      );
 
       const data = await res.json();
 
-      // 2️⃣ Razorpay options
+      if (!res.ok) {
+        alert(data.message || "Unable to initiate payment");
+        return;
+      }
+
       const options = {
         key: data.key,
-        amount: amount * 100,
+        amount: amount * 100, // paise
         currency: "INR",
         name: "Messato",
         description: "Food Order Payment",
         order_id: data.razorpayOrderId,
 
         handler: async function (response) {
-          // 3️⃣ Verify payment
           const verifyRes = await fetch(
             "http://localhost:5000/api/payment/verify",
             {
@@ -50,22 +123,8 @@ const PaymentPage = () => {
             return;
           }
 
-          // 4️⃣ 🔥 IMPORTANT: update order after payment
-          await fetch(
-            "http://localhost:5000/api/orders/payment-success",
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                order_id: orderId,
-                razorpay_payment_id: response.razorpay_payment_id,
-              }),
-            }
-          );
-
-          // 5️⃣ Redirect
-          alert("Payment Successful 🎉");
-          navigate("/my-orders"); // or "/dashboard"
+          alert("🎉 Thank you! Payment successful.");
+          navigate("/my-orders");
         },
 
         theme: { color: "#3399cc" },
@@ -79,9 +138,14 @@ const PaymentPage = () => {
     }
   };
 
+  if (loading) {
+    return <p className="center">Loading payment details...</p>;
+  }
+
   return (
     <div>
       <Navbar />
+
       <div className="payment-page">
         <div className="payment-card">
           <h2>Secure Payment</h2>
