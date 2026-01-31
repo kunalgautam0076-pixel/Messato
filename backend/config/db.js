@@ -1,4 +1,4 @@
-const mysql = require("mysql2");
+const mysql = require("mysql2/promise");
 const dotenv = require("dotenv");
 
 dotenv.config();
@@ -22,21 +22,32 @@ const db = mysql.createPool({
   },
   waitForConnections: true,
   connectionLimit: 10,
+  // connectTimeout: 30000,
   queueLimit: 0,
 });
 
 /* =========================
    🔹 TEST CONNECTION
 ========================= */
-db.getConnection((err, connection) => {
-  if (err) {
-    console.error("❌ MySQL pool failed:", err);
-    return;
-  }
+// db.getConnection((err, connection) => {
+//   if (err) {
+//     console.error("❌ MySQL pool failed:", err);
+//     return;
+//   }
 
-  console.log("✅ MySQL pool connected");
-  connection.release(); // ✅ FIXED
-});
+//   console.log("✅ MySQL pool connected");
+//   connection.release(); // ✅ FIXED
+// });
+(async () => {
+  try {
+    const connection = await db.getConnection();
+    console.log("✅ MySQL pool connected");
+    connection.release();
+  } catch (err) {
+    console.error("❌ MySQL pool failed:", err);
+    process.exit(1); // 🔥 stop server if DB fails
+  }
+})();
 
 /* =========================
    🔹 USERS TABLE

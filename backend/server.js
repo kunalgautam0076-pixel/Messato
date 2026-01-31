@@ -7,6 +7,8 @@ const MySQLStore = require("express-mysql-session")(session);
 const dotenv = require("dotenv");
 const { URL } = require("url");
 const paymentRoutes = require("./routes/PaymentRoutes");
+// require("dotenv").config({ path: "./.env" });
+// require("dotenv").config();
 dotenv.config();
 
 /* =========================
@@ -35,7 +37,9 @@ app.use(
   cors({
     origin: function (origin, callback) {
       // allow requests with no origin (Postman, mobile apps)
+      
       if (!origin) return callback(null, true);
+      
 
       if (allowedOrigins.includes(origin)) {
         return callback(null, true);
@@ -53,6 +57,8 @@ app.use(
    🔹 GLOBAL MIDDLEWARES
 ========================= */
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
 app.use(cookieParser());
 app.use("/api/payment", paymentRoutes);
 /* =========================
@@ -139,6 +145,8 @@ app.use("/api/profile", require("./routes/profileRoutes"));
 app.use("/api/orders", require("./routes/orderRoutes"));
 app.use("/api", require("./routes/uploadRoutes"));
 app.use("/api", require("./routes/otpRoutes"));
+// app.use("/api/vendor", require("./routes/vendorRoutes"));
+
 
 /* =========================
    🔹 HEALTH CHECK

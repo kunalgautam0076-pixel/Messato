@@ -4,7 +4,7 @@ import "./vendorAuth.css";
 import { useNavigate } from "react-router-dom";
 
 const VendorAuth = () => {
-  const navigate = useNavigate(); // ✅ INSIDE component
+  const navigate = useNavigate();
 
   const [isSignup, setIsSignup] = useState(true);
 
@@ -15,42 +15,63 @@ const VendorAuth = () => {
   const [location, setLocation] = useState("");
   const [password, setPassword] = useState("");
 
-  // ✅ VENDOR SIGNUP
+  const resetForm = () => {
+    setShopName("");
+    setOwnerName("");
+    setEmail("");
+    setPhone("");
+    setLocation("");
+    setPassword("");
+  };
+
+  /* =========================
+     🔹 VENDOR SIGNUP
+  ========================= */
   const handleVendorSignup = async () => {
     try {
-      await axios.post("http://localhost:5000/api/vendor/signup", {
-        shopName,
-        ownerName,
-        email,
-        phone,
-        location,
-        password
-      });
+      const res = await axios.post(
+        "http://localhost:5000/api/vendor/signup",
+        {
+          shopName,
+          ownerName,
+          email,
+          phone,
+          location,
+          password,
+        },
+        { withCredentials: true }
+      );
 
-      alert("Vendor Registered Successfully");
+      alert(res.data.message);
+      resetForm();
+      setIsSignup(false); // move to login
     } catch (err) {
       alert(err.response?.data?.message || "Signup failed");
     }
   };
 
-  // ✅ VENDOR LOGIN
-   const handleVendorLogin = async () => {
+  /* =========================
+     🔹 VENDOR LOGIN
+  ========================= */
+  const handleVendorLogin = async () => {
     try {
       const res = await axios.post(
         "http://localhost:5000/api/vendor/login",
-        { email, password }
+        { email, password },
+        { withCredentials: true }
       );
 
       alert(res.data.message);
       navigate("/vendor-dashboard");
     } catch (err) {
+      console.error(err);
       alert(err.response?.data?.message || "Login failed");
     }
   };
+
   return (
     <div className="vendor-auth-page">
       <div className={`vendor-container ${isSignup ? "slide" : ""}`}>
-
         {/* LEFT PANEL */}
         <div className="vendor-left">
           <h1>Messato</h1>
@@ -62,7 +83,10 @@ const VendorAuth = () => {
 
           <button
             className="switch-btn"
-            onClick={() => setIsSignup(!isSignup)}
+            onClick={() => {
+              setIsSignup(!isSignup);
+              resetForm();
+            }}
           >
             {isSignup ? "Already a Vendor? Login" : "New Vendor? Register"}
           </button>
@@ -97,12 +121,14 @@ const VendorAuth = () => {
             onChange={(e) => setEmail(e.target.value)}
           />
 
-          <input
-            type="tel"
-            placeholder="Phone Number"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
+          {isSignup && (
+            <input
+              type="tel"
+              placeholder="Phone Number"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          )}
 
           {isSignup && (
             <input
@@ -116,19 +142,19 @@ const VendorAuth = () => {
           <input
             type="password"
             placeholder="Password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
 
           <button
-            type="button"   // 🔥 prevent auto submit
+            type="button"
             className="submit-btn"
             onClick={isSignup ? handleVendorSignup : handleVendorLogin}
           >
             {isSignup ? "Register as Vendor" : "Login as Vendor"}
           </button>
         </div>
-
       </div>
     </div>
   );

@@ -9,7 +9,9 @@ const VendorSideMenu = () => {
       <h2 className="vendor-logo">
         Messato <span>Vendor</span>
       </h2>
-
+      <NavLink to="/vendor-dashboard/home" className="sidebar-link">
+        Dashboard
+      </NavLink>
       <NavLink to="/vendor-dashboard/menu" className="sidebar-link">
         Menu
       </NavLink>

@@ -25,11 +25,7 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.0.2",
     "multer-storage-cloudinary": "^4.0.0",
-<<<<<<< HEAD
     "mysql2": "^3.16.2",
-=======
-    "mysql2": "^3.16.0",
->>>>>>> 21701d24ec9b833e4cca7a8aca507b34eac093b0
     "razorpay": "^2.9.6",
     "react": "^19.2.3",
     "react-hot-toast": "^2.6.0",

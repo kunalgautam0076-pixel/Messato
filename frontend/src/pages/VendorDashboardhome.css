@@ -1,0 +1,34 @@
+.vendor-dashboard-home {
+  padding: 20px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.kpi {
+  background: #fff;
+  padding: 15px;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.chart-card, .reviews-card {
+  background: #fff;
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.review {
+  border-bottom: 1px solid #eee;
+  padding: 8px 0;
+}

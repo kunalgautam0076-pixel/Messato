@@ -1,69 +1,60 @@
 const db = require("../config/db");
 const bcrypt = require("bcryptjs");
 
-// 🔹 CREATE VENDOR (MySQL)
-exports.createVendor = async (data, callback) => {
-  const {
-    shopName,
-    ownerName,
-    email,
-    phone,
-    location,
-    password
-  } = data;
+class Vendor {
+  // =========================
+  // CREATE VENDOR
+  // =========================
+  static async createVendor(data) {
+    const {
+      shopName,
+      ownerName,
+      email,
+      phone,
+      location,
+      password,
+    } = data;
 
-  // 1️⃣ Check if vendor exists
-  db.query(
-    "SELECT id FROM vendors WHERE email = ?",
-    [email],
-    async (err, results) => {
-      if (err) return callback(err);
+    // 🔹 check if vendor exists
+    const [existing] = await db.query(
+      "SELECT vendor_id FROM vendors WHERE LOWER(email) = LOWER(?)",
+      [email]
+    );
 
-      if (results.length > 0) {
-        return callback(new Error("VENDOR_EXISTS"));
-      }
-
-      try {
-        // 2️⃣ Hash password
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        // 3️⃣ Insert vendor
-        db.query(
-          `INSERT INTO vendors 
-           (shop_name, owner_name, email, phone, location, password, status)
-           VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
-          [
-            shopName,
-            ownerName,
-            email,
-            phone,
-            location,
-            hashedPassword
-          ],
-          (err, result) => {
-            if (err) return callback(err);
-            callback(null, {
-              id: result.insertId
-            });
-          }
-        );
-      } catch (error) {
-        callback(error);
-      }
+    if (existing.length > 0) {
+      throw new Error("VENDOR_EXISTS");
     }
-  );
-};
 
-// 🔹 FIND VENDOR BY EMAIL (MySQL)
-exports.findVendorByEmail = (email, callback) => {
-  db.query(
-    "SELECT * FROM vendors WHERE email = ?",
-    [email],
-    (err, results) => {
-      if (err) return callback(err, null);
+    // 🔹 hash password
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-      // MySQL returns array
-      callback(null, results[0] || null);
-    }
-  );
-};
+    // 🔹 insert vendor
+    await db.query(
+      `INSERT INTO vendors 
+       (shop_name, owner_name, email, phone, location, password, status)
+       VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
+      [
+        shopName,
+        ownerName,
+        email.toLowerCase(),
+        phone,
+        location,
+        hashedPassword,
+      ]
+    );
+  }
+
+  // =========================
+  // FIND VENDOR BY EMAIL
+  // =========================
+  static async findVendorByEmail(email) {
+    const [rows] = await db.query(
+      "SELECT * FROM vendors WHERE LOWER(email) = LOWER(?)",
+      [email]
+    );
+
+    return rows[0]; // undefined if not found
+  }
+}
+
+module.exports = Vendor;

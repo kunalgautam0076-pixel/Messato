@@ -1,154 +1,235 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
+import axios from "axios";
 import "./VendorMenuPage.css";
-// import Navbar from "../components/navbar";
-// import VendorSideMenu from "./VendorSideMenu";
-
-/* ===== FULL INDIAN MENU DATA ===== */
-const MENU_DATA = {
-  breakfast: [
-    {
-      id: 1,
-      name: "Poha",
-      category: "Maharashtrian",
-      price: 40,
-      img: "https://images.unsplash.com/photo-1601050690597-df0568f70950",
-    },
-    {
-      id: 2,
-      name: "Idli Sambhar",
-      category: "South Indian",
-      price: 50,
-      img: "https://images.unsplash.com/photo-1589302168068-964664d93dc0",
-    },
-    {
-      id: 3,
-      name: "Aloo Paratha",
-      category: "Punjabi",
-      price: 70,
-      img: "https://images.unsplash.com/photo-1626078298662-2d2aefc4c6e2",
-    },
-    {
-      id: 4,
-      name: "Khaman",
-      category: "Gujarati",
-      price: 45,
-      img: "https://images.unsplash.com/photo-1626078298993-5fd7a4e5d8d1",
-    },
-  ],
-
-  lunch: [
-    {
-      id: 5,
-      name: "Veg Thali",
-      category: "Punjabi",
-      price: 130,
-      img: "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46",
-    },
-    {
-      id: 6,
-      name: "Varan Bhaat",
-      category: "Maharashtrian",
-      price: 110,
-      img: "https://images.unsplash.com/photo-1604908177522-0503c9b4f90c",
-    },
-    {
-      id: 7,
-      name: "Rajma Chawal",
-      category: "North Indian",
-      price: 120,
-      img: "https://images.unsplash.com/photo-1600628422019-0d6b6c5b2c6f",
-    },
-  ],
-
-  dinner: [
-    {
-      id: 8,
-      name: "Paneer Butter Masala",
-      category: "Punjabi",
-      price: 160,
-      img: "https://images.unsplash.com/photo-1600628422019-0d6b6c5b2c6f",
-    },
-    {
-      id: 9,
-      name: "Dosa",
-      category: "South Indian",
-      price: 90,
-      img: "https://images.unsplash.com/photo-1617196034738-26c6f26f44fd",
-    },
-    {
-      id: 10,
-      name: "Misal Pav",
-      category: "Maharashtrian",
-      price: 80,
-      img: "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46",
-    },
-  ],
-};
 
 const VendorMenuPage = () => {
-  const [activePage, setActivePage] = useState("menu");
   const [activeTab, setActiveTab] = useState("breakfast");
+  const [menuList, setMenuList] = useState([]);
+
+  const [showModal, setShowModal] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editId, setEditId] = useState(null);
+
+  const [form, setForm] = useState({
+    name: "",
+    price: "",
+    cuisine: "",
+    foodType: "veg",
+  });
+
+  const [imageFile, setImageFile] = useState(null);
+  const [preview, setPreview] = useState(null);
+
+  /* ======================
+     FETCH MENU
+  ====================== */
+  const fetchMenu = async () => {
+    const res = await axios.get(
+      "http://localhost:5000/api/vendor/menu",
+      { withCredentials: true }
+    );
+    setMenuList(res.data);
+  };
+
+  useEffect(() => {
+    fetchMenu();
+  }, []);
+
+  /* ======================
+     HANDLERS
+  ====================== */
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setImageFile(file);
+    setPreview(URL.createObjectURL(file));
+  };
+
+  /* ======================
+     ADD / UPDATE MENU
+  ====================== */
+  const saveMenuItem = async () => {
+    try {
+      const formData = new FormData();
+
+      formData.append("name", form.name);
+      formData.append("price", form.price);
+      formData.append("cuisine", form.cuisine);
+      formData.append("foodType", form.foodType);   // ✅ matches backend
+      formData.append("mealType", activeTab);       // ✅ single time only
+
+      if (imageFile) {
+        formData.append("image", imageFile);
+      }
+
+      if (isEditing) {
+        await axios.put(
+          `http://localhost:5000/api/vendor/menu/${editId}`,
+          formData,
+          { withCredentials: true }
+        );
+      } else {
+        await axios.post(
+          "http://localhost:5000/api/vendor/menu",
+          formData,
+          { withCredentials: true }
+        );
+      }
+
+      resetModal();
+      fetchMenu();
+    } catch (err) {
+      console.error("SAVE MENU ERROR:", err.response?.data || err.message);
+      alert(err.response?.data?.message || "Failed to save menu");
+    }
+  };
+
+  /* ======================
+     EDIT MENU
+  ====================== */
+  const editMenu = (item) => {
+    setIsEditing(true);
+    setEditId(item.id);
+
+    setForm({
+      name: item.name,
+      price: item.price,
+      cuisine: item.cuisine,
+      foodType: item.food_type,
+    });
+
+    setPreview(item.image);
+    setImageFile(null);
+    setShowModal(true);
+  };
+
+  /* ======================
+     DELETE MENU
+  ====================== */
+  const deleteMenu = async (id) => {
+    await axios.delete(
+      `http://localhost:5000/api/vendor/menu/${id}`,
+      { withCredentials: true }
+    );
+    fetchMenu();
+  };
+
+  const resetModal = () => {
+    setShowModal(false);
+    setIsEditing(false);
+    setEditId(null);
+    setForm({ name: "", price: "", cuisine: "", foodType: "veg" });
+    setImageFile(null);
+    setPreview(null);
+  };
+
+  const filteredMenu = menuList.filter(
+    (item) =>
+      item.meal_type &&
+      item.meal_type.toLowerCase() === activeTab.toLowerCase()
+  );
 
   return (
-    <>
-      {/* <Navbar />
+    <div className="vendor-menu-page">
+      <h2 className="page-title">Manage Menu</h2>
 
-      <div className="vendor-dashboard-layout">
-        <VendorSideMenu setActivePage={setActivePage} /> */}
+      <div className="meal-tabs">
+        {["breakfast", "lunch", "dinner"].map((tab) => (
+          <button
+            key={tab}
+            className={activeTab === tab ? "active" : ""}
+            onClick={() => setActiveTab(tab)}
+          >
+            {tab.toUpperCase()}
+          </button>
+        ))}
+      </div>
 
-        <div className="vendor-dashboard-content">
-          {activePage === "menu" && (
-            <>
-              <h2 className="menu-title">Today’s Menu</h2>
+      <button className="add-btn" onClick={() => setShowModal(true)}>
+        ➕ Add Menu Item
+      </button>
 
-              {/* ===== MEAL TYPE BUTTONS ===== */}
-              <div className="meal-tabs">
-                <button
-                  className={activeTab === "breakfast" ? "active" : ""}
-                  onClick={() => setActiveTab("breakfast")}
-                >
-                  Breakfast
-                </button>
-                <button
-                  className={activeTab === "lunch" ? "active" : ""}
-                  onClick={() => setActiveTab("lunch")}
-                >
-                  Lunch
-                </button>
-                <button
-                  className={activeTab === "dinner" ? "active" : ""}
-                  onClick={() => setActiveTab("dinner")}
-                >
-                  Dinner
-                </button>
-              </div>
+      <div className="food-grid">
+        {filteredMenu.map((item) => (
+          <div className="food-card" key={item.id}>
+            <img src={item.image} alt={item.name} />
 
-              {/* ===== FOOD CARDS ===== */}
-              <div className="food-grid">
-                {MENU_DATA[activeTab].map((item) => (
-                  <div className="food-card" key={item.id}>
-                    <img src={item.img} alt={item.name} />
+            <div className="food-info">
+              <h4>{item.name}</h4>
+              <p>₹ {item.price}</p>
+              <small>{item.food_type}</small>
+              <span className="cuisine-tag">{item.cuisine}</span>
+            </div>
 
-                    <div className="food-info">
-                      <h4>{item.name}</h4>
-                      <span>{item.category}</span>
-                      <p>₹ {item.price}</p>
-                    </div>
+            <div className="card-actions">
+              <button className="edit-btn" onClick={() => editMenu(item)}>
+                ✏️ Edit
+              </button>
+              <button className="delete-btn" onClick={() => deleteMenu(item.id)}>
+                🗑 Delete
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
 
-                    <div className="food-actions">
-                      <button className="edit">Update</button>
-                      <button className="delete">Delete</button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-      
-            </>
-          )}
-           
+      {/* MODAL */}
+      {showModal && (
+        <div className="modal-overlay">
+          <div className="modal">
+            <h3>{isEditing ? "Update Menu" : "Add Menu"}</h3>
+
+            <input
+              name="name"
+              value={form.name}
+              onChange={handleChange}
+              placeholder="Food name"
+            />
+
+            <input
+              name="price"
+              type="number"
+              value={form.price}
+              onChange={handleChange}
+              placeholder="Price"
+            />
+
+            <input
+              name="cuisine"
+              value={form.cuisine}
+              onChange={handleChange}
+              placeholder="Cuisine"
+            />
+
+            <select
+              name="foodType"
+              value={form.foodType}
+              onChange={handleChange}
+            >
+              <option value="veg">Veg</option>
+              <option value="non-veg">Non-Veg</option>
+            </select>
+
+            <input type="file" accept="image/*" onChange={handleImageChange} />
+            {preview && <img src={preview} className="preview-img" />}
+
+            <div className="modal-actions">
+              <button className="save-btn" onClick={saveMenuItem}>
+                {isEditing ? "Update" : "Save"}
+              </button>
+              <button className="cancel-btn" onClick={resetModal}>
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
-    
-    </>
+      )}
+    </div>
   );
 };
 

@@ -1,4 +1,4 @@
-const mysql = require("mysql2/promise");
+ const mysql = require("mysql2/promise");
 const { URL } = require("url");
 require("dotenv").config();
 
