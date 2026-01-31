@@ -10,6 +10,8 @@ const paymentRoutes = require("./routes/PaymentRoutes");
 // require("dotenv").config({ path: "./.env" });
 // require("dotenv").config();
 dotenv.config();
+// require("dotenv").config();
+// dotenv.config();
 
 /* =========================
    🔹 ENV CHECK
@@ -129,7 +131,7 @@ app.use(
 ========================= */
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/vendor", require("./routes/vendorRoutes"));
-
+app.use("/api/orders",require("./routes/orderRoutes"));
 app.use("/api/admin/auth", require("./routes/adminAuth"));
 app.use("/api/admin/dashboard", require("./routes/adminDashboard"));
 app.use("/api/admin/users", require("./routes/adminUsers"));

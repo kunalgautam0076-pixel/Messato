@@ -4,7 +4,7 @@ import CartProvider from "./components/cartProviser";
 /* ================= USER PAGES ================= */
 import Landing from "./pages/landing";
 import UserAuth from "./pages/UserAuth";
-import UserLogin from "./pages/UserLogin";
+import UserLogin from "./pages/userLogin";
 import UserSignup from "./pages/UserSignup";
 import UserDashboard from "./pages/UserDashboard";
 import Profile from "./pages/profile";
@@ -14,6 +14,7 @@ import Logout from "./pages/Logout";
 import CartPage from "./pages/CartPage";
 import CardDetails from "./pages/CardDetails";
 import Payment from "./pages/Payment";
+import OrderDetails from "./pages/orderDetails";
 
 /* ================= VENDOR PAGES ================= */
 import VendorAuth from "./pages/VendorAuth";
@@ -21,7 +22,7 @@ import VendorDashboard from "./pages/vendorDashboard";
 import VendorDashboardHome from "./pages/VendorDahboardHome";
 import VendorOrdersPage from "./pages/VendorOrdersPage";
 import VendorSubscriptionsPage from "./pages/VendorSubscriptionsPage";
-import VendorMenuPage from "./pages/VendorMenuPage";
+import VendorMenuPage from "./pages/VendorMenupage";
 import VendorLiveTrackingPage from "./pages/VendorLiveTrackingPage";
 import VendorPaymentsPage from "./pages/VendorPaymentsPage";
 import VendorShopProfilePage from "./pages/VendorShopProfilePage";
@@ -68,6 +69,9 @@ function App() {
         <Route path="/cart" element={<CartPage />} />
         <Route path="/card-details/:id" element={<CardDetails />} />
         <Route path="/payment" element={<Payment />} />
+        <Route path="/payment/:orderId" element={<Payment />} />
+        <Route path="/orders/:orderId" element={<OrderDetails />} />
+
         <Route path="/logout" element={<Logout />} />
 
         {/* ================= VENDOR ROUTES ================= */}

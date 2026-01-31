@@ -50,7 +50,8 @@ const CartPage = () => {
       clearCart();
 
       // ✅ Redirect to payment page
-      navigate(`/payment?order_id=${data.order_id}&amount=${total}`);
+      // navigate(`/payment?order_id=${data.order_id}&amount=${total}`);
+      navigate("/my-orders");
     } catch (error) {
       console.error(error);
       alert("Server error while placing order");

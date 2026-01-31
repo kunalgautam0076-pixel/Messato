@@ -24,6 +24,8 @@ const db = mysql.createPool({
   connectionLimit: 10,
   // connectTimeout: 30000,
   queueLimit: 0,
+   enableKeepAlive: true,
+  keepAliveInitialDelay: 10000,
 });
 
 /* =========================
