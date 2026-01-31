@@ -31,5 +31,7 @@ Thumbs.db
 # *.db
 
 # Package lock (o
-
+.node_modules
+package-lock.json
+package.json
 
