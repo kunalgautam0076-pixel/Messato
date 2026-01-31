@@ -1,65 +1,137 @@
+
 import { useEffect, useState } from "react";
 import "./adminLayout.css";
 import { FaBell, FaUserCircle, FaSignOutAlt } from "react-icons/fa";
 import API from "../services/api";
+import { jwtDecode } from "jwt-decode";
 
 const Navbar = ({ setOpen }) => {
   const [count, setCount] = useState(0);
   const [openBox, setOpenBox] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const [admin, setAdmin] = useState({
+    name: "Admin",
+    email: "admin@messato.com"
+  });
 
   /* =====================
-     LOGOUT (UNCHANGED)
+     🔐 LOAD ADMIN FROM TOKEN (SAFE)
   ====================== */
-  const logout = () => {
-    localStorage.clear();
-    window.location.href = "/admin-login";
-  };
+  useEffect(() => {
+    const token = localStorage.getItem("adminToken");
+
+    if (!token) {
+      window.location.href = "/admin-login";
+      return;
+    }
+
+    try {
+      const decoded = jwtDecode(token);
+
+      setAdmin({
+        name: decoded?.name || "Admin",
+        email: decoded?.email || "admin@messato.com"
+      });
+    } catch (err) {
+      console.warn("Invalid admin token");
+      localStorage.removeItem("adminToken");
+      window.location.href = "/admin-login";
+    }
+  }, []);
 
   /* =====================
-     FETCH COUNT (SAFE)
+     🚪 LOGOUT
+  ====================== */
+  // const logout = () => {
+  //   localStorage.removeItem("adminToken");
+  //   window.location.href = "/admin-login";
+  // };
+
+
+  const logout = async () => {
+  try {
+    await API.post("/admin/audit/logout"); // ✅ AUDIT LOG
+  } catch (err) {
+    // silent fail
+  }
+
+  localStorage.removeItem("adminToken");
+  window.location.href = "/admin-login";
+};
+
+
+  /* =====================
+     🔔 FETCH NOTIFICATION COUNT (SAFE)
   ====================== */
   useEffect(() => {
     let intervalId;
 
     const fetchCount = async () => {
       try {
-        const res = await API.get("/admin/notifications/count");
+        const token = localStorage.getItem("adminToken");
+        if (!token) return;
+
+        const res = await API.get("/admin/notifications/count", {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+
         setCount(res?.data?.count || 0);
       } catch (err) {
-        // 🔕 silent fail (backend may be down)
+        console.warn("Notification count error");
         setCount(0);
       }
     };
 
     fetchCount();
-    intervalId = setInterval(fetchCount, 10000); // ⏱ slower + safer
+    intervalId = setInterval(fetchCount, 15000);
 
     return () => clearInterval(intervalId);
   }, []);
 
   /* =====================
-     OPEN NOTIFICATIONS
+     📬 OPEN NOTIFICATIONS
   ====================== */
   const toggleNotifications = async () => {
     setOpenBox((prev) => !prev);
 
     if (!openBox) {
       try {
-        const res = await API.get("/admin/notifications");
+        const token = localStorage.getItem("adminToken");
+        if (!token) return;
+
+        const res = await API.get("/admin/notifications", {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+
         setNotifications(res.data || []);
       } catch (err) {
+        console.warn("Notification fetch failed");
         setNotifications([]);
       }
     }
   };
 
   /* =====================
-     MARK AS READ
+     ✔ MARK AS READ
   ====================== */
   const markAsRead = async (id) => {
     try {
-      await API.put(`/admin/notifications/${id}/read`);
+      const token = localStorage.getItem("adminToken");
+      if (!token) return;
+
+      await API.put(
+        `/admin/notifications/${id}/read`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
 
       setNotifications((prev) =>
         prev.map((n) =>
@@ -69,7 +141,7 @@ const Navbar = ({ setOpen }) => {
 
       setCount((c) => Math.max(c - 1, 0));
     } catch (err) {
-      // silent fail
+      console.warn("Mark as read failed");
     }
   };
 
@@ -82,7 +154,7 @@ const Navbar = ({ setOpen }) => {
         </button>
       </div>
 
-      {/* CENTER SEARCH */}
+      {/* CENTER */}
       <div className="nav-search">
         <input
           type="text"
@@ -92,7 +164,7 @@ const Navbar = ({ setOpen }) => {
 
       {/* RIGHT */}
       <div className="nav-right">
-        {/* 🔔 NOTIFICATION */}
+        {/* 🔔 NOTIFICATIONS */}
         <div className="notification" onClick={toggleNotifications}>
           <FaBell />
           {count > 0 && (
@@ -124,13 +196,13 @@ const Navbar = ({ setOpen }) => {
           )}
         </div>
 
-        {/* ADMIN BADGE */}
+        {/* 👤 ADMIN INFO */}
         <div className="admin-badge">
           <FaUserCircle />
-          <span>Admin User</span>
+          <span>{admin.email}</span>
         </div>
 
-        {/* LOGOUT */}
+        {/* 🚪 LOGOUT */}
         <button className="navbar-logout" onClick={logout}>
           <FaSignOutAlt /> Logout
         </button>
@@ -140,3 +212,4 @@ const Navbar = ({ setOpen }) => {
 };
 
 export default Navbar;
+
