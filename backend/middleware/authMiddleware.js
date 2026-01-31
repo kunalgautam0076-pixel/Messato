@@ -1,189 +1,150 @@
-
-
-// // const jwt = require("jsonwebtoken");
-
-// // exports.verifyUser = (roles = []) => {
-// //   if (typeof roles === "string") {
-// //     roles = [roles];
-// //   }
-
-// //   return (req, res, next) => {
-// //     const authHeader = req.headers.authorization;
-
-// //     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-// //       return res.status(401).json({ message: "Token missing" });
-// //     }
-
-// //     const token = authHeader.split(" ")[1];
-
-// //     jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
-// //       if (err) {
-// //         return res.status(403).json({ message: "Invalid token" });
-// //       }
-
-// //       if (roles.length && !roles.includes(decoded.role)) {
-// //         return res.status(403).json({ message: "Access denied" });
-// //       }
-
-// //       req.user = decoded;
-// //       next();
-// //     });
-// //   };
-// // };
-
-
-
-
-
 // const jwt = require("jsonwebtoken");
 
 // /**
-//  * 🔐 Hybrid Auth Middleware
-//  * - Checks SESSION first (browser login)
-//  * - Falls back to JWT (API / mobile)
-//  * - Supports role-based protection
+//  * 🔐 JWT Auth Middleware (HARDENED)
+//  * - JWT only (no session)
+//  * - Case-insensitive header handling
+//  * - Role-based access
+//  *
+//  * Usage:
+//  *   verifyUser()
+//  *   verifyUser("admin")
+//  *   verifyUser(["admin", "vendor"])
 //  */
-// exports.verifyUser = (roles = []) => {
+// const verifyUser = (roles = []) => {
 //   if (typeof roles === "string") {
 //     roles = [roles];
 //   }
 
 //   return (req, res, next) => {
-   
+//     // 🔥 Handle header safely (case-insensitive)
+//     const authHeader =
+//       req.headers.authorization ||
+//       req.headers.Authorization ||
+//       "";
 
-//     if (req.session && req.session.userId) {
-//       // role check (if required)
-//       if (roles.length && !roles.includes(req.session.role)) {
-//         return res.status(403).json({
-//           message: "Access denied (role mismatch)"
-//         });
-//       }
+//     // 🔍 DEBUG (KEEP THIS UNTIL ISSUE IS GONE)
+//     console.log("AUTH HEADER RAW:", authHeader);
 
-//       // attach user info
-//       req.user = {
-//         id: req.session.userId,
-//         role: req.session.role,
-//         authType: "session"
-//       };
-
-//       return next();
-//     }
-
-//     /* =========================
-//        🔐 2️⃣ JWT CHECK (FALLBACK)
-//     ========================= */
-
-//     const authHeader = req.headers.authorization;
-
-//     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-//       return res.status(401).json({ message: "Token missing" });
+//     if (!authHeader) {
 //       return res.status(401).json({
-//         message: "Not authenticated"
+//         message: "Authorization header missing"
 //       });
 //     }
 
-//     const token = authHeader.split(" ")[1];
+//     // 🔥 Normalize "Bearer <token>"
+//     const parts = authHeader.split(" ").filter(Boolean);
 
-//     jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
-//       if (err) {
-//         return res.status(403).json({ message: "Invalid token" });
+//     if (parts.length !== 2 || parts[0] !== "Bearer") {
+//       return res.status(401).json({
+//         message: "Invalid authorization format"
+//       });
+//     }
+
+//     const token = parts[1];
+
+//     if (!process.env.JWT_SECRET) {
+//       console.error("❌ JWT_SECRET not set");
+//       return res.status(500).json({
+//         message: "Server configuration error"
+//       });
+//     }
+
+//     try {
+//       const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+//       // 🔥 Support both payload styles
+//       const userId = decoded.userId || decoded.id;
+
+//       if (!userId) {
+//         return res.status(401).json({
+//           message: "Invalid token payload"
+//         });
 //       }
 
-//       // role check
 //       if (roles.length && !roles.includes(decoded.role)) {
-//         return res.status(403).json({ message: "Access denied" });
+//         return res.status(403).json({
+//           message: "Access denied (role)"
+//         });
 //       }
 
 //       req.user = {
-//         id: decoded.id,
-//         role: decoded.role,
-//         authType: "jwt"
+//         id: userId,
+//         role: decoded.role
 //       };
 
 //       next();
-//     });
+//     } catch (err) {
+//       console.error("JWT VERIFY ERROR:", err.message);
+//       return res.status(401).json({
+//         message: "Invalid or expired token"
+//       });
+//     }
 //   };
 // };
 
-
-
+// module.exports = { verifyUser };
 
 
 const jwt = require("jsonwebtoken");
 
 /**
- * 🔐 Hybrid Auth Middleware
- * - Checks SESSION first (browser login)
- * - Falls back to JWT (API / mobile)
- * - Supports role-based protection
- *
+ * 🔐 JWT Auth Middleware (FINAL & CLEAN)
  * Usage:
- *   verifyUser()                → any authenticated user
- *   verifyUser("admin")         → only admin
- *   verifyUser(["admin","vendor"])
+ *   verifyUser()
+ *   verifyUser("admin")
+ *   verifyUser(["admin", "vendor"])
  */
 const verifyUser = (roles = []) => {
-  // normalize roles to array
-  if (typeof roles === "string") {
-    roles = [roles];
-  }
+  if (typeof roles === "string") roles = [roles];
 
   return (req, res, next) => {
-    /* =========================
-       🔐 1️⃣ SESSION CHECK
-    ========================= */
-    if (req.session && req.session.userId) {
-      if (roles.length && !roles.includes(req.session.role)) {
-        return res.status(403).json({
-          message: "Access denied"
-        });
-      }
-
-      req.user = {
-        id: req.session.userId,
-        role: req.session.role,
-        authType: "session"
-      };
-
-      return next();
-    }
-
-    /* =========================
-       🔐 2️⃣ JWT CHECK (FALLBACK)
-    ========================= */
     const authHeader = req.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (!authHeader) {
       return res.status(401).json({
-        message: "Not authenticated"
+        message: "Authorization header missing",
       });
     }
 
-    const token = authHeader.split(" ")[1];
+    // Expect: Bearer <token>
+    const [type, token] = authHeader.split(" ");
 
-    jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
-      if (err) {
-        return res.status(403).json({
-          message: "Invalid or expired token"
+    if (type !== "Bearer" || !token) {
+      return res.status(401).json({
+        message: "Invalid authorization format",
+      });
+    }
+
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+      // ✅ unified payload
+      if (!decoded.id || !decoded.role) {
+        return res.status(401).json({
+          message: "Invalid token payload",
         });
       }
 
       if (roles.length && !roles.includes(decoded.role)) {
         return res.status(403).json({
-          message: "Access denied"
+          message: "Access denied",
         });
       }
 
       req.user = {
         id: decoded.id,
         role: decoded.role,
-        authType: "jwt"
       };
 
       next();
-    });
+    } catch (err) {
+      console.error("JWT ERROR:", err.message);
+      return res.status(401).json({
+        message: "Invalid or expired token",
+      });
+    }
   };
 };
 
 module.exports = { verifyUser };
-

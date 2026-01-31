@@ -1,110 +1,81 @@
+
+// const mysql = require("mysql2");
+
+// const db = mysql.createPool({
+//   uri: process.env.MYSQL_SERVICE_URL,
+//   ssl: {
+//     rejectUnauthorized: false
+//   },
+
+//   waitForConnections: true,
+//   connectionLimit: 5,      // 🔥 kam rakho (Aiven friendly)
+//   queueLimit: 0,
+//   enableKeepAlive: true,  // 🔥 VERY IMPORTANT
+//   keepAliveInitialDelay: 0
+// });
+
+// /* =========================
+//    GLOBAL ERROR HANDLING
+// ========================= */
+// db.on("error", (err) => {
+//   console.error("❌ MySQL Pool Error:", err.code);
+
+//   if (err.code === "PROTOCOL_CONNECTION_LOST" || err.code === "ECONNRESET") {
+//     console.log("🔁 MySQL connection reset — pool will reconnect automatically");
+//   }
+// });
+
+// /* =========================
+//    TEST CONNECTION (SAFE)
+// ========================= */
+// db.getConnection((err, conn) => {
+//   if (err) {
+//     console.error("❌ MySQL connection failed:", err.code);
+//     return;
+//   }
+//   console.log("✅ MySQL connected");
+//   conn.release();
+// });
+
+// module.exports = db;
+
+
+
 const mysql = require("mysql2");
-const dotenv = require("dotenv");
 
-dotenv.config();
-
-/* =========================
-   🔹 ENV CHECK
-========================= */
 if (!process.env.MYSQL_SERVICE_URL) {
-  throw new Error("❌ MYSQL_SERVICE_URL not found in .env");
+  throw new Error("❌ MYSQL_SERVICE_URL missing in .env");
 }
 
-console.log("✅ Using MySQL service URL");
-
-/* =========================
-   🔹 DB CONNECTION (POOL)
-========================= */
 const db = mysql.createPool({
   uri: process.env.MYSQL_SERVICE_URL,
   ssl: {
     rejectUnauthorized: false
   },
   waitForConnections: true,
-  connectionLimit: 10,
+  connectionLimit: 5,
   queueLimit: 0,
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 0
 });
 
 /* =========================
-   🔹 TEST CONNECTION
+   TEST CONNECTION (ONCE)
 ========================= */
-db.getConnection((err, connection) => {
+db.getConnection((err, conn) => {
   if (err) {
-    console.error("❌ MySQL pool failed:", err);
+    console.error("❌ MySQL connection failed:", err.code);
     return;
   }
-
-  console.log("✅ MySQL pool connected");
-  connection.release(); // ✅ FIXED
+  console.log("✅ MySQL connected to Aiven");
+  conn.release();
 });
 
 /* =========================
-   🔹 USERS TABLE
+   POOL ERROR HANDLING
 ========================= */
-db.query(`
-  CREATE TABLE IF NOT EXISTS users (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    email VARCHAR(150) NOT NULL UNIQUE,
-    password VARCHAR(255) NOT NULL,
-    role ENUM('user','admin') DEFAULT 'user',
-    user_number VARCHAR(50) NOT NULL UNIQUE,
-    status ENUM('active','blocked') DEFAULT 'active',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-  )
-`);
-
-/* =========================
-   🔹 VENDORS TABLE
-========================= */
-db.query(`
-  CREATE TABLE IF NOT EXISTS vendors (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    shop_name VARCHAR(150) NOT NULL,
-    owner_name VARCHAR(100) NOT NULL,
-    email VARCHAR(150) NOT NULL UNIQUE,
-    phone VARCHAR(20) NOT NULL,
-    location VARCHAR(255) NOT NULL,
-    description TEXT NULL,
-    password VARCHAR(255) NOT NULL,
-    status ENUM('pending','approved','rejected') DEFAULT 'pending',
-    reject_reason VARCHAR(255) NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-  )
-`);
-
-/* =========================
-   🔹 ADMINS TABLE
-========================= */
-db.query(`
-  CREATE TABLE IF NOT EXISTS admins (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100),
-    email VARCHAR(100) UNIQUE NOT NULL,
-    password VARCHAR(255) NOT NULL,
-    status ENUM('pending','approved','rejected') DEFAULT 'pending',
-    reject_reason VARCHAR(255) NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-  )
-`);
-
-/* =========================
-   🔹 ORDERS TABLE
-========================= */
-db.query(`
-  CREATE TABLE IF NOT EXISTS orders (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT,
-    vendor_id INT,
-    total_amount DECIMAL(10,2) DEFAULT 0,
-    payment_status ENUM('paid','failed','pending') DEFAULT 'pending',
-    status ENUM('pending','accepted','delivered','cancelled') DEFAULT 'pending',
-    cancel_reason VARCHAR(255) NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_created_at (created_at),
-    INDEX idx_payment_status (payment_status),
-    INDEX idx_status (status)
-  )
-`);
+db.on("error", (err) => {
+  console.error("❌ MySQL Pool Error:", err.code);
+});
 
 module.exports = db;
