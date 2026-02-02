@@ -1,76 +1,77 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import API from "../services/api";
-import "./AdminLogin.css";
+import "./adminAuth.css";
+import { useNavigate, Link } from "react-router-dom";
+
+
 
 const AdminLogin = () => {
-  const navigate = useNavigate();
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-
-    if (!email || !password) {
-      setError("Email and password are required");
-      return;
-    }
 
     try {
-      setLoading(true);
-      const res = await API.post("/admin/login", { email, password });
+      const res = await API.post("/admin/auth/login", {
+        email,
+        password
+      });
 
       localStorage.setItem("adminToken", res.data.token);
       navigate("/admin");
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Invalid email or password"
-      );
-    } finally {
-      setLoading(false);
+      alert(err.response?.data?.message || "Login failed");
     }
   };
 
   return (
-    <div className="admin-login-container">
-      <form className="admin-login-card" onSubmit={handleSubmit}>
-        <h2>Admin Login</h2>
-        <p className="subtitle">Login to Messato Admin Panel</p>
+    <div className="auth-wrapper">
+      <div className="auth-card">
+        {/* LEFT */}
+        <div className="auth-left">
+          <h2>Admin Login</h2>
 
-        {error && <div className="error">{error}</div>}
+          <form onSubmit={handleSubmit}>
+            <input
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
 
-        <div className="field">
-          <label>Email</label>
-          <input
-            type="email"
-            placeholder="admin@messato.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+            <input
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+
+            <button type="submit">Login</button>
+          </form>
+
+          {/* 👇 REGISTER LINK */}
+          <p className="auth-link">
+            New Admin? <Link to="/admin-register">Create Account</Link>
+          </p>
+
+           <p>
+  <a href="/admin-forgot-password">Forgot Password?</a>
+</p>
         </div>
 
-        <div className="field">
-          <label>Password</label>
-          <input
-            type="password"
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+
+       
+
+
+        {/* RIGHT */}
+        <div className="auth-right">
+          <h1>Messato</h1>
+          <p>Admin Control Panel</p>
         </div>
-
-        <button type="submit" disabled={loading}>
-          {loading ? "Logging in..." : "Login"}
-        </button>
-
-        <p className="footer-text">
-          © {new Date().getFullYear()} Messato Admin
-        </p>
-      </form>
+      </div>
     </div>
   );
 };
