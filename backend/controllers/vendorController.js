@@ -28,7 +28,7 @@ const vendorSignup = (req, res) => {
 };
 
 /* =================================================
-   🔹 VENDOR LOGIN (FIXED)
+   🔹 VENDOR LOGIN (FIXED FOR vendor_id)
 ================================================= */
 const vendorLogin = (req, res) => {
   const { email, password } = req.body;
@@ -43,23 +43,26 @@ const vendorLogin = (req, res) => {
       return res.status(401).json({ message: "Wrong password" });
     }
 
-    // ✅ JWT TOKEN (THIS WAS MISSING)
+    // ✅ JWT TOKEN (USE vendor_id)
     const token = jwt.sign(
-      { id: vendor.id, role: "vendor" },
+      { id: vendor.vendor_id, role: "vendor" },
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
 
-    // ✅ SESSION
-    req.session.userId = vendor.id;
-    req.session.role = "vendor";
+    // ✅ SESSION (USE vendor_id)
+    req.session.user = {
+      id: vendor.vendor_id,
+      role: "vendor"
+    };
 
     res.json({
       message: "Login successful",
       token,
       vendor: {
-        id: vendor.id,
+        id: vendor.vendor_id,
         shopName: vendor.shop_name,
+        ownerName: vendor.owner_name,
         email: vendor.email,
         status: vendor.status
       }

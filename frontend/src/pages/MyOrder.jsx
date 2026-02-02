@@ -1,20 +1,36 @@
 import "./MyOrder.css";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import Navbar from "../components/navbar";
+import Footer from "../components/footer";
 
 const MyOrders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   // 🔹 Fetch orders
   const fetchOrders = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/orders/my-orders", {
-        credentials: "include",
-      });
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        setOrders([]);
+        setLoading(false);
+        return;
+      }
+
+      const res = await fetch(
+        "http://localhost:5000/api/orders/my-orders",
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
       const data = await res.json();
       setOrders(Array.isArray(data) ? data : []);
     } catch (err) {
-      console.error("Failed to load orders", err);
+      console.error("Fetch orders failed:", err);
       setOrders([]);
     } finally {
       setLoading(false);
@@ -25,18 +41,29 @@ const MyOrders = () => {
     fetchOrders();
   }, []);
 
-  // 🔹 Cancel order
+  // ❌ Cancel Order
   const cancelOrder = async (orderId) => {
-    if (!window.confirm("Cancel this order?")) return;
+    if (!window.confirm("Are you sure you want to cancel this order?")) return;
 
     try {
-      await fetch(
+      const token = localStorage.getItem("token");
+
+      const res = await fetch(
         `http://localhost:5000/api/orders/cancel/${orderId}`,
         {
           method: "PUT",
-          credentials: "include",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
         }
       );
+
+      if (!res.ok) {
+        alert("This order cannot be cancelled now");
+        return;
+      }
+
       fetchOrders();
     } catch {
       alert("Unable to cancel order");
@@ -44,63 +71,140 @@ const MyOrders = () => {
   };
 
   if (loading) {
-    return (
-      <div className="orders-container">
-        <p>Loading your orders...</p>
-      </div>
-    );
+    return <p className="center">Loading orders...</p>;
   }
 
   return (
-    <div className="orders-container">
-      <h2>📦 My Orders</h2>
+    <div>
+      <Navbar />
 
-      {/* ✅ EMPTY STATE */}
-      {orders.length === 0 && (
-        <div className="empty-orders">
-          <p className="empty-icon">🍽️</p>
-          <h3>No orders yet</h3>
-          <p>
-            Looks like you haven’t placed any orders yet.
-            <br />
-            Start exploring and order your favorite tiffin!
-          </p>
-        </div>
-      )}
+      <div className="orders-container">
+        <h2>📦 My Orders</h2>
 
-      {/* ✅ ORDERS LIST */}
-      {orders.map((order) => (
-        <div key={order.order_id} className="order-card">
-          <div className="order-top">
-            <span>
-              <strong>Order ID:</strong> {order.id}
-            </span>
-            <span className={`status ${order.status.toLowerCase()}`}>
-              {order.status}
-            </span>
+        {orders.length === 0 && (
+          <div className="empty-orders">
+            <p className="empty-icon">🍽️</p>
+            <h3>No orders yet</h3>
+            <p>Order your favorite tiffin to see it here</p>
           </div>
+        )}
 
-          <p className="date">
-            {new Date(order.created_at).toDateString()}
-          </p>
+        {/* ORDER LIST */}
+        {orders.map((order) => (
+          <div
+            key={order.id}
+            className="order-card clickable"
+            onClick={() => navigate(`/orders/${order.id}`)} // ✅ CARD CLICK
+          >
+            {/* TOP */}
+            <div className="order-top">
+              <span>
+                <strong>Order ID:</strong> #{order.id}
+              </span>
 
-          <ul>
-            {JSON.parse(order.items || "[]").map((item, index) => (
-              <li key={index}>{item.name}</li>
-            ))}
-          </ul>
+              <span className={`status ${order.status?.toLowerCase()}`}>
+                {order.status}
+              </span>
+            </div>
 
-          <div className="order-bottom">
-            <span>₹{order.total_amount}</span>
+            {/* TIME */}
+            <p className="date">
+              {order.created_at
+                ? new Date(order.created_at).toLocaleString()
+                : "—"}
+            </p>
 
-            {order.status === "PLACED" && (
-              <button onClick={() => cancelOrder(order.id)}>
-                Cancel Order
-              </button>
-            )}
+            {/* VENDOR */}
+            <p className="vendor">
+              🧑‍🍳 {order.vendor_name || "Vendor"} –{" "}
+              {order.tiffin_name || "Tiffin Service"}
+            </p>
+
+            {/* ITEMS */}
+            <ul className="order-items-list">
+              {Array.isArray(order.items) && order.items.length > 0 ? (
+                order.items.map((item, i) => (
+                  <li key={i}>
+                    {item.name} × {item.quantity}
+                  </li>
+                ))
+              ) : (
+                <li className="muted">
+                  Items will be visible after order confirmation
+                </li>
+              )}
+            </ul>
+
+            {/* FOOTER */}
+            <div className="order-bottom">
+              <span className="amount">₹{order.total_amount}</span>
+
+              {order.status === "Pending" && (
+                <span className="info">
+                  ⏳ Waiting for vendor to accept your order
+                </span>
+              )}
+
+              {order.status === "Accepted" &&
+                order.payment_status !== "Paid" && (
+                  <div className="actions">
+                    <button
+                      className="pay-btn"
+                      onClick={(e) => {
+                        e.stopPropagation(); // 🔥 IMPORTANT
+                        navigate(`/payment/${order.id}`);
+                      }}
+                    >
+                      Pay Now
+                    </button>
+
+                    <button
+                      className="cancel-btn"
+                      onClick={(e) => {
+                        e.stopPropagation(); // 🔥 IMPORTANT
+                        cancelOrder(order.id);
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+
+              {order.payment_status === "Paid" && (
+                <span className="success">
+                  💰 Paid — Thank you for your order!
+                </span>
+              )}
+
+              {order.status === "Preparing" && (
+                <span className="info">
+                  🍳 Food is being prepared
+                </span>
+              )}
+
+              {order.status === "Out for Delivery" && (
+                <span className="info">
+                  🚚 Your order is on the way
+                </span>
+              )}
+
+              {order.status === "Delivered" && (
+                <span className="success">
+                  ✅ Delivered successfully
+                </span>
+              )}
+
+              {order.status === "Cancelled" && (
+                <span className="danger">
+                  ❌ Order cancelled
+                </span>
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
+
+      <Footer />
     </div>
   );
 };

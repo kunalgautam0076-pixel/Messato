@@ -8,8 +8,9 @@ const cookieParser = require("cookie-parser");
 const MySQLStore = require("express-mysql-session")(session);
 const dotenv = require("dotenv");
 const { URL } = require("url");
-
-dotenv.config();
+const paymentRoutes = require("./routes/PaymentRoutes");
+require("dotenv").config();
+// dotenv.config();
 
 /* =========================
    🔹 ENV CHECK
@@ -56,7 +57,7 @@ app.use(
 ========================= */
 app.use(express.json());
 app.use(cookieParser());
-
+app.use("/api/payment", paymentRoutes);
 /* =========================
    🔹 SESSION DB CONFIG
 ========================= */
@@ -125,7 +126,7 @@ app.use(
 ========================= */
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/vendor", require("./routes/vendorRoutes"));
-
+app.use("/api/orders",require("./routes/orderRoutes"));
 app.use("/api/admin/auth", require("./routes/adminAuth"));
 app.use("/api/admin/audit", require("./routes/adminAudit"));
 
@@ -143,7 +144,7 @@ app.use("/api/profile", require("./routes/profileRoutes"));
 app.use("/api/orders", require("./routes/orderRoutes"));
 app.use("/api", require("./routes/uploadRoutes"));
 app.use("/api", require("./routes/otpRoutes"));
-app.use("/api/payment", require("./routes/paymentRoutes"));
+app.use("/api/payment", require("./routes/PaymentRoutes"));
 app.use("/api/subscriptions", require("./routes/subscriptionRoutes"));
 app.use("/api/admin/audit", require("./routes/adminAudit"));
 

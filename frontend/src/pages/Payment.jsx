@@ -1,170 +1,199 @@
-import { useLocation } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
 import "./Payment.css";
+import Navbar from "../components/navbar";
 
-const Payment = () => {
-  const query = new URLSearchParams(useLocation().search);
-  const orderId = query.get("order_id");
-  const amount = query.get("amount");
+const PaymentPage = () => {
+  const { orderId } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const [amount, setAmount] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // 🔹 Fetch order details safely
+  useEffect(() => {
+    const fetchOrder = async () => {
+      try {
+        const token =
+          localStorage.getItem("token") ||
+          localStorage.getItem("userToken") ||
+          localStorage.getItem("authToken");
+
+        const res = await fetch(
+          `http://localhost:5000/api/orders/${orderId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (!res.ok) {
+          throw new Error("Order not found");
+        }
+
+        const data = await res.json();
+
+        // 🔒 BLOCK IF ALREADY PAID
+        if (data.payment_status === "Paid") {
+          alert("✅ Payment already completed for this order");
+          navigate("/my-orders");
+          return;
+        }
+
+        // 🔒 BLOCK IF ORDER NOT ACCEPTED
+        if (data.status !== "Accepted") {
+          alert("Payment is allowed only after vendor accepts the order");
+          navigate("/my-orders");
+          return;
+        }
+
+        // ✅ SAFE AMOUNT EXTRACTION
+        const fetchedAmount =
+          data.total_amount ??
+          data.totalAmount ??
+          data.order?.total_amount ??
+          data.order?.totalAmount;
+
+        setAmount(Number(fetchedAmount));
+      } catch (err) {
+        console.error(err);
+        alert("Unable to load order details");
+        navigate("/my-orders");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    /* ===================================================
+       ✅ HANDLE /payment WITHOUT orderId
+    =================================================== */
+    if (!orderId && location.state?.total_amount) {
+      setAmount(Number(location.state.total_amount));
+      setLoading(false);
+      return;
+    }
+
+    if (orderId) {
+      fetchOrder();
+    }
+  }, [orderId, navigate, location.state]);
+
+  // 💳 Razorpay Payment
+  const handlePayment = async () => {
+    if (!amount || amount < 1) {
+      alert("Payment is not available for this order");
+      navigate("/my-orders");
+      return;
+    }
+
+    try {
+      const res = await fetch(
+        "http://localhost:5000/api/payment/create-order",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            // ✅ UPDATED PAYLOAD (FIX FOR 400 ERROR)
+            amount: amount * 100, // paise
+            currency: "INR",
+            receipt: orderId || `receipt_${Date.now()}`,
+          }),
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        alert(data.message || "Unable to initiate payment");
+        return;
+      }
+
+      const options = {
+        key: data.key,
+        amount: amount * 100,
+        currency: "INR",
+        name: "Messato",
+        description: "Food Order Payment",
+        order_id: data.razorpayOrderId,
+
+        handler: async function (response) {
+          const verifyRes = await fetch(
+            "http://localhost:5000/api/payment/verify",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+
+                // ✅ KEEP EXISTING DATA
+                order_id: orderId || null,
+                cart: location.state?.cart || null,
+                total_amount: amount,
+              }),
+            }
+          );
+
+          if (!verifyRes.ok) {
+            alert("Payment verification failed");
+            return;
+          }
+
+          alert("🎉 Thank you! Payment successful.");
+          navigate("/my-orders");
+        },
+
+        theme: { color: "#3399cc" },
+      };
+
+      const razorpay = new window.Razorpay(options);
+      razorpay.open();
+    } catch (err) {
+      console.error("Payment error:", err);
+      alert("Payment failed. Try again.");
+    }
+  };
+
+  if (loading) {
+    return <p className="center">Loading payment details...</p>;
+  }
 
   return (
-    <div className="payment-wrapper">
-      <h1 className="payment-heading">Secure Payment</h1>
+    <div>
+      <Navbar />
 
-      <div className="payment-glass-card">
-        <div className="payment-info">
-          <div className="info-row">
-            <span>Order ID</span>
-            <strong>#{orderId}</strong>
+      <div className="payment-page">
+        <div className="payment-card">
+          <h2>Secure Payment</h2>
+
+          <div className="payment-info">
+            {orderId && (
+              <div className="payment-row">
+                <span>Order ID</span>
+                <strong>#{orderId}</strong>
+              </div>
+            )}
+
+            <div className="payment-row">
+              <span>Total Amount</span>
+              <strong className="amount">₹{amount}</strong>
+            </div>
           </div>
 
-          <div className="info-row">
-            <span>Total Amount</span>
-            <strong className="price">₹{amount}</strong>
-          </div>
+          <div className="divider"></div>
+
+          <button className="pay-btn" onClick={handlePayment}>
+            Pay Now
+          </button>
+
+          <p className="secure-text">🔒 100% Secure Payment</p>
         </div>
-
-        <div className="divider"></div>
-
-        <button
-          className="pay-now-btn"
-          onClick={() => alert("Payment gateway coming next 🚀")}
-        >
-          Pay Now
-        </button>
-
-        <p className="secure-text">🔒 100% Secure Payment</p>
       </div>
     </div>
   );
 };
 
-export default Payment;
-
-
-// import { useLocation } from "react-router-dom";
-// import "./Payment.css";
-
-// const Payment = () => {
-//   const query = new URLSearchParams(useLocation().search);
-//   const orderId = query.get("order_id");
-//   const amount = query.get("amount");
-
-//   const handlePayNow = async () => {
-//     try {
-//       const token = localStorage.getItem("token");
-
-//       if (!token) {
-//         alert("Please login again");
-//         return;
-//       }
-
-//       // 🔹 1️⃣ Create Razorpay order (BACKEND ONLY)
-//       const res = await fetch(
-//         "http://localhost:5000/api/payment/create-order",
-//         {
-//           method: "POST",
-//           headers: {
-//             "Content-Type": "application/json",
-//             Authorization: `Bearer ${token}`,
-//           },
-//           body: JSON.stringify({ amount: Number(amount) }),
-//         }
-//       );
-
-//       if (!res.ok) {
-//         const err = await res.text();
-//         console.error("Order create failed:", err);
-//         alert("Unable to start payment");
-//         return;
-//       }
-
-//       const order = await res.json();
-
-//       if (!order || !order.id) {
-//         console.error("Invalid Razorpay order:", order);
-//         alert("Payment initialization failed");
-//         return;
-//       }
-
-//       // 🔹 2️⃣ Razorpay checkout options
-//       const options = {
-//         key: "rzp_test_xxxxx", // ✅ ONLY KEY_ID (NOT SECRET)
-//         amount: order.amount,
-//         currency: "INR",
-//         name: "Messato",
-//         description: "Tiffin Order Payment",
-//         order_id: order.id,
-
-//         handler: async function (response) {
-//           try {
-//             const verifyRes = await fetch(
-//               "http://localhost:5000/api/payment/verify",
-//               {
-//                 method: "POST",
-//                 headers: {
-//                   "Content-Type": "application/json",
-//                   Authorization: `Bearer ${token}`,
-//                 },
-//                 body: JSON.stringify({
-//                   ...response,
-//                   orderId,
-//                 }),
-//               }
-//             );
-
-//             if (!verifyRes.ok) {
-//               alert("Payment verification failed");
-//               return;
-//             }
-
-//             alert("Payment successful 🎉");
-//           } catch (err) {
-//             console.error("Verify error:", err);
-//             alert("Payment verification error");
-//           }
-//         },
-
-//         modal: {
-//           ondismiss: function () {
-//             console.log("Payment popup closed");
-//           },
-//         },
-
-//         theme: {
-//           color: "#2563eb",
-//         },
-//       };
-
-//       // 🔹 3️⃣ Open Razorpay popup
-//       const rzp = new window.Razorpay(options);
-//       rzp.open();
-//     } catch (err) {
-//       console.error("Payment error:", err);
-//       alert("Payment failed");
-//     }
-//   };
-
-//   return (
-//     <div className="payment-container">
-//       <h2 className="payment-title">Payment</h2>
-
-//       <div className="payment-info">
-//         <p>
-//           <span>Order ID</span>
-//           <strong>{orderId}</strong>
-//         </p>
-
-//         <p>
-//           <span>Amount</span>
-//           <strong>₹{amount}</strong>
-//         </p>
-//       </div>
-
-//       <button className="pay-btn" onClick={handlePayNow}>
-//         Pay Now
-//       </button>
-//     </div>
-//   );
-// };
-
-// export default Payment;
+export default PaymentPage;

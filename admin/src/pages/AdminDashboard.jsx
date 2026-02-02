@@ -72,15 +72,10 @@
 
 
 
-
 import { useEffect, useState } from "react";
 import API from "../services/api";
 import DashboardCharts from "./DashboardCharts";
-import {
-  FaUsers,
-  FaShoppingCart,
-  FaStore,
-} from "react-icons/fa";
+import { FaUsers, FaShoppingCart, FaStore } from "react-icons/fa";
 import { FaIndianRupeeSign } from "react-icons/fa6";
 import "./AdminDashboard.css";
 
@@ -98,29 +93,36 @@ const AdminDashboard = () => {
     fetchDashboard();
   }, []);
 
-const fetchDashboard = async () => {
-  try {
-    const res = await API.get("/admin/dashboard/stats");
+  const fetchDashboard = async () => {
+    try {
+      // ✅ ADMIN TOKEN (IMPORTANT)
+      const adminToken = localStorage.getItem("adminToken");
 
-    setStats({
-      users: res?.data?.users || 0,
-      vendors: res?.data?.vendors || 0,
-      orders: res?.data?.orders || 0,
-      revenue: res?.data?.revenue || 0,
-    });
-  } catch (err) {
-    console.warn("Dashboard API not reachable");
-    setStats({
-      users: 0,
-      vendors: 0,
-      orders: 0,
-      revenue: 0,
-    });
-  } finally {
-    setLoading(false);
-  }
-};
+const res = await API.get("/admin/dashboard/stats", {
+  headers: {
+    Authorization: `Bearer ${adminToken}`,
+  },
+});
 
+
+      setStats({
+        users: res?.data?.users || 0,
+        vendors: res?.data?.vendors || 0,
+        orders: res?.data?.orders || 0,
+        revenue: res?.data?.revenue || 0,
+      });
+    } catch (err) {
+      console.warn("Dashboard API not reachable");
+      setStats({
+        users: 0,
+        vendors: 0,
+        orders: 0,
+        revenue: 0,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (loading) {
     return <p className="dashboard-loading">Loading dashboard…</p>;

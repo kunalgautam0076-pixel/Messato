@@ -48,7 +48,7 @@ const UserDashboard = () => {
 
       {MEAL_TABS.includes(activeTab) && (
         <>
-          <FilterTab />
+          {/* <FilterTab /> */}
           <InspirationCarousel />
         </>
       )}
