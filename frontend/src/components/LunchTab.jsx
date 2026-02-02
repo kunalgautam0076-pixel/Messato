@@ -1,28 +1,36 @@
+import { useState } from "react";
 import RestaurantCard from "./RestaurantCard";
-import "./LunchTab.css";
+import FilterBar from "../components/filterbar";
 import LunchTiffin from "../data/LunchData";
+import "./LunchTab.css";
 
 const LunchTab = ({ onAddToCart }) => {
+  // ✅ FILTERED STATE
+  const [filteredData, setFilteredData] = useState(LunchTiffin);
+
   return (
     <div className="lunch-container">
-      <h2 className="section-title">
-        Tiffin Delivery in Nagpur
-      </h2>
+      <h2 className="section-title">Tiffin Delivery in Nagpur</h2>
 
+      {/* ✅ FILTER BAR */}
+      <FilterBar
+        data={LunchTiffin}
+        setFilteredData={setFilteredData}
+      />
+
+      {/* ✅ RESTAURANT LIST */}
       <div className="restaurant-grid">
-        {LunchTiffin.map((restaurant) => (
-          <RestaurantCard
-            key={restaurant.id}
-            restaurant={restaurant}
-            image={restaurant.image}
-            name={restaurant.name}
-            cuisine={restaurant.cuisine}
-            price={restaurant.price}
-            rating={restaurant.rating}
-            time={restaurant.time}
-            onAddToCart={onAddToCart}  
-          />
-        ))}
+        {filteredData.length === 0 ? (
+          <p>No lunch options found</p>
+        ) : (
+          filteredData.map((restaurant) => (
+            <RestaurantCard
+              key={restaurant.id}
+              restaurant={restaurant}
+              onAddToCart={onAddToCart}
+            />
+          ))
+        )}
       </div>
     </div>
   );

@@ -1,211 +1,96 @@
-/* ===== PAGE ===== */
+/* Page background */
 .payment-page {
   min-height: 100vh;
-  background: linear-gradient(135deg, #eaf1ff, #f7faff);
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-}
-
-/* ===== TITLE ===== */
-.payment-page h2 {
-  font-size: 28px;
-  font-weight: 700;
-  color: #0b3c8c;
-  margin-bottom: 20px;
-}
-
-/* ===== PAYMENT CARD ===== */
-.total-amount {
-  background: #ffffff;
-  width: 100%;
-  max-width: 440px;
-  padding: 26px;
-  border-radius: 18px;
-  box-shadow: 0 20px 40px rgba(0, 64, 128, 0.15);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* ===== TOTAL ROW ===== */
-.total-amount > span:first-child {
-  font-size: 15px;
-  color: #6b7280;
-}
-
-.total-amount > span:last-of-type {
-  font-size: 22px;
-  font-weight: 700;
-  color: #2563eb;
-  margin-bottom: 10px;
-}
-
-/* ===== PAYMENT OPTIONS ===== */
-.total-amount label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid #dbe7ff;
-  border-radius: 12px;
-  cursor: pointer;
-  font-size: 16px;
-  color: #1f2937;
-  transition: all 0.25s ease;
-}
-
-.total-amount label:hover {
-  background: #f3f7ff;
-  border-color: #3b82f6;
-}
-
-.total-amount input[type="radio"] {
-  accent-color: #2563eb;
-  width: 16px;
-  height: 16px;
-}
-
-/* ===== PAY BUTTON ===== */
-.total-amount button {
-  margin-top: 10px;
-  width: 100%;
-  padding: 14px;
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  color: #ffffff;
-  font-size: 17px;
-  font-weight: 600;
-  border: none;
-  border-radius: 14px;
-  cursor: pointer;
-  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.4);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.total-amount button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(37, 99, 235, 0.5);
-}
-
-.total-amount button:active {
-  transform: translateY(0);
-}
-
-/* ===== MOBILE ===== */
-@media (max-width: 480px) {
-  .payment-page h2 {
-    font-size: 22px;
-  }
-
-  .total-amount {
-    padding: 22px;
-  }
-
-  .total-amount > span:last-of-type {
-    font-size: 20px;
-  }
-}
-
-/* Background */
-.payment-wrapper {
-  min-height: 100vh;
   background: linear-gradient(135deg, #eef2ff, #f8fafc);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
   padding: 20px;
+}
+
+/* Card */
+.payment-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 40px rgba(37, 99, 235, 0.2);
+  animation: fadeUp 0.6s ease-in-out;
 }
 
 /* Heading */
-.payment-heading {
-  font-size: 30px;
-  font-weight: 700;
-  margin-bottom: 30px;
-  color: #0f172a;
+.payment-card h2 {
+  text-align: center;
+  font-size: 26px;
+  margin-bottom: 20px;
+  color: #1e3a8a;
 }
 
-/* Glass Card */
-.payment-glass-card {
-  width: 100%;
-  max-width: 520px;
-  padding: 32px;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(12px);
-  animation: fadeUp 0.6s ease;
-}
-
-/* Info Section */
+/* Info */
 .payment-info {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  margin-bottom: 16px;
 }
 
-.info-row {
+.payment-row {
   display: flex;
   justify-content: space-between;
+  margin-bottom: 12px;
   font-size: 16px;
-  color: #334155;
+  color: #374151;
 }
 
-.info-row strong {
-  color: #0f172a;
-}
-
-.price {
-  font-size: 20px;
-  font-weight: 700;
+.amount {
   color: #2563eb;
+  font-weight: 700;
+  font-size: 18px;
 }
 
 /* Divider */
 .divider {
   height: 1px;
-  background: linear-gradient(to right, transparent, #cbd5f5, transparent);
-  margin: 26px 0;
+  background: linear-gradient(to right, transparent, #c7d2fe, transparent);
+  margin: 20px 0;
 }
 
 /* Button */
-.pay-now-btn {
+.pay-btn {
   width: 100%;
-  padding: 15px;
-  border-radius: 999px;
+  padding: 14px;
   border: none;
-  background: linear-gradient(135deg, #2563eb, #38bdf8);
-  color: #fff;
-  font-size: 17px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: white;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
+  box-shadow: 0 10px 20px rgba(37, 99, 235, 0.35);
 }
 
-.pay-now-btn:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 14px 30px rgba(37, 99, 235, 0.35);
+.pay-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(37, 99, 235, 0.45);
 }
 
-.pay-now-btn:active {
+.pay-btn:active {
   transform: scale(0.97);
 }
 
 /* Secure text */
 .secure-text {
-  margin-top: 16px;
   text-align: center;
+  margin-top: 14px;
   font-size: 14px;
-  color: #64748b;
+  color: #6b7280;
 }
 
 /* Animation */
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(25px);
+    transform: translateY(20px);
   }
   to {
     opacity: 1;
@@ -213,83 +98,13 @@
   }
 }
 
-/* 📱 Mobile Responsive */
+/* Mobile */
 @media (max-width: 480px) {
-  .payment-heading {
-    font-size: 24px;
+  .payment-card {
+    padding: 22px;
   }
 
-  .payment-glass-card {
-    padding: 24px;
-  }
-
-  .price {
-    font-size: 18px;
-  }
-}
-
-.payment-container {
-  max-width: 500px;
-  margin: 60px auto;
-  padding: 30px;
-  background: #ffffff;
-  border-radius: 16px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
-  text-align: center;
-}
-
-.payment-title {
-  font-size: 26px;
-  font-weight: 700;
-  margin-bottom: 25px;
-}
-
-.payment-info {
-  margin-bottom: 30px;
-}
-
-.payment-info p {
-  display: flex;
-  justify-content: space-between;
-  font-size: 16px;
-  margin-bottom: 12px;
-  color: #333;
-}
-
-.payment-info span {
-  color: #666;
-}
-
-.payment-info strong {
-  color: #000;
-}
-
-.pay-btn {
-  width: 100%;
-  padding: 14px;
-  border-radius: 999px;
-  border: none;
-  background: linear-gradient(135deg, #2563eb, #38bdf8);
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.pay-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 20px rgba(37, 99, 235, 0.35);
-}
-
-/* 📱 Mobile */
-@media (max-width: 480px) {
-  .payment-container {
-    margin: 30px 16px;
-    padding: 24px;
-  }
-
-  .payment-title {
+  .payment-card h2 {
     font-size: 22px;
   }
 }

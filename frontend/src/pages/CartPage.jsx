@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import "./CartPage.css";
 import { useCart } from "../components/useCart";
+import Navbar from "../components/navbar";
+import Footer from "../components/footer";
 
 const CartPage = () => {
   const navigate = useNavigate();
@@ -48,7 +50,8 @@ const CartPage = () => {
       clearCart();
 
       // ✅ Redirect to payment page
-      navigate(`/payment?order_id=${data.order_id}&amount=${total}`);
+      // navigate(`/payment?order_id=${data.order_id}&amount=${total}`);
+      navigate("/my-orders");
     } catch (error) {
       console.error(error);
       alert("Server error while placing order");
@@ -56,6 +59,7 @@ const CartPage = () => {
   };
 
   return (
+    <div><Navbar />
     <div className="cart-page">
       <h1>Your Cart</h1>
 
@@ -112,6 +116,8 @@ const CartPage = () => {
           </div>
         </>
       )}
+    </div>
+    {/* <Footer/> */}
     </div>
   );
 };

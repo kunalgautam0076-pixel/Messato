@@ -1,180 +1,212 @@
-/* =========================
-   ORDERS PAGE CONTAINER
-========================= */
+/* ===== GLOBAL ===== */
 .orders-container {
-  max-width: 900px;
-  margin: 40px auto;
-  padding: 0 16px;
-  font-family: "Segoe UI", Tahoma, sans-serif;
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px;
 }
 
-.orders-container h2 {
-  margin-bottom: 20px;
-  font-size: 24px;
-  font-weight: 600;
+.center {
+  text-align: center;
+  margin-top: 40px;
+  font-size: 18px;
+  color: #555;
 }
+
+/* ===== EMPTY STATE ===== */
 .empty-orders {
   text-align: center;
-  margin-top: 60px;
-  color: #555;
+  padding: 60px 20px;
+  color: #666;
 }
 
 .empty-icon {
   font-size: 48px;
-  margin-bottom: 10px;
 }
 
-.empty-orders h3 {
-  font-size: 20px;
-  margin-bottom: 6px;
-}
-
-.empty-orders p {
-  font-size: 14px;
-  color: #777;
-}
-
-
-/* =========================
-   ORDER CARD
-========================= */
+/* ===== ORDER CARD ===== */
 .order-card {
   background: #ffffff;
-  border-radius: 12px;
-  padding: 16px 18px;
+  border-radius: 14px;
+  padding: 18px 20px;
   margin-bottom: 18px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.order-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+.order-card.clickable:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
 }
 
-/* =========================
-   TOP SECTION
-========================= */
+/* ===== TOP ROW ===== */
 .order-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 6px;
-  font-size: 14px;
 }
 
-/* =========================
-   STATUS BADGES
-========================= */
+.order-top strong {
+  color: #222;
+}
+
+/* ===== STATUS BADGES ===== */
 .status {
-  padding: 4px 10px;
+  padding: 6px 12px;
   border-radius: 20px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   text-transform: capitalize;
 }
 
 .status.pending {
-  background: #fff3cd;
-  color: #856404;
+  background: #fff4e5;
+  color: #d9822b;
 }
 
 .status.accepted {
-  background: #e3f2fd;
-  color: #1565c0;
+  background: #e8f1ff;
+  color: #2563eb;
+}
+
+.status.preparing {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.status.out {
+  background: #eef2ff;
+  color: #4338ca;
 }
 
 .status.delivered {
-  background: #e8f5e9;
-  color: #2e7d32;
+  background: #e6f7ee;
+  color: #15803d;
 }
 
 .status.cancelled {
-  background: #fdecea;
-  color: #c62828;
+  background: #fee2e2;
+  color: #b91c1c;
 }
 
-/* =========================
-   DATE
-========================= */
+/* ===== TEXT ===== */
 .date {
   font-size: 13px;
   color: #777;
-  margin-bottom: 10px;
+  margin: 6px 0;
 }
 
-/* =========================
-   ITEM LIST
-========================= */
-.order-card ul {
+.vendor {
+  font-weight: 500;
+  margin: 6px 0 10px;
+  color: #333;
+}
+
+/* ===== ITEMS ===== */
+.order-items-list {
   padding-left: 18px;
-  margin: 8px 0 12px;
+  margin-bottom: 12px;
 }
 
-.order-card ul li {
+.order-items-list li {
   font-size: 14px;
   color: #444;
-  margin-bottom: 4px;
 }
 
-/* =========================
-   BOTTOM SECTION
-========================= */
+.muted {
+  font-size: 13px;
+  color: #999;
+}
+
+/* ===== FOOTER ===== */
 .order-bottom {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  margin-top: 10px;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
 }
 
-.order-bottom span {
-  font-size: 16px;
+.amount {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111;
+}
+
+/* ===== INFO TEXT ===== */
+.info {
+  font-size: 14px;
+  color: #555;
+}
+
+/* ===== SUCCESS & DANGER ===== */
+.success {
+  font-size: 14px;
+  color: #15803d;
   font-weight: 600;
 }
 
-/* =========================
-   CANCEL BUTTON
-========================= */
-.order-bottom button {
-  background: #ff5252;
-  border: none;
+.danger {
+  font-size: 14px;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+/* ===== ACTION BUTTONS ===== */
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* Pay Now Button */
+.pay-btn {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: #fff;
-  padding: 8px 14px;
-  font-size: 13px;
+  border: none;
+  padding: 10px 18px;
   border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.pay-btn:hover {
+  background: linear-gradient(135deg, #1e40af, #1e3a8a);
+  transform: translateY(-1px);
+}
+
+/* Cancel Button */
+.cancel-btn {
+  background: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
   transition: background 0.2s ease;
 }
 
-.order-bottom button:hover {
-  background: #e53935;
+.cancel-btn:hover {
+  background: #e2e8f0;
 }
 
-/* =========================
-   EMPTY / LOADING
-========================= */
-.orders-container p {
-  text-align: center;
-  color: #666;
-  font-size: 15px;
-  margin-top: 30px;
-}
-
-/* =========================
-   RESPONSIVE
-========================= */
-@media (max-width: 600px) {
-  .order-card {
-    padding: 14px;
-  }
-
+/* ===== MOBILE RESPONSIVE ===== */
+@media (max-width: 768px) {
   .order-bottom {
     flex-direction: column;
-    gap: 10px;
     align-items: flex-start;
   }
 
-  .order-bottom button {
+  .actions {
+    width: 100%;
+  }
+
+  .pay-btn,
+  .cancel-btn {
     width: 100%;
     text-align: center;
   }

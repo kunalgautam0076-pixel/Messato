@@ -94,6 +94,7 @@ import Logout from "./pages/Logout";
 import CartPage from "./pages/CartPage";
 import CardDetails from "./pages/CardDetails";
 import Payment from "./pages/Payment";
+import OrderDetails from "./pages/orderDetails";
 
 /* VENDOR PAGES */
 import VendorAuth from "./pages/VendorAuth";
@@ -147,7 +148,8 @@ function App() {
 
         <Route path="/cart" element={<CartPage />} />
         <Route path="/card-details/:id" element={<CardDetails />} />
-        <Route path="/payment" element={<Payment />} />
+        <Route path="/payment/:orderId" element={<Payment />} />
+        <Route path="/orders/:orderId" element={<OrderDetails />} />
 
         <Route path="/logout" element={<Logout />} />
 
