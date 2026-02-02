@@ -144,7 +144,7 @@ app.use("/api/profile", require("./routes/profileRoutes"));
 app.use("/api/orders", require("./routes/orderRoutes"));
 app.use("/api", require("./routes/uploadRoutes"));
 app.use("/api", require("./routes/otpRoutes"));
-app.use("/api/payment", require("./routes/paymentRoutes"));
+app.use("/api/payment", require("./routes/PaymentRoutes"));
 app.use("/api/subscriptions", require("./routes/subscriptionRoutes"));
 app.use("/api/admin/audit", require("./routes/adminAudit"));
 

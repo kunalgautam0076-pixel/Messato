@@ -3,7 +3,10 @@ const router = express.Router();
 const db = require("../config/db");
 
 /* ===============================
-   📦 GET ORDERS (SEARCH + FILTER + PAGINATION)
+   📦 GET ORDERS (ADMIN DASHBOARD)
+   ✅ ONLY:
+   - PAYMENT SUCCESS
+   - VENDOR ACCEPTED
 =============================== */
 router.get("/", (req, res) => {
   let {
@@ -23,22 +26,26 @@ router.get("/", (req, res) => {
     FROM orders o
     LEFT JOIN users u ON o.user_id = u.id
     LEFT JOIN vendors v ON o.vendor_id = v.id
-    WHERE 1=1
+    WHERE 
+      o.payment_status = 'Paid'
+      AND o.status IN ('Preparing', 'Accepted', 'Delivered')
   `;
 
   const values = [];
 
+  // 🔹 optional status filter (admin dropdown)
   if (status) {
     baseQuery += " AND o.status = ?";
     values.push(status);
   }
 
+  // 🔹 date filter
   if (from && to) {
     baseQuery += " AND DATE(o.created_at) BETWEEN ? AND ?";
     values.push(from, to);
   }
 
-  // 🔍 SEARCH (Order ID / User / Vendor)
+  // 🔍 search
   if (search) {
     baseQuery += `
       AND (
@@ -102,16 +109,16 @@ router.get("/", (req, res) => {
 });
 
 /* ===============================
-   ✅ ACCEPT ORDER
+   ✅ VENDOR ACCEPT ORDER
 =============================== */
 router.put("/:id/accept", (req, res) => {
   db.query(
-    `UPDATE orders SET status='accepted' WHERE id=?`,
+    `UPDATE orders SET status='Accepted' WHERE id=? AND payment_status='Paid'`,
     [req.params.id],
     (err) => {
       if (err)
         return res.status(500).json({ message: "Accept failed" });
-      res.json({ message: "Order accepted" });
+      res.json({ message: "Order accepted by vendor" });
     }
   );
 });
@@ -121,7 +128,7 @@ router.put("/:id/accept", (req, res) => {
 =============================== */
 router.put("/:id/deliver", (req, res) => {
   db.query(
-    `UPDATE orders SET status='delivered' WHERE id=?`,
+    `UPDATE orders SET status='Delivered' WHERE id=?`,
     [req.params.id],
     (err) => {
       if (err)
@@ -131,21 +138,20 @@ router.put("/:id/deliver", (req, res) => {
   );
 });
 
-
 /* ===============================
-   ❌ CANCEL ORDER (WITH REASON)
+   ❌ CANCEL ORDER
 =============================== */
 router.put("/:id/cancel", (req, res) => {
   const { reason } = req.body;
 
   if (!reason || reason.trim().length < 3) {
     return res.status(400).json({
-      message: "Cancel reason required (min 3 chars)",
+      message: "Cancel reason required",
     });
   }
 
   db.query(
-    `UPDATE orders SET status='cancelled', cancel_reason=? WHERE id=?`,
+    `UPDATE orders SET status='Cancelled', cancel_reason=? WHERE id=?`,
     [reason.trim(), req.params.id],
     (err) => {
       if (err)
