@@ -5,7 +5,8 @@ import {
   FaStore,
   FaGift,
   FaCog,
-  FaTimes
+  FaTimes,
+  FaClipboardList   // 🆕 Audit icon
 } from "react-icons/fa";
 import "./adminLayout.css";
 
@@ -22,17 +23,16 @@ const Sidebar = ({ open, setOpen }) => {
   return (
     <>
       <aside className={`sidebar ${open ? "open" : ""}`}>
-        {/* HEADER */}
+        {/* ================= HEADER ================= */}
         <div className="sidebar-header">
           <h2 className="logo">Messato</h2>
 
-          {/* Close button (mobile/tablet only) */}
           <button className="close-btn" onClick={() => setOpen(false)}>
             <FaTimes />
           </button>
         </div>
 
-        {/* MENU */}
+        {/* ================= MENU ================= */}
         <nav className="menu">
           <NavLink to="/admin" end onClick={closeSidebar}>
             <FaHome /> <span>Dashboard</span>
@@ -43,26 +43,39 @@ const Sidebar = ({ open, setOpen }) => {
           </NavLink>
 
           <NavLink to="/admin/vendors" onClick={closeSidebar}>
-            <FaStore /> <span>Vendor</span>
+            <FaStore /> <span>Vendors</span>
           </NavLink>
 
-          <NavLink to="/admin/subscription" onClick={closeSidebar}>
-            <FaGift /> <span>Subscription</span>
+          {/* <NavLink to="/admin/orders" onClick={closeSidebar}>
+            <FaStore /> <span>Orders</span>
+          </NavLink> */}
+
+          <NavLink to="/admin/subscriptions" onClick={closeSidebar}>
+            <FaGift /> <span>Subscriptions</span>
+          </NavLink>
+
+          {/* 🆕 AUDIT LOGS */}
+          <NavLink to="/admin/audit-logs" onClick={closeSidebar}>
+            <FaClipboardList /> <span>Audit Logs</span>
           </NavLink>
 
           <NavLink to="/admin/settings" onClick={closeSidebar}>
-            <FaCog /> <span>Setting</span>
+            <FaCog /> <span>Settings</span>
           </NavLink>
         </nav>
 
-        {/* LOGOUT (ONLY MOBILE/TABLET) */}
+        {/* ================= LOGOUT ================= */}
         <button className="sidebar-logout" onClick={logout}>
           Logout
         </button>
       </aside>
 
-      {/* OVERLAY */}
-      {open && <div className="sidebar-overlay" onClick={() => setOpen(false)} />}
+      {open && (
+        <div
+          className="sidebar-overlay"
+          onClick={() => setOpen(false)}
+        />
+      )}
     </>
   );
 };

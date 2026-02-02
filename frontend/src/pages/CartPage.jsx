@@ -13,10 +13,14 @@ const CartPage = () => {
     0
   );
 
-  // ✅ PLACE ORDER HANDLER (FIXED)
+  // ✅ PLACE ORDER HANDLER (FINAL & SAFE)
   const handlePlaceOrder = async () => {
     try {
-      const token = localStorage.getItem("token");
+      // 🔑 FIX: token key fallback (prevents 401)
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("userToken") ||
+        localStorage.getItem("authToken");
 
       if (!token) {
         alert("Please login first");
@@ -24,100 +28,105 @@ const CartPage = () => {
         return;
       }
 
-      const res = await fetch(
-        "http://localhost:5000/api/orders/place",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`, // 🔥 MAIN FIX
-          },
-          body: JSON.stringify({
-            cart,
-            total_amount: total,
-          }),
-        }
-      );
+      const res = await fetch("http://localhost:5000/api/orders/place", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`, // ✅ CORRECT
+        },
+        body: JSON.stringify({
+          cart,
+          total_amount: total,
+        }),
+      });
 
       const data = await res.json();
 
       if (!res.ok) {
-        alert(data.message || "Unable to place order");
+        console.error("Place order failed:", data);
+        alert(data.message || "Unable to proceed to payment");
         return;
       }
 
-      // ✅ Clear cart AFTER order is created
-      clearCart();
+      // ❌ CART CLEAR YAHAN NAHI
+      // ❌ MY-ORDERS YAHAN NAHI
 
-      // ✅ Redirect to payment page
-      // navigate(`/payment?order_id=${data.order_id}&amount=${total}`);
-      navigate("/my-orders");
+      // ✅ PAYMENT PAGE PE REDIRECT
+      navigate("/payment", {
+        state: {
+          cart,
+          total_amount: total,
+        },
+      });
     } catch (error) {
-      console.error(error);
+      console.error("Place order error:", error);
       alert("Server error while placing order");
     }
   };
 
   return (
-    <div><Navbar />
-    <div className="cart-page">
-      <h1>Your Cart</h1>
+    <div>
+      <Navbar />
 
-      {cart.length === 0 ? (
-        <p className="empty">Your cart is empty</p>
-      ) : (
-        <>
-          <div className="cart-list">
-            {cart.map((item) => (
-              <div key={item.id} className="cart-item">
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="cart-img"
-                />
+      <div className="cart-page">
+        <h1>Your Cart</h1>
 
-                <div className="cart-info">
-                  <h4>{item.name}</h4>
-                  <p>₹{item.price}</p>
+        {cart.length === 0 ? (
+          <p className="empty">Your cart is empty</p>
+        ) : (
+          <>
+            <div className="cart-list">
+              {cart.map((item) => (
+                <div key={item.id} className="cart-item">
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="cart-img"
+                  />
 
-                  <div className="qty">
-                    <button onClick={() => updateQty(item.id, "dec")}>
-                      −
-                    </button>
-                    <span>{item.quantity}</span>
-                    <button onClick={() => updateQty(item.id, "inc")}>
-                      +
-                    </button>
+                  <div className="cart-info">
+                    <h4>{item.name}</h4>
+                    <p>₹{item.price}</p>
+
+                    <div className="qty">
+                      <button onClick={() => updateQty(item.id, "dec")}>
+                        −
+                      </button>
+                      <span>{item.quantity}</span>
+                      <button onClick={() => updateQty(item.id, "inc")}>
+                        +
+                      </button>
+                    </div>
                   </div>
+
+                  <strong className="item-total">
+                    ₹{item.price * item.quantity}
+                  </strong>
                 </div>
-
-                <strong className="item-total">
-                  ₹{item.price * item.quantity}
-                </strong>
-              </div>
-            ))}
-          </div>
-
-          <div className="cart-footer">
-            <h2>Total: ₹{total}</h2>
-
-            <div className="cart-actions">
-              <button className="clear-btn" onClick={clearCart}>
-                Clear Cart
-              </button>
-
-              <button
-                className="checkout-btn"
-                onClick={handlePlaceOrder}
-              >
-                Place Order
-              </button>
+              ))}
             </div>
-          </div>
-        </>
-      )}
-    </div>
-    {/* <Footer/> */}
+
+            <div className="cart-footer">
+              <h2>Total: ₹{total}</h2>
+
+              <div className="cart-actions">
+                <button className="clear-btn" onClick={clearCart}>
+                  Clear Cart
+                </button>
+
+                <button
+                  className="checkout-btn"
+                  onClick={handlePlaceOrder}
+                >
+                  Place Order
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* <Footer /> */}
     </div>
   );
 };

@@ -1,10 +1,11 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "./Payment.css";
 import Navbar from "../components/navbar";
 
 const PaymentPage = () => {
   const { orderId } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
 
   const [amount, setAmount] = useState(null);
@@ -14,7 +15,10 @@ const PaymentPage = () => {
   useEffect(() => {
     const fetchOrder = async () => {
       try {
-        const token = localStorage.getItem("token");
+        const token =
+          localStorage.getItem("token") ||
+          localStorage.getItem("userToken") ||
+          localStorage.getItem("authToken");
 
         const res = await fetch(
           `http://localhost:5000/api/orders/${orderId}`,
@@ -62,14 +66,23 @@ const PaymentPage = () => {
       }
     };
 
+    /* ===================================================
+       ✅ HANDLE /payment WITHOUT orderId
+    =================================================== */
+    if (!orderId && location.state?.total_amount) {
+      setAmount(Number(location.state.total_amount));
+      setLoading(false);
+      return;
+    }
+
     if (orderId) {
       fetchOrder();
     }
-  }, [orderId, navigate]);
+  }, [orderId, navigate, location.state]);
 
   // 💳 Razorpay Payment
   const handlePayment = async () => {
-    if (!orderId || !amount || amount < 1) {
+    if (!amount || amount < 1) {
       alert("Payment is not available for this order");
       navigate("/my-orders");
       return;
@@ -82,8 +95,10 @@ const PaymentPage = () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            order_id: orderId,
-            amount: amount,
+            // ✅ UPDATED PAYLOAD (FIX FOR 400 ERROR)
+            amount: amount * 100, // paise
+            currency: "INR",
+            receipt: orderId || `receipt_${Date.now()}`,
           }),
         }
       );
@@ -97,7 +112,7 @@ const PaymentPage = () => {
 
       const options = {
         key: data.key,
-        amount: amount * 100, // paise
+        amount: amount * 100,
         currency: "INR",
         name: "Messato",
         description: "Food Order Payment",
@@ -113,7 +128,11 @@ const PaymentPage = () => {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
-                order_id: orderId,
+
+                // ✅ KEEP EXISTING DATA
+                order_id: orderId || null,
+                cart: location.state?.cart || null,
+                total_amount: amount,
               }),
             }
           );
@@ -151,10 +170,12 @@ const PaymentPage = () => {
           <h2>Secure Payment</h2>
 
           <div className="payment-info">
-            <div className="payment-row">
-              <span>Order ID</span>
-              <strong>#{orderId}</strong>
-            </div>
+            {orderId && (
+              <div className="payment-row">
+                <span>Order ID</span>
+                <strong>#{orderId}</strong>
+              </div>
+            )}
 
             <div className="payment-row">
               <span>Total Amount</span>

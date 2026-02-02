@@ -4,16 +4,14 @@ const jwt = require("jsonwebtoken");
  * 🔐 Auth Middleware (JWT-first, Session optional)
  *
  * Usage:
- *   verifyUser()                  // any logged-in user
- *   verifyUser("user")            // only user
- *   verifyUser("vendor")          // only vendor
- *   verifyUser(["admin","vendor"])
+ *   verifyUser()
+ *   verifyUser("admin")
+ *   verifyUser(["admin", "vendor"])
+ *   verifyUser("user")
+ *   verifyUser("vendor")
  */
 const verifyUser = (roles = []) => {
-  // normalize roles to array
-  if (typeof roles === "string") {
-    roles = [roles];
-  }
+  if (typeof roles === "string") roles = [roles];
 
   return (req, res, next) => {
     /* =========================
@@ -27,42 +25,52 @@ const verifyUser = (roles = []) => {
       try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        // role check
-        if (roles.length && !roles.includes(decoded.role)) {
-          return res.status(403).json({
-            message: "Access denied (role mismatch)"
+        // ✅ FLEXIBLE PAYLOAD SUPPORT
+        const userId = decoded.id || decoded.userId || decoded._id;
+        const role = decoded.role || "user"; // default role
+
+        if (!userId) {
+          return res.status(401).json({
+            message: "Invalid token payload",
           });
         }
 
-        // attach user
+        if (roles.length && !roles.includes(role)) {
+          return res.status(403).json({
+            message: "Access denied",
+          });
+        }
+
         req.user = {
-          id: decoded.id,
-          role: decoded.role,
-          authType: "jwt"
+          id: userId,
+          role,
+          authType: "jwt",
         };
 
         return next();
       } catch (err) {
         return res.status(401).json({
-          message: "Invalid or expired token"
+          message: "Invalid or expired token",
         });
       }
     }
 
     /* =========================
-       🔐 2️⃣ SESSION AUTH (OPTIONAL FALLBACK)
+       🔐 2️⃣ SESSION AUTH (FALLBACK)
     ========================= */
     if (req.session && req.session.user) {
-      if (roles.length && !roles.includes(req.session.user.role)) {
+      const { id, role } = req.session.user;
+
+      if (roles.length && !roles.includes(role)) {
         return res.status(403).json({
-          message: "Access denied (role mismatch)"
+          message: "Access denied",
         });
       }
 
       req.user = {
-        id: req.session.user.id,
-        role: req.session.user.role,
-        authType: "session"
+        id,
+        role,
+        authType: "session",
       };
 
       return next();
@@ -72,7 +80,7 @@ const verifyUser = (roles = []) => {
        ❌ NOT AUTHENTICATED
     ========================= */
     return res.status(401).json({
-      message: "Not authenticated"
+      message: "Not authenticated",
     });
   };
 };

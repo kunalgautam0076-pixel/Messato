@@ -1,4 +1,6 @@
 
+require("dotenv").config();
+
 const express = require("express");
 const cors = require("cors");
 const session = require("express-session");
@@ -133,6 +135,8 @@ app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/vendor", require("./routes/vendorRoutes"));
 app.use("/api/orders",require("./routes/orderRoutes"));
 app.use("/api/admin/auth", require("./routes/adminAuth"));
+app.use("/api/admin/audit", require("./routes/adminAudit"));
+
 app.use("/api/admin/dashboard", require("./routes/adminDashboard"));
 app.use("/api/admin/users", require("./routes/adminUsers"));
 app.use("/api/admin/vendors", require("./routes/adminVendors"));
@@ -149,6 +153,12 @@ app.use("/api", require("./routes/uploadRoutes"));
 app.use("/api", require("./routes/otpRoutes"));
 // app.use("/api/vendor", require("./routes/vendorRoutes"));
 
+app.use("/api/payment", require("./routes/PaymentRoutes"));
+app.use("/api/subscriptions", require("./routes/subscriptionRoutes"));
+app.use("/api/admin/audit", require("./routes/adminAudit"));
+
+
+
 
 /* =========================
    🔹 HEALTH CHECK
@@ -164,5 +174,9 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });
+
+
+// 🔥 Subscription auto-expiry cron
+require("./cron/subscriptionExpiryCron");
 
 module.exports = app;

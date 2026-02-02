@@ -1,11 +1,28 @@
 const express = require("express");
 const router = express.Router();
-const authController = require("../controllers/authController");
 
-router.post("/signup", authController.signup);
-router.post("/login", authController.login);
-router.get("/auth-check", authController.authCheck);
-router.post("/logout", authController.logout);
+// ✅ Controller imports (MATCHING NAMES)
+const {
+  signup,
+  login,
+  logout,
+  authCheck,
+} = require("../controllers/authController");
 
+// ============================
+// AUTH ROUTES
+// ============================
+
+// SIGNUP
+router.post("/signup", signup);
+
+// LOGIN
+router.post("/login", login);
+
+// AUTH CHECK
+router.get("/check", authCheck);
+
+// LOGOUT
+router.post("/logout", logout);
 
 module.exports = router;
