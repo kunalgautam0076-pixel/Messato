@@ -2,7 +2,11 @@ import { useNavigate } from "react-router-dom";
 import "./CartPage.css";
 import { useCart } from "../components/useCart";
 import Navbar from "../components/navbar";
-import Footer from "../components/footer";
+// import { jwtDecode } from "jwt-decode";
+
+import { getValidToken } from "../utils/auth";
+
+// import Footer from "../components/footer";
 
 const CartPage = () => {
   const navigate = useNavigate();
@@ -14,49 +18,44 @@ const CartPage = () => {
   );
 
   // ✅ PLACE ORDER HANDLER (FIXED)
-  const handlePlaceOrder = async () => {
-    try {
-      const token = localStorage.getItem("token");
+const handlePlaceOrder = async () => {
+  try {
+    const token = getValidToken(); // ✅ CENTRALIZED
 
-      if (!token) {
-        alert("Please login first");
-        navigate("/user-login");
-        return;
-      }
-
-      const res = await fetch(
-        "http://localhost:5000/api/orders/place",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`, // 🔥 MAIN FIX
-          },
-          body: JSON.stringify({
-            cart,
-            total_amount: total,
-          }),
-        }
-      );
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        alert(data.message || "Unable to place order");
-        return;
-      }
-
-      // ✅ Clear cart AFTER order is created
-      clearCart();
-
-      // ✅ Redirect to payment page
-      // navigate(`/payment?order_id=${data.order_id}&amount=${total}`);
-      navigate("/my-orders");
-    } catch (error) {
-      console.error(error);
-      alert("Server error while placing order");
+    if (!token) {
+      alert("Session expired. Please login again.");
+      navigate("/user-login");
+      return;
     }
-  };
+
+    const res = await fetch("http://localhost:5000/api/orders/place", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        cart,
+        total_amount: total,
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert(data.message || "Unable to place order");
+      return;
+    }
+
+    clearCart();
+    navigate("/my-orders");
+  } catch (error) {
+    console.error(error);
+    alert("Server error while placing order");
+  }
+};
+
+
 
   return (
     <div><Navbar />

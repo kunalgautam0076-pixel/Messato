@@ -1,306 +1,215 @@
-/* ===============================
+/* =========================
    PAGE WRAPPER
-================================ */
+========================= */
 .details-page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 16px;
+  max-width: 1100px;
+  margin: 32px auto;
+  padding: 0 16px 60px;
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont;
+  color: #111827;
 }
 
-/* ===============================
-   HERO SECTION
-================================ */
-.details-hero {
- display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 20px;
-
+/* =========================
+   RESTAURANT HEADER
+========================= */
+.restaurant-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
   background: #ffffff;
+  padding: 20px 24px;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+  margin-bottom: 28px;
+}
+
+.restaurant-header h1 {
+  font-size: 26px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.restaurant-header .sub {
+  font-size: 14px;
+  color: #6b7280;
+  margin-bottom: 6px;
+}
+
+.restaurant-header .location {
+  font-size: 13px;
+  color: #9ca3af;
+}
+
+.rating-box {
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 10px;
+  min-width: 60px;
+  text-align: center;
+}
+
+/* =========================
+   MENU ITEM CARD
+========================= */
+.details-hero {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 28px;
+  background: #ffffff;
+  padding: 24px;
   border-radius: 16px;
-  overflow: hidden;
-
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-
-  max-height: 360px;   
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
 }
 
 /* IMAGE */
-.details-hero img {
+.details-image img {
   width: 100%;
-  height: 100%;
-  min-height: 360px;
+  height: 320px;
   object-fit: cover;
+  border-radius: 14px;
 }
 
 /* INFO */
 .details-info {
-  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  justify-content: center; 
 }
 
-.details-info h1 {
- font-size: 20px;
+.details-info h2 {
+  font-size: 22px;
   font-weight: 600;
-  margin: 0;
-  color: #0f172a;
+  margin-bottom: 6px;
 }
 
 .details-info .cuisine {
   font-size: 14px;
-  color: #64748b;
-}
-
-.details-info .rating {
-  background: #16a34a;
-  color: white;
-  padding: 6px 10px;
-  border-radius: 10px;
-  font-size: 13px;
-  width: fit-content;
-}
-
-.price-box {
- font-size: 20px;
-  font-weight: 700;
-  color: #2563eb;
-}
-.price-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 12px;
-}
-.price-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 12px;
-}
-.primary-btn.qty-mode {
-  background: #16a34a;
-  cursor: default;
-}
-/* PRIMARY BUTTON */
-.primary-btn {
-  margin-top: 12px;
-
-  padding: 10px 20px;
-  border-radius: 999px;
-  border: none;
-
-  background: #2563eb;      /* ✅ button visible */
-  color: #ffffff;           /* ✅ readable text */
-
-  font-size: 14px;
-  font-weight: 600;
-
-  cursor: pointer;
-  white-space: nowrap;
-
-  width: fit-content;
-}
-.primary-btn:hover {
-  background: #1e40af;
-}
-
-/* ===============================
-   TOAST
-================================ */
-.toast {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-
-  background: #16a34a;
-  color: white;
-
-  padding: 12px 18px;
-  border-radius: 12px;
-
-  font-weight: 600;
-  z-index: 9999;
-}
-
-/* ===============================
-   MENU SECTION
-================================ */
-.menu-section {
-  margin-top: 32px;
-}
-
-.menu-section h2 {
-  font-size: 18px;
+  color: #6b7280;
   margin-bottom: 14px;
 }
 
-.menu-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
+.price-box {
+  font-size: 24px;
+  font-weight: 700;
+  color: #2563eb;
+  margin-bottom: 18px;
 }
 
-.menu-item {
-  background: #f8fafc;
-  padding: 10px 12px;
-  border-radius: 8px;
-  font-size: 13px;
-}
-
-/* ===============================
-   OTHER TIFFINS
-================================ */
-.other-section {
-  margin-top: 40px;
-}
-
-.other-section h2 {
-  font-size: 18px;
-  margin-bottom: 16px;
-}
-
-.other-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 18px;
-}
-
-/* OTHER CARD */
-.other-card {
-  background: white;
-  border-radius: 14px;
-  overflow: hidden;
-  cursor: pointer;
-
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
-  transition: transform 0.2s ease;
-}
-
-.other-card:hover {
-  transform: translateY(-4px);
-}
-
-.other-card img {
-  width: 100%;
-  height: 140px;
-  object-fit: cover;
-}
-
-.other-info {
-  padding: 12px;
-}
-
-.other-info h4 {
-  font-size: 14px;
-  margin: 0 0 6px;
-}
-
-.other-info p {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-/* SMALL ADD BUTTON */
-.add-cart-small {
-  margin-top: 8px;
-  padding: 6px 14px;
-  font-size: 12px;
-
-  border-radius: 999px;
+/* =========================
+   SHARED ADD TO CART BUTTON
+   (USED BY RestaurantCard)
+========================= */
+.add-cart-btn {
+  background: linear-gradient(90deg, #2563eb, #38bdf8);
+  /* background: #38bdf8;
+  color: #ffffff; */
   border: none;
-
-  background: #2563eb;
-  color: white;
+  padding: 14px 28px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* ===============================
+.add-cart-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+}
+
+.add-cart-btn.qty-mode {
+  background: #16a34a;
+  cursor: default;
+}
+
+/* =========================
+   CARD DETAILS BUTTON FIX
+   (SCOPED – SAFE)
+========================= */
+/* .details-page .add-cart-btn {
+  position: static !important;
+  right: auto !important;
+  left: auto !important;
+  bottom: auto !important;
+  width: fit-content;
+  max-width: 100%;
+} */
+
+.details-page .action-row {
+ display: flex;
+  justify-content: flex-end;   /* 👉 moves button to right */
+  margin-top: auto;           /* 👉 pushes it toward bottom */
+  padding-top: 90px;
+}
+/* Button itself */
+.details-page .add-cart-btn {
+  position: relative;         /* stays in flow */
+  width: fit-content;
+}
+
+
+/* =========================
+   TOAST
+========================= */
+.toast {
+  margin-top: 18px;
+  background: #16a34a;
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  width: fit-content;
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================
    RESPONSIVE
-================================ */
-
-/* TABLET */
-@media (max-width: 1024px) {
+========================= */
+@media (max-width: 900px) {
   .details-hero {
-    grid-template-columns: 1fr; /* stack image + info */
-    max-height: none;
+    grid-template-columns: 1fr;
   }
 
-  .details-hero img {
-    height: 280px;
-    min-height: auto;
-  }
-
-  /* Name + rating alignment */
-  .details-info {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    column-gap: 12px;
-    row-gap: 6px;
-    align-items: center;
+  .details-image img {
+    height: 240px;
   }
 }
 
-
-/* MOBILE */
-@media (max-width: 600px) {
-  .details-page {
-    padding: 10px;
-  }
-
-  /* Hero becomes clean vertical */
-  .details-hero {
-    display: flex;
+@media (max-width: 480px) {
+  .restaurant-header {
     flex-direction: column;
-    box-shadow: none;
+    gap: 12px;
   }
 
-  .details-hero img {
-    height: 220px;
-    border-radius: 16px 16px 0 0;
+  .restaurant-header h1 {
+    font-size: 22px;
   }
 
-  /* Name left, rating right */
-  .details-info {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    row-gap: 6px;
-    padding: 14px;
-  }
-
-  .details-info h1 {
-    font-size: 18px;
-    line-height: 1.3;
-  }
-
-  .details-info .rating {
-    font-size: 12px;
-    padding: 4px 8px;
+  .details-info h2 {
+    font-size: 20px;
   }
 
   .price-box {
-    grid-column: 1 / -1; /* move below name + rating */
-    font-size: 18px;
+    font-size: 20px;
   }
 
-  .primary-btn {
-    grid-column: 1 / -1;
+  /* Mobile – ONLY CardDetails */
+  .details-page .add-cart-btn {
     width: 100%;
-    margin-top: 8px;
-  }
-
-  .toast {
-    right: 50%;
-    transform: translateX(50%);
-    bottom: 20px;
-  }
-
-  .other-card img {
-    height: 120px;
+    text-align: center;
   }
 }
-
-
