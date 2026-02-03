@@ -1,4 +1,3 @@
-
 import "./Navbar.css";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useState, useRef, useEffect, useMemo } from "react";
@@ -10,6 +9,7 @@ import { io } from "socket.io-client";
 const socket = io("http://localhost:5000", {
   withCredentials: true,
 });
+
 const Navbar = () => {
   const navigate = useNavigate();
   const locationPath = useLocation().pathname;
@@ -34,7 +34,6 @@ const Navbar = () => {
      ORDERS
   ===================== */
   const ordersKey = user ? `orders_${user.id}` : null;
-
   const ordersCount = useMemo(() => {
     if (!ordersKey) return 0;
     const orders = JSON.parse(localStorage.getItem(ordersKey)) || [];
@@ -57,23 +56,53 @@ const Navbar = () => {
   ===================== */
   const [showDropdown, setShowDropdown] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [location, setLocation] = useState("Nagpur Junction, Nagpur");
+  const [location, setLocation] = useState(() => {
+  const stored = localStorage.getItem("USER_LOCATION");
+  if (stored) {
+    try {
+      const parsed = JSON.parse(stored);
+      if (parsed?.address) return parsed.address;
+    } catch {
+      console.error("Invalid USER_LOCATION in localStorage");
+    }
+  }
+
+  // fallback from DB-loaded user object
+  const user = JSON.parse(localStorage.getItem("user"));
+  return user?.location || "Detect your location";
+});
+
 
   const dropdownRef = useRef(null);
   const userMenuRef = useRef(null);
   const notificationRef = useRef(null);
-  const watchIdRef = useRef(null);
 
   const userInitial = user?.name?.charAt(0).toUpperCase() || "";
 
   /* =====================
-     FETCH NOTIFICATIONS (FIXED)
+     STEP 3️⃣ LOAD SAVED LOCATION (IMPORTANT)
+  ===================== */
+// useEffect(() => {
+//   const stored = localStorage.getItem("USER_LOCATION");
+//   if (stored) {
+//     const parsed = JSON.parse(stored);
+//     if (parsed?.address) {
+//       setLocation(parsed.address);
+//       return;
+//     }
+//   }
+
+//   if (user?.location) {
+//     setLocation(user.location);
+//   }
+// }, [user]);
+
+
+  /* =====================
+     FETCH NOTIFICATIONS
   ===================== */
   useEffect(() => {
-    if (!isLoggedIn || !token) {
-      // setNotifications([]);
-      return;
-    }
+    if (!isLoggedIn || !token) return;
 
     let alive = true;
 
@@ -82,14 +111,9 @@ const Navbar = () => {
         const res = await fetch("http://localhost:5000/api/notifications", {
           headers: { Authorization: `Bearer ${token}` },
         });
-
         const data = await res.json();
-
-        if (alive) {
-          setNotifications(Array.isArray(data) ? data : []);
-        }
-      } catch (err) {
-        console.error("Notification fetch failed", err);
+        if (alive) setNotifications(Array.isArray(data) ? data : []);
+      } catch  {
         if (alive) setNotifications([]);
       }
     })();
@@ -98,15 +122,16 @@ const Navbar = () => {
       alive = false;
     };
   }, [locationPath, isLoggedIn, token]);
-useEffect(() => {
+
+  /* =====================
+     SOCKET NOTIFICATIONS
+  ===================== */
+  useEffect(() => {
     if (!user?.id) return;
 
-    // join user room
     socket.emit("join", user.id);
 
-    // listen for real-time notifications
-    socket.on("new_notification", (notification) => {
-      console.log("🔔 Real-time notification:", notification);
+    socket.on("new_notification", notification => {
       setNotifications(prev => [notification, ...prev]);
     });
 
@@ -114,46 +139,35 @@ useEffect(() => {
       socket.off("new_notification");
     };
   }, [user?.id]);
+
   /* =====================
-     MARK ALL AS READ (SAFE)
+     MARK ALL AS READ
   ===================== */
   const markAllAsRead = async () => {
-    if (!Array.isArray(notifications) || notifications.length === 0) return;
+    if (!notifications.length) return;
 
-    try {
-      await Promise.all(
-        notifications
-          .filter(n => !n.is_read)
-          .map(n =>
-            fetch(`http://localhost:5000/api/notifications/${n.id}/read`, {
-              method: "PUT",
-              headers: { Authorization: `Bearer ${token}` },
-            })
-          )
-      );
-    } catch (err) {
-      console.error("Mark read failed", err);
-    }
+    await Promise.all(
+      notifications
+        .filter(n => !n.is_read)
+        .map(n =>
+          fetch(`http://localhost:5000/api/notifications/${n.id}/read`, {
+            method: "PUT",
+            headers: { Authorization: `Bearer ${token}` },
+          })
+        )
+    );
   };
 
   /* =====================
-     OUTSIDE CLICK CLOSE
+     CLOSE ON OUTSIDE CLICK
   ===================== */
   useEffect(() => {
-    const handler = (e) => {
-      if (
-        notificationRef.current &&
-        !notificationRef.current.contains(e.target)
-      ) {
+    const handler = e => {
+      if (notificationRef.current && !notificationRef.current.contains(e.target))
         setShowNotifications(false);
-      }
 
-      if (
-        userMenuRef.current &&
-        !userMenuRef.current.contains(e.target)
-      ) {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target))
         setShowUserMenu(false);
-      }
     };
 
     document.addEventListener("mousedown", handler);
@@ -161,58 +175,58 @@ useEffect(() => {
   }, []);
 
   /* =====================
-     LOCATION
+     STEP 2️⃣ DETECT LOCATION
   ===================== */
   const detectLocation = () => {
-    if (!navigator.geolocation) return alert("Geolocation not supported");
-
-    if (watchIdRef.current) {
-      navigator.geolocation.clearWatch(watchIdRef.current);
+    if (!navigator.geolocation) {
+      alert("Geolocation not supported");
+      return;
     }
 
-    watchIdRef.current = navigator.geolocation.watchPosition(
+    navigator.geolocation.getCurrentPosition(
       async ({ coords }) => {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?lat=${coords.latitude}&lon=${coords.longitude}&format=json`
-        );
-        const data = await res.json();
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?lat=${coords.latitude}&lon=${coords.longitude}&format=json`
+          );
+          const data = await res.json();
 
-        const { neighbourhood, suburb, city, town, village } =
-          data.address || {};
+          const addr = data.address || {};
+          const formattedLocation = `${addr.neighbourhood || addr.suburb || addr.village || "Area"}, ${
+            addr.city || addr.town || addr.state || ""
+          }`;
 
-        setLocation(
-          `${neighbourhood || suburb || town || village || "Area"}, ${
-            city || town || village || ""
-          }`
-        );
-        setShowDropdown(false);
+          // Update UI
+          setLocation(formattedLocation);
+          setShowDropdown(false);
+
+          // Save locally
+          localStorage.setItem(
+            "USER_LOCATION",
+            JSON.stringify({
+              address: formattedLocation,
+              lat: coords.latitude,
+              lng: coords.longitude,
+            })
+          );
+
+          // Save in DB
+          await fetch("http://localhost:5000/api/user/update-location", {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ location: formattedLocation }),
+          });
+        } catch (err) {
+          alert("Unable to detect location"+err.message);
+        }
       },
       () => alert("Location permission denied"),
       { enableHighAccuracy: true }
     );
   };
-const handleNotificationClick = async (notification) => {
-  try {
-    // 1️⃣ mark notification as read
-    await fetch(
-      `http://localhost:5000/api/notifications/${notification.id}/read`,
-      {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    // 2️⃣ close notification panel
-    setShowNotifications(false);
-
-    // 3️⃣ navigate to order details / my orders
-    navigate(`/my-orders?orderId=${notification.order_id}`);
-  } catch (err) {
-    console.error("Notification click failed", err);
-  }
-};
 
   /* =====================
      LOGOUT
@@ -222,45 +236,30 @@ const handleNotificationClick = async (notification) => {
     navigate("/user-login", { replace: true });
   };
 
-
   /* =====================
      RENDER
   ===================== */
   return (
     <>
       <nav className="navbar">
-        <div
-          className="nav-logo"
-          onClick={() =>
-            navigate(isLoggedIn ? "/user-dashboard" : "/")
-          }
-        >
+        <div className="nav-logo" onClick={() => navigate("/user-dashboard")}>
           Messato
         </div>
 
         <div className="search-wrapper" ref={dropdownRef}>
-          <div
-            className="location-box"
-            onClick={() => setShowDropdown(p => !p)}
-          >
+          <div className="location-box" onClick={() => setShowDropdown(p => !p)}>
             📍 <span>{location}</span> ▼
           </div>
 
           {showDropdown && (
             <div className="location-dropdown">
-              <div
-                className="detect-location"
-                onClick={detectLocation}
-              >
+              <div className="detect-location" onClick={detectLocation}>
                 🎯 <strong>Detect current location</strong>
               </div>
             </div>
           )}
 
-          <input
-            className="search-input"
-            placeholder="Search for Tiffins"
-          />
+          <input className="search-input" placeholder="Search for Tiffins" />
         </div>
 
         <div className="nav-actions">
@@ -274,46 +273,22 @@ const handleNotificationClick = async (notification) => {
                 }}
               >
                 <CiBellOn />
-                {unreadCount > 0 && (
-                  <span className="badge">{unreadCount}</span>
-                )}
+                {unreadCount > 0 && <span className="badge">{unreadCount}</span>}
               </button>
 
-              <button
-                className="nav-icon"
-                onClick={() => navigate("/my-orders")}
-              >
+              <button className="nav-icon" onClick={() => navigate("/my-orders")}>
                 <FaBoxOpen />
-                {ordersCount > 0 && (
-                  <span className="badge">{ordersCount}</span>
-                )}
+                {ordersCount > 0 && <span className="badge">{ordersCount}</span>}
               </button>
 
-              <button
-                className="nav-icon"
-                onClick={() => navigate("/cart")}
-              >
+              <button className="nav-icon" onClick={() => navigate("/cart")}>
                 <FaShoppingCart />
-                {cartCount > 0 && (
-                  <span className="badge">{cartCount}</span>
-                )}
+                {cartCount > 0 && <span className="badge">{cartCount}</span>}
               </button>
             </>
           )}
 
-          {!isLoggedIn ? (
-            <>
-              <button onClick={() => navigate("/user-login")}>
-                Login
-              </button>
-              <button
-                onClick={() => navigate("/vendor-auth")}
-                className="vendor-btn"
-              >
-                Vendor
-              </button>
-            </>
-          ) : (
+          {isLoggedIn && (
             <div className="user-menu" ref={userMenuRef}>
               <button
                 className="user-initial-btn"
@@ -324,20 +299,11 @@ const handleNotificationClick = async (notification) => {
 
               {showUserMenu && (
                 <div className="user-dropdown">
-                  <div onClick={() => navigate("/Profile")}>
-                    PROFILE
-                  </div>
-                  <div
-                    onClick={() =>
-                      navigate("/user-dashboard")
-                    }
-                  >
+                  <div onClick={() => navigate("/Profile")}>PROFILE</div>
+                  <div onClick={() => navigate("/user-dashboard")}>
                     Dashboard
                   </div>
-                  <div
-                    className="logout"
-                    onClick={handleLogout}
-                  >
+                  <div className="logout" onClick={handleLogout}>
                     Logout
                   </div>
                 </div>
@@ -347,28 +313,18 @@ const handleNotificationClick = async (notification) => {
         </div>
       </nav>
 
-      {/* 🔔 FLOATING NOTIFICATIONS */}
       {showNotifications && (
         <div className="notification-float" ref={notificationRef}>
-          <div className="notification-header">
-            Notifications
-          </div>
-
-          {!Array.isArray(notifications) ||
-          notifications.length === 0 ? (
+          <div className="notification-header">Notifications</div>
+          {!notifications.length ? (
             <p className="empty">No notifications</p>
           ) : (
             notifications.map(n => (
-              <div key={n.id} className={`notification-item ${n.is_read ? "" : "unread"}`} onClick={() => handleNotificationClick(n)}>
-                <p>{n.message || "No message"}</p>
-                <span>
-                  {n.created_at
-                    ?new Date(n.created_at).toLocaleString("en-IN", {
-  dateStyle: "medium",
-  timeStyle: "short",
-})
-                    : ""}
-                </span>
+              <div
+                key={n.id}
+                className={`notification-item ${n.is_read ? "" : "unread"}`}
+              >
+                <p>{n.message}</p>
               </div>
             ))
           )}
@@ -379,4 +335,3 @@ const handleNotificationClick = async (notification) => {
 };
 
 export default Navbar;
-
