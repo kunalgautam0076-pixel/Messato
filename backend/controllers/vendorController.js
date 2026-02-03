@@ -94,8 +94,8 @@ const vendorLogin = async (req, res) => {
         shopName: vendor.shop_name,
         ownerName: vendor.owner_name,
         email: vendor.email,
-        status: vendor.status,
-      },
+        status: vendor.status,,
+      },,
     });
   } catch (err) {
     console.error("❌ VENDOR LOGIN ERROR:", err);

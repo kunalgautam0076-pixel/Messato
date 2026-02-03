@@ -15,6 +15,8 @@ const db = mysql.createPool({
   queueLimit: 0,
   enableKeepAlive: true,
   keepAliveInitialDelay: 10000,
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 0
 });
 
 /* =========================

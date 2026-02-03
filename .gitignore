@@ -62,7 +62,9 @@ Thumbs.db
 
 node_modules
 .env
-
+.node_modules
+package-lock.json
+package.json
 # Environment variables
 .env
 backend/.env

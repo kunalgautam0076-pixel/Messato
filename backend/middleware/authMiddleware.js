@@ -1,7 +1,10 @@
 const jwt = require("jsonwebtoken");
 
 /**
- * 🔐 Auth Middleware (JWT-first, Session optional)
+ * 🔐 Hybrid Auth Middleware
+ * - Checks SESSION first (browser login)
+ * - Falls back to JWT (API / mobile)
+ * - Supports role-based protection
  *
  * Usage:
  *   verifyUser()
@@ -9,13 +12,20 @@ const jwt = require("jsonwebtoken");
  *   verifyUser(["admin", "vendor"])
  *   verifyUser("user")
  *   verifyUser("vendor")
+ * Usage:
+ *   verifyUser()                 → any authenticated user
+ *   verifyUser("admin")          → only admin
+ *   verifyUser(["admin","vendor"])
  */
 const verifyUser = (roles = []) => {
-  if (typeof roles === "string") roles = [roles];
+  // normalize roles to array
+  if (typeof roles === "string") {
+    roles = [roles];
+  }
 
   return (req, res, next) => {
     /* =========================
-       🔐 1️⃣ JWT AUTH (PRIMARY)
+       🔐 1️⃣ SESSION CHECK
     ========================= */
     const authHeader = req.headers.authorization;
 

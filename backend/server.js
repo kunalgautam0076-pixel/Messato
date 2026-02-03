@@ -6,14 +6,14 @@ const cors = require("cors");
 const session = require("express-session");
 const cookieParser = require("cookie-parser");
 const MySQLStore = require("express-mysql-session")(session);
-const dotenv = require("dotenv");
 const { URL } = require("url");
-const paymentRoutes = require("./routes/PaymentRoutes");
-// require("dotenv").config({ path: "./.env" });
+const http = require("http");
+const { Server } = // require("dotenv").config({ path: "./.env" });
 // require("dotenv").config();
 dotenv.config();
-// require("dotenv").config();
-// dotenv.config();
+// require("socket.io");
+
+const app = express();
 
 /* =========================
    🔹 ENV CHECK
@@ -27,20 +27,17 @@ console.log(
   process.env.MYSQL_SERVICE_URL
 );
 
-const app = express();
-
 /* =========================
-   🔹 CORS (FIXED ✅)
+   🔹 CORS
 ========================= */
 const allowedOrigins = [
-  "http://localhost:5173", // ✅ current frontend
-  "http://localhost:5174", // ✅ optional (older dev)
+  "http://localhost:5173",
+  "http://localhost:5174",
 ];
 
 app.use(
   cors({
     origin: function (origin, callback) {
-      // allow requests with no origin (Postman, mobile apps)
       
       if (!origin) return callback(null, true);
       
@@ -64,7 +61,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use(cookieParser());
-app.use("/api/payment", paymentRoutes);
+
 /* =========================
    🔹 SESSION DB CONFIG
 ========================= */
@@ -121,7 +118,7 @@ app.use(
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: false, // 🔴 true only in HTTPS
+      secure: false, // true only in HTTPS
       sameSite: "lax",
       maxAge: 1000 * 60 * 60 * 24,
     },
@@ -129,14 +126,23 @@ app.use(
 );
 
 /* =========================
-   🔹 ROUTES (MOUNT ONCE)
+   🔹 ROUTES (MOUNTED ONCE)
 ========================= */
+
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/vendor", require("./routes/vendorRoutes"));
-app.use("/api/orders",require("./routes/orderRoutes"));
-app.use("/api/admin/auth", require("./routes/adminAuth"));
-app.use("/api/admin/audit", require("./routes/adminAudit"));
+app.use("/api/orders", require("./routes/orderRoutes"));
+app.use("/api/profile", require("./routes/profileRoutes"));
 
+// app.use("/api/payment", require("./routes/paymentRoutes"));
+app.use("/api/payment",require("./routes/paymentRoutes"));
+app.use("/api/subscriptions", require("./routes/subscriptionRoutes"));
+app.use ("/api/menu", require("./routes/menuRoutes"));
+app.use("/api", require("./routes/uploadRoutes"));
+app.use("/api", require("./routes/otpRoutes"));
+app.use("/api/notifications", require("./routes/notificationRoutes"));
+/* ===== ADMIN ROUTES ===== */
+app.use("/api/admin/auth", require("./routes/adminAuth"));
 app.use("/api/admin/dashboard", require("./routes/adminDashboard"));
 app.use("/api/admin/users", require("./routes/adminUsers"));
 app.use("/api/admin/vendors", require("./routes/adminVendors"));
@@ -158,9 +164,7 @@ app.use("/api/subscriptions", require("./routes/subscriptionRoutes"));
 app.use("/api/admin/audit", require("./routes/adminAudit"));
 app.use("/uploads", express.static("uploads"));
 
-
-
-
+app.use("/api/admin/notifications",require("./routes/adminNotifications"));
 
 /* =========================
    🔹 HEALTH CHECK
@@ -169,6 +173,30 @@ app.get("/", (req, res) => {
   res.send("🚀 Messato Backend API is running");
 });
 
+
+const server = http.createServer(app);
+
+const io = new Server(server, {
+  cors: {
+    origin: allowedOrigins,
+    credentials: true,
+  },
+});
+io.on("connection", (socket) => {
+  console.log("🟢 Socket connected:", socket.id);
+
+  socket.on("join", (userId) => {
+    socket.join(`user_${userId}`);
+    console.log(`👤 User joined room user_${userId}`);
+  });
+
+  socket.on("disconnect", () => {
+    console.log("🔴 Socket disconnected:", socket.id);
+  });
+});
+
+/* 🔥 EXPORT IO FOR CONTROLLERS */
+module.exports.io = io;
 /* =========================
    🔹 SERVER
 ========================= */
@@ -177,8 +205,9 @@ app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });
 
-
-// 🔥 Subscription auto-expiry cron
+/* =========================
+   🔹 CRON JOBS
+========================= */
 require("./cron/subscriptionExpiryCron");
 
-module.exports = app;
+// module.exports = app;
