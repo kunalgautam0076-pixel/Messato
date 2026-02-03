@@ -89,14 +89,23 @@ const PaymentPage = () => {
     }
 
     try {
+      const token =
+        localStorage.getItem("token") ||
+        localStorage.getItem("userToken") ||
+        localStorage.getItem("authToken");
+
       const res = await fetch(
         "http://localhost:5000/api/payment/create-order",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify({
-            // ✅ UPDATED PAYLOAD (FIX FOR 400 ERROR)
-            amount: amount * 100, // paise
+            // ✅ REQUIRED BY BACKEND
+            order_id: orderId || `temp_${Date.now()}`, // 🔥 FIX
+            amount: Math.round(amount * 100), // paise
             currency: "INR",
             receipt: orderId || `receipt_${Date.now()}`,
           }),
@@ -106,13 +115,14 @@ const PaymentPage = () => {
       const data = await res.json();
 
       if (!res.ok) {
+        console.error("Create order error:", data);
         alert(data.message || "Unable to initiate payment");
         return;
       }
 
       const options = {
         key: data.key,
-        amount: amount * 100,
+        amount: data.amount,
         currency: "INR",
         name: "Messato",
         description: "Food Order Payment",
@@ -123,7 +133,10 @@ const PaymentPage = () => {
             "http://localhost:5000/api/payment/verify",
             {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
               body: JSON.stringify({
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,

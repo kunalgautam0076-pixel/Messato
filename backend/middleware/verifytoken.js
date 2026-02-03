@@ -11,9 +11,20 @@ const verifyToken = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
+
+    // ✅ SAFE NORMALIZATION (handles BOTH cases)
+    req.user = {
+      id: decoded.userId || decoded.id, // ⭐ FIX
+      role: decoded.role,
+    };
+
+    if (!req.user.id) {
+      return res.status(401).json({ message: "Invalid token payload" });
+    }
+
     next();
   } catch (err) {
+    console.error("JWT ERROR:", err.message);
     return res.status(401).json({ message: "Invalid token" });
   }
 };

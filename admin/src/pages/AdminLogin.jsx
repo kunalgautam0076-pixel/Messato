@@ -11,20 +11,25 @@ const AdminLogin = () => {
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+  e.preventDefault();
+  console.log("Login clicked");
 
-    try {
-      const res = await API.post("/admin/auth/login", {
-        email,
-        password
-      });
+  try {
+    const res = await API.post("/admin/auth/login", {
+      email,
+      password,
+    });
 
-      localStorage.setItem("adminToken", res.data.token);
-      navigate("/admin");
-    } catch (err) {
-      alert(err.response?.data?.message || "Login failed");
-    }
-  };
+    console.log("LOGIN RESPONSE 👉", res.data);
+
+    localStorage.setItem("adminToken", res.data.token);
+    navigate("/admin");
+  } catch (err) {
+    console.error("LOGIN ERROR 👉", err);
+    alert(err.response?.data?.message || "Login failed");
+  }
+};
+
 
   return (
     <div className="auth-wrapper">

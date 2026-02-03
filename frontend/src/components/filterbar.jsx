@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import FilterModal from "./filtermodel";
 import "./filter.css";
 import { CiSliderHorizontal } from "react-icons/ci";
@@ -7,35 +7,57 @@ const FilterBar = ({ data, setFilteredData }) => {
   const [open, setOpen] = useState(false);
   const [activeFilter, setActiveFilter] = useState("veg");
 
+  // ✅ VERY IMPORTANT: show all data initially
+  useEffect(() => {
+    setFilteredData(data);
+  }, [data, setFilteredData]);
+
   const applyFilters = (newFilters) => {
     let filtered = [...data];
 
-    if (newFilters.foodType !== "all") {
+    /* =====================
+       FOOD TYPE (if exists)
+    ===================== */
+    if (
+      newFilters.foodType &&
+      newFilters.foodType !== "all"
+    ) {
       filtered = filtered.filter(
-        (item) => item.foodType === newFilters.foodType
+        (item) =>
+          item.food_type &&
+          item.food_type.toLowerCase() ===
+            newFilters.foodType.toLowerCase()
       );
     }
 
-    if (newFilters.rating > 0) {
+    /* =====================
+       RATING
+    ===================== */
+    if (newFilters.rating && newFilters.rating > 0) {
       filtered = filtered.filter(
-        (item) => item.rating >= newFilters.rating
+        (item) => Number(item.rating || 0) >= newFilters.rating
       );
     }
 
-    if (newFilters.cuisines?.length > 0) {
-      filtered = filtered.filter((item) =>
-        newFilters.cuisines.some((c) =>
-          item.cuisine.includes(c)
-        )
+    /* =====================
+       CUISINES
+    ===================== */
+    if (
+      Array.isArray(newFilters.cuisines) &&
+      newFilters.cuisines.length > 0
+    ) {
+      filtered = filtered.filter(
+        (item) =>
+          item.cuisine &&
+          newFilters.cuisines.some((c) =>
+            item.cuisine.toLowerCase().includes(c.toLowerCase())
+          )
       );
     }
 
-    if (newFilters.service) {
-      filtered = filtered.filter((item) =>
-        item.service.includes(newFilters.service)
-      );
-    }
-
+    /* =====================
+       PRICE SORT
+    ===================== */
     if (newFilters.priceOrder === "asc") {
       filtered.sort((a, b) => a.price - b.price);
     }
@@ -44,9 +66,18 @@ const FilterBar = ({ data, setFilteredData }) => {
       filtered.sort((a, b) => b.price - a.price);
     }
 
-    filtered = filtered.filter(
-      (item) => item.distance <= newFilters.distance
-    );
+    /* =====================
+       DISTANCE (only if exists)
+    ===================== */
+    if (
+      typeof newFilters.distance === "number"
+    ) {
+      filtered = filtered.filter(
+        (item) =>
+          typeof item.distance === "number" &&
+          item.distance <= newFilters.distance
+      );
+    }
 
     setFilteredData(filtered);
     setOpen(false);
@@ -55,7 +86,6 @@ const FilterBar = ({ data, setFilteredData }) => {
   const filtersUI = [
     { label: "Veg | Non-Veg", id: "veg" },
     { label: "Cuisines", id: "cuisines" },
-    { label: "Services", id: "service" },
     { label: "Rating", id: "rating" },
     { label: "Price", id: "price" },
     { label: "By Distance", id: "distance" },
@@ -82,7 +112,6 @@ const FilterBar = ({ data, setFilteredData }) => {
               key={f.id}
               className="filter-btn"
               onClick={() => {
-                console.log("Clicked filter:", f.id); // 🔍 DEBUG
                 setActiveFilter(f.id);
                 setOpen(true);
               }}
@@ -95,10 +124,9 @@ const FilterBar = ({ data, setFilteredData }) => {
 
       {open && (
         <FilterModal
-       
           close={() => setOpen(false)}
           onApply={applyFilters}
-          defaultActive={activeFilter} // ✅ THIS IS CRITICAL
+          defaultActive={activeFilter}
         />
       )}
     </>

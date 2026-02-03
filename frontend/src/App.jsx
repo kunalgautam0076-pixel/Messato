@@ -186,7 +186,7 @@ import Landing from "./pages/landing";
 import UserAuth from "./pages/UserAuth";
 import UserLogin from "./pages/userLogin";
 import UserSignup from "./pages/UserSignup";
-import UserDashboard from "./pages/UserDashboard";
+import UserDashboard from "./pages/userDashboard";
 import Profile from "./pages/profile";
 import TiffinDashboard from "./pages/TiffinDashboard";
 import MyOrders from "./pages/MyOrder";
@@ -195,6 +195,7 @@ import CartPage from "./pages/CartPage";
 import CardDetails from "./pages/CardDetails";
 import Payment from "./pages/Payment";
 import OrderDetails from "./pages/orderDetails";
+import SelectLocation from "./pages/location";
 
 /* ================= VENDOR PAGES ================= */
 import VendorAuth from "./pages/VendorAuth";
@@ -220,7 +221,7 @@ function App() {
         {/* ================= USER ROUTES ================= */}
         <Route path="/" element={<Landing />} />
         <Route path="/landing" element={<Landing />} />
-
+        <Route path="/select-location" element={<SelectLocation />} />
         <Route path="/user-auth" element={<UserAuth />} />
 
         <Route

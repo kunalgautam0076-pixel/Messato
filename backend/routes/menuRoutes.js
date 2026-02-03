@@ -1,0 +1,104 @@
+const express = require("express");
+const router = express.Router();
+const mysql = require("mysql2/promise");
+const { URL } = require("url");
+
+const dbUrl = new URL(process.env.MYSQL_SERVICE_URL);
+
+const db = mysql.createPool({
+  host: dbUrl.hostname,
+  port: dbUrl.port,
+  user: dbUrl.username,
+  password: dbUrl.password,
+  database: dbUrl.pathname.replace("/", ""),
+  ssl: { rejectUnauthorized: false },
+});
+
+/* =========================
+   GET MENU BY MEAL TYPE
+   breakfast | lunch | dinner
+========================= */
+router.get("/:mealType", async (req, res) => {
+  try {
+    const mealType = req.params.mealType;
+
+    // ✅ normalize input
+    const allowedMeals = ["Breakfast", "Lunch", "Dinner"];
+    const formattedMeal =
+      mealType.charAt(0).toUpperCase() + mealType.slice(1).toLowerCase();
+
+    if (!allowedMeals.includes(formattedMeal)) {
+      return res.status(400).json({ message: "Invalid meal type" });
+    }
+
+    const [rows] = await db.promise().query(
+      `
+      SELECT
+        m.id AS id,
+        m.vendor_id AS vendor_id,
+        m.name AS name,
+        m.price AS price,
+        m.image AS image,
+        m.cuisine AS cuisine,
+        m.meal_type AS time,
+        v.rating AS rating
+      FROM menu m
+      JOIN vendors v ON m.vendor_id = v.vendor_id
+      WHERE
+        m.is_available = 1
+        AND m.meal_type = ?
+        AND v.status = 'approved'
+        AND v.is_active = 1
+      `,
+      [formattedMeal]
+    );
+
+    res.json(rows);
+  } catch (err) {
+    console.error("Menu fetch error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+/* =========================
+   GET SINGLE MENU ITEM BY ID
+========================= */
+router.get("/item/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const [rows] = await db.promise().query(
+      `
+      SELECT
+        m.id AS id,
+        m.vendor_id AS vendor_id,
+        m.name AS name,
+        m.price AS price,
+        m.image AS image,
+        m.cuisine AS cuisine,
+        m.meal_type AS time,
+        v.rating AS rating
+      FROM menu m
+      JOIN vendors v ON m.vendor_id = v.vendor_id
+      WHERE
+        m.id = ?
+        AND m.is_available = 1
+        AND v.status = 'approved'
+        AND v.is_active = 1
+      `,
+    //   [formattedMeal]
+      [id]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "Item not found" });
+    }
+
+    res.json(rows[0]);
+  } catch (err) {
+    console.error("Menu item fetch error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+
+module.exports = router;

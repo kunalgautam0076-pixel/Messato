@@ -23,7 +23,7 @@ module.exports = (options) => {
           }
         }
 
-        await db.query(
+        await db.promise().query(
           `
           INSERT INTO admin_audit_logs
           (admin_id, entity, entity_id, action, description, ip_address)

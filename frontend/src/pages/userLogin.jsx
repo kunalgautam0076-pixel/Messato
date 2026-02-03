@@ -32,6 +32,7 @@ function UserLogin() {
 
       // 🔥 REDIRECT (YOU ALREADY HAVE THIS)
       navigate("/user-dashboard", { replace: true });
+      // navigate("/select-location", { replace: true });
       alert(res.data.message); 
     } catch (err) {
       alert(err.response.data.message); 

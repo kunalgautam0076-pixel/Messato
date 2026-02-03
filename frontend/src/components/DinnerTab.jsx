@@ -1,24 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import axios from "axios";
 import RestaurantCard from "../components/RestaurantCard";
 import FilterBar from "../components/filterbar";
-import dinnerRestaurants from "../data/dinnerData";
 import "./breakFastTab.css";
 
 const DinnerTab = () => {
-  // ✅ FILTERED STATE
-  const [filteredData, setFilteredData] = useState(dinnerRestaurants);
+  const [data, setData] = useState([]);
+  const [filteredData, setFilteredData] = useState([]);
+
+  useEffect(() => {
+    axios
+      .get("http://localhost:5000/api/menu/dinner")
+      .then((res) => {
+        setData(res.data);
+        setFilteredData(res.data);
+      })
+      .catch((err) => console.error(err));
+  }, []);
 
   return (
     <div className="lunch-container">
       <h2 className="section-title">ORDER DINNER TIFFIN</h2>
 
-      {/* ✅ FILTER BAR */}
-      <FilterBar
-        data={dinnerRestaurants}
-        setFilteredData={setFilteredData}
-      />
+      <FilterBar data={data} setFilteredData={setFilteredData} />
 
-      {/* ✅ RESTAURANT LIST */}
       <div className="restaurant-grid">
         {filteredData.length === 0 ? (
           <p>No dinner options found</p>

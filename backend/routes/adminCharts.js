@@ -71,7 +71,7 @@
 //     `;
 //   }
 
-//   db.query(sql, (err, rows) => {
+//   db.promise().query(sql, (err, rows) => {
 //     if (err) {
 //       console.error("Chart revenue error:", err);
 //       return res.status(500).json({ error: "DB error" });
@@ -101,7 +101,7 @@
 //     ORDER BY d.ord
 //   `;
 
-//   db.query(sql, (err, rows) => {
+//   db.promise().query(sql, (err, rows) => {
 //     if (err) {
 //       console.error("Chart orders error:", err);
 //       return res.status(500).json({ error: "DB error" });
@@ -116,12 +116,13 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
-const adminAuth = require("../middleware/adminAuth");
+const { verifyUser } = require("../middleware/authMiddleware");
+
 
 /* =========================
    REVENUE CHART
 ========================= */
-router.get("/revenue", adminAuth, async (req, res) => {
+router.get("/revenue", verifyUser("admin"), async (req, res) => {
   const { type } = req.query;
   let sql = "";
 
@@ -187,7 +188,7 @@ router.get("/revenue", adminAuth, async (req, res) => {
   }
 
   try {
-    const [rows] = await db.query(sql);
+    const [rows] = await db.promise().query(sql);
     res.json(rows);
   } catch (err) {
     console.error("Chart revenue error:", err);
@@ -198,7 +199,7 @@ router.get("/revenue", adminAuth, async (req, res) => {
 /* =========================
    ORDERS CHART (WEEKLY)
 ========================= */
-router.get("/orders", adminAuth, async (req, res) => {
+router.get("/orders",  verifyUser("admin"), async (req, res) => {
   const sql = `
     SELECT d.ord, d.label, COALESCE(COUNT(o.id),0) AS value
     FROM (
@@ -217,7 +218,7 @@ router.get("/orders", adminAuth, async (req, res) => {
   `;
 
   try {
-    const [rows] = await db.query(sql);
+    const [rows] = await  db.promise().query(sql);
     res.json(rows);
   } catch (err) {
     console.error("Chart orders error:", err);

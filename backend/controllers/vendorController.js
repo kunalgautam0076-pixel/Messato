@@ -114,7 +114,7 @@ const vendorDashboard = async (req, res) => {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    const [orders] = await db.query(
+    const [orders] = await db.promise().query(
       `SELECT status, total_amount
        FROM orders
        WHERE vendor_id = ?
@@ -171,7 +171,7 @@ const addMenu = async (req, res) => {
     const result = await cloudinary.uploader.upload(req.file.path);
 
     // 🔹 Insert menu into DB
-    await db.query(
+    await db.promise().query(
       `INSERT INTO menu 
        (vendor_id, name, price, cuisine, meal_type, food_type, image) 
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -208,7 +208,7 @@ const getVendorMenu = async (req, res) => {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    const [menu] = await db.query(
+    const [menu] = await db.promise().query(
       `SELECT * FROM menu WHERE vendor_id = ? ORDER BY created_at DESC`,
       [vendorId]
     );
@@ -249,7 +249,7 @@ const updateMenu = async (req, res) => {
       imageUrl = result.secure_url;
     }
 
-    const [resultDb] = await db.query(
+    const [resultDb] = await db.promise().query(
       `
       UPDATE menu
       SET 
@@ -304,7 +304,7 @@ const deleteMenu = async (req, res) => {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    await db.query(
+    await db.promise().query(
       `DELETE FROM menu WHERE id = ? AND vendor_id = ?`,
       [id, vendorId]
     );
@@ -318,7 +318,7 @@ const deleteMenu = async (req, res) => {
 
 const getVendorOrders = async (req, res) => {
   try {
-    const [orders] = await db.query(`
+    const [orders] = await db.promise().query(`
       SELECT
         o.id,
         o.user_id,
@@ -373,7 +373,7 @@ const updateOrderStatus = async (req, res) => {
       dbStatus = "delivered";
     }
 
-    await db.query(
+    await db.promise().query(
       `UPDATE orders
        SET status = ?, reject_reason = ?
        WHERE id = ?`,
@@ -397,7 +397,7 @@ const updateOrderStatus = async (req, res) => {
 const deleteOrder = async (req, res) => {
   const { id } = req.params;
 
-  await db.query("DELETE FROM orders WHERE id = ?", [id]);
+  await db.promise().query("DELETE FROM orders WHERE id = ?", [id]);
 
   res.json({ message: "Order deleted" });
 };

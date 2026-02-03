@@ -40,7 +40,7 @@
 
 // //   sql += " ORDER BY a.created_at DESC LIMIT 100";
 
-// //   db.query(sql, params, (err, rows) => {
+// //   db.promise().query(sql, params, (err, rows) => {
 // //     if (err) {
 // //       console.error("AUDIT ERROR:", err.sqlMessage);
 // //       return res.status(500).json({ message: "DB error" });
@@ -55,7 +55,7 @@
 // router.get("/", verifyUser("admin"), (req, res) => {
 //   const { entity = "admin" } = req.query;
 
-//   db.query(
+//   db.promise().query(
 //     `
 //     SELECT 
 //       a.id,
@@ -84,7 +84,7 @@
 //    LOGOUT ENTRY
 // ===================== */
 // router.post("/logout", verifyUser("admin"), (req, res) => {
-//   db.query(
+//   db.promise().query(
 //     `INSERT INTO admin_audit_logs
 //      (admin_id, entity, action, description, ip_address)
 //      VALUES (?, 'admin', 'logout', 'Admin logged out', ?)`,
@@ -116,7 +116,7 @@ GET:
 router.get("/", verifyUser("admin"), (req, res) => {
   const { entity } = req.query;
 
-  db.query(
+  db.promise().query(
     `
     SELECT 
       a.id,
