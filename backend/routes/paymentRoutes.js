@@ -6,10 +6,6 @@ const router = express.Router();
 
 require("dotenv").config();
 
-/* 🔥 DEBUG (DO NOT REMOVE NOW) */
-console.log("🔑 RAZORPAY KEY ID:", process.env.RAZORPAY_KEY_ID);
-console.log("🔑 RAZORPAY KEY SECRET:", process.env.RAZORPAY_KEY_SECRET);
-
 // ============================
 // DATABASE CONNECTION
 // ============================
