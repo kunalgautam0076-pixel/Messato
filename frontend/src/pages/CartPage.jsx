@@ -18,13 +18,53 @@ const CartPage = () => {
   );
 
   // ✅ PLACE ORDER HANDLER (FINAL & SAFE)
-  const handlePlaceOrder = async () => {
-    try {
-      // 🔑 FIX: token key fallback (prevents 401)
-      const token =
-        localStorage.getItem("token") ||
-        localStorage.getItem("userToken") ||
-        localStorage.getItem("authToken");
+  // const handlePlaceOrder = async () => {
+  //   try {
+  //     // 🔑 FIX: token key fallback (prevents 401)
+  //     const token =
+  //       localStorage.getItem("token") ||
+  //       localStorage.getItem("userToken") ||
+  //       localStorage.getItem("authToken");
+
+  //     if (!token) {
+  //       alert("Please login first");
+  //       navigate("/user-login");
+  //       return;
+  //     }
+
+  //     const res = await fetch("http://localhost:5000/api/orders/place", {
+  //       method: "POST",
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //         Authorization: `Bearer ${token}`, // ✅ CORRECT
+  //       },
+  //       body: JSON.stringify({
+  //         cart,
+  //         total_amount: total,
+  //       }),
+  //     });
+
+  //     const data = await res.json();
+
+  //     if (!res.ok) {
+  //       console.error("Place order failed:", data);
+  //       alert(data.message || "Unable to proceed to payment");
+  //       return;
+  //     }
+
+  //     // ❌ CART CLEAR YAHAN NAHI
+  //     // ❌ MY-ORDERS YAHAN NAHI
+
+  //     // ✅ PAYMENT PAGE PE REDIRECT
+  //     navigate("/payment", {
+  //       state: {
+  //         cart,
+  //         total_amount: total,
+  //       },
+  //     });
+  //   } catch (error) {
+  //     console.error("Place order error:", error);
+  //     alert("Server error while placing order");
   // ✅ PLACE ORDER HANDLER (FIXED)
 const handlePlaceOrder = async () => {
   try {
@@ -47,41 +87,14 @@ const handlePlaceOrder = async () => {
         total_amount: total,
       }),
     });
-      const res = await fetch("http://localhost:5000/api/orders/place", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`, // ✅ CORRECT
-        },
-        body: JSON.stringify({
-          cart,
-          total_amount: total,
-        }),
-      });
 
     const data = await res.json();
 
     if (!res.ok) {
-        console.error("Place order failed:", data);
-      alert(data.message || "Unable to proceed to payment");
+      alert(data.message || "Unable to place order");
       return;
     }
 
-      // ❌ CART CLEAR YAHAN NAHI
-      // ❌ MY-ORDERS YAHAN NAHI
-
-      // ✅ PAYMENT PAGE PE REDIRECT
-      navigate("/payment", {
-        state: {
-          cart,
-          total_amount: total,
-        },
-      });
-    } catch (error) {
-      console.error("Place order error:", error);
-      alert("Server error while placing order");
-    }
-  };
     clearCart();
     navigate("/my-orders");
   } catch (error) {

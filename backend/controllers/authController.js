@@ -15,7 +15,7 @@ exports.signup = async (req, res) => {
       return res.status(400).json({ message: "All fields required" });
     }
 
-    const [existing] = await db.query(
+    const [existing] = await db.promise().query(
       "SELECT id FROM users WHERE email = ?",
       [email]
     );
@@ -27,7 +27,7 @@ exports.signup = async (req, res) => {
     // 🔐 PASSWORD HASH
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const [result] = await db.query(
+    const [result] = await db.promise().query(
       "INSERT INTO users (name, email, password, role, user_number) VALUES (?, ?, ?, ?, ?)",
       [name, email, hashedPassword, "user", user_number]
     );
@@ -62,7 +62,7 @@ exports.login = async (req, res) => {
       return res.status(500).json({ message: "Server config error" });
     }
 
-    const [rows] = await db.query(
+    const [rows] = await db.promise().query(
       "SELECT * FROM users WHERE email = ?",
       [email]
     );

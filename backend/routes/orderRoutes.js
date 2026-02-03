@@ -1,7 +1,7 @@
 // const express = require("express");
 
 const express = require("express"); // 👈 MUST BE FIRST
-const express = require("express");
+
 const router = express.Router();
 const mysql = require("mysql2/promise");
 const { URL } = require("url");
@@ -35,7 +35,7 @@ router.get("/my-orders", verifyToken, async (req, res) => {
   try {
     const userId = req.user.id;
 
-    const [orders] = await db.query(
+    const [orders] = await db.promise().query(
       `
       SELECT *
       FROM orders
@@ -69,7 +69,7 @@ router.post("/place", verifyToken, async (req, res) => {
       return res.status(400).json({ message: "Vendor not found" });
     }
 
-    const [orderResult] = await db.query(
+    const [orderResult] = await db.promise().query(
       `INSERT INTO orders
        (user_id, vendor_id, total_amount, address, meal_time, order_date, payment_status, status)
        VALUES (?, ?, ?, 'Nagpur', 'Lunch', NOW(), 'Pending', 'Pending')`,
@@ -85,7 +85,7 @@ router.post("/place", verifyToken, async (req, res) => {
       item.price,
     ]);
 
-    await db.query(
+    await db.promise().query(
       `INSERT INTO order_items (order_id, menu_id, quantity, price)
        VALUES ?`,
       [orderItems]
@@ -109,7 +109,7 @@ router.post("/payment-success", verifyToken, async (req, res) => {
   try {
     const { order_id, razorpay_payment_id } = req.body;
 
-    await db.query(
+    await db.promise().query(
       `UPDATE orders
        SET payment_status = 'Paid',
            status = 'Preparing',
@@ -134,7 +134,7 @@ router.put("/cancel/:id", verifyToken, async (req, res) => {
     const orderId = req.params.id;
     const { cancel_reason } = req.body;
 
-    const [[order]] = await db.query(
+    const [[order]] = await db.promise().query(
       `SELECT status FROM orders WHERE id = ? AND user_id = ?`,
       [orderId, userId]
     );
@@ -151,7 +151,7 @@ router.put("/cancel/:id", verifyToken, async (req, res) => {
       });
     }
 
-    await db.query(
+    await db.promise().query(
       `
       INSERT INTO order_items (order_id, menu_id, quantity, price)
       VALUES ?
@@ -174,7 +174,7 @@ router.get("/:id", verifyToken, async (req, res) => {
     const orderId = req.params.id;
     const userId = req.user.id;
 
-    const [orders] = await db.query(
+    const [orders] = await db.promise().query(
       `
       SELECT
         o.id,
@@ -197,7 +197,7 @@ router.get("/:id", verifyToken, async (req, res) => {
 
     const order = orders[0];
 
-    const [items] = await db.query(
+    const [items] = await db.promise().query(
       `
       SELECT
         oi.menu_id,

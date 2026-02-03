@@ -1,76 +1,3 @@
-// import { useEffect, useState } from "react";
-// import API from "../services/api";
-// import "./AdminDashboard.css";
-// import DashboardCharts from "./DashboardCharts";
-
-
-// const AdminDashboard = () => {
-//   const [stats, setStats] = useState({
-//     users: 0,
-//     vendors: 0,
-//     orders: 0,
-//     revenue: 0,
-//   });
-
-//   const [loading, setLoading] = useState(true);
-//   const [error, setError] = useState("");
-
-//   useEffect(() => {
-//     fetchDashboard();
-//   }, []);
-
-//   const fetchDashboard = async () => {
-//     try {
-//       const res = await API.get("/admin/dashboard/stats");
-//       setStats(res.data);
-//     } catch (err) {
-//       console.error(err);
-//       setError("Failed to load dashboard data");
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   if (loading) return <p className="dashboard-loading">Loading dashboard…</p>;
-//   if (error) return <p className="dashboard-error">{error}</p>;
-
-//   return (
-//     <div className="dashboard">
-//       <h2 className="dashboard-title">Admin Dashboard</h2>
-
-//       <div className="cards">
-//         <div className="card">
-//           <span>Total Users</span>
-//           <h3>{stats.users}</h3>
-//         </div>
-
-//         <div className="card">
-//           <span>Total Vendors</span>
-//           <h3>{stats.vendors}</h3>
-//         </div>
-
-//         <div className="card">
-//           <span>Total Orders</span>
-//           <h3>{stats.orders}</h3>
-//         </div>
-
-//         <div className="card">
-//           <span>Total Revenue</span>
-//           <h3>₹{stats.revenue}</h3>
-//         </div>
-//       </div>
-     
-//          <DashboardCharts />
-//     </div>
-    
-//   );
-// };
-
-// export default AdminDashboard;
-
-
-
-
 
 import { useEffect, useState } from "react";
 import API from "../services/api";
@@ -95,15 +22,23 @@ const AdminDashboard = () => {
 
   const fetchDashboard = async () => {
     try {
-      // ✅ ADMIN TOKEN (IMPORTANT)
-      const adminToken = localStorage.getItem("adminToken");
+      /* =====================================================
+         🔥 ADMIN TOKEN (SAFE FALLBACK – ADD ONLY)
+      ===================================================== */
+      const adminToken =
+        localStorage.getItem("adminToken") ||
+        localStorage.getItem("admin_token") ||
+        localStorage.getItem("authToken") ||
+        localStorage.getItem("token");
 
-const res = await API.get("/admin/dashboard/stats", {
-  headers: {
-    Authorization: `Bearer ${adminToken}`,
-  },
-});
+      // 🔍 DEBUG (remove later if you want)
+      console.log("🔑 Admin token used:", adminToken);
 
+      const res = await API.get("/admin/dashboard/stats", {
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+        },
+      });
 
       setStats({
         users: res?.data?.users || 0,
@@ -112,7 +47,8 @@ const res = await API.get("/admin/dashboard/stats", {
         revenue: res?.data?.revenue || 0,
       });
     } catch (err) {
-      console.warn("Dashboard API not reachable");
+      console.warn("❌ Dashboard API not reachable / Unauthorized", err);
+
       setStats({
         users: 0,
         vendors: 0,

@@ -1,16 +1,17 @@
-
-require("dotenv").config();
-
 const express = require("express");
+const dotenv = require("dotenv");
+dotenv.config();
 const cors = require("cors");
+const db = require("./config/db");
+
 const session = require("express-session");
 const cookieParser = require("cookie-parser");
 const MySQLStore = require("express-mysql-session")(session);
 const { URL } = require("url");
 const http = require("http");
-const { Server } = // require("dotenv").config({ path: "./.env" });
-// require("dotenv").config();
-dotenv.config();
+
+const { Server } = require("socket.io");
+
 // require("socket.io");
 
 const app = express();
@@ -37,22 +38,23 @@ const allowedOrigins = [
 
 app.use(
   cors({
-    origin: function (origin, callback) {
-      
-      if (!origin) return callback(null, true);
-      
-
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-
-      return callback(
-        new Error("CORS policy: This origin is not allowed")
-      );
-    },
-    credentials: true,
+    origin: ["http://localhost:5173", "http://localhost:5174"],
+    credentials: false, // 🔴 IMPORTANT
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
+
+
+app.options("/api/admin/auth/login", cors({
+  origin: "http://localhost:5173",
+  credentials: true,
+}));
+
+
+
+
+
 
 /* =========================
    🔹 GLOBAL MIDDLEWARES
@@ -82,48 +84,56 @@ console.log("✅ SESSION DB CONFIG:", {
   database: sessionDbConfig.database,
 });
 
-const sessionStore = new MySQLStore({
-  ...sessionDbConfig,
-  createDatabaseTable: true,
-  schema: {
-    tableName: "sessions",
-    columnNames: {
-      session_id: "session_id",
-      expires: "expires",
-      data: "data",
-    },
-  },
-  clearExpired: true,
-  checkExpirationInterval: 15 * 60 * 1000,
-});
+// const sessionStore = new MySQLStore({
+//   ...sessionDbConfig,
+//   createDatabaseTable: true,
+//   schema: {
+//     tableName: "sessions",
+//     columnNames: {
+//       session_id: "session_id",
+//       expires: "expires",
+//       data: "data",
+//     },
+//   },
+//   clearExpired: true,
+//   checkExpirationInterval: 15 * 60 * 1000,
+// });
+app.use(
+  session({
+    secret: "dev-secret",
+    resave: false,
+    saveUninitialized: false,
+  })
+);
 
-sessionStore
-  .onReady()
-  .then(() =>
-    console.log("✅ MySQL session store connected & table ready")
-  )
-  .catch((err) =>
-    console.error("❌ Session store error:", err)
-  );
+
+// sessionStore
+//   .onReady()
+//   .then(() =>
+//     console.log("✅ MySQL session store connected & table ready")
+//   )
+//   .catch((err) =>
+//     console.error("❌ Session store error:", err)
+//   );
 
 /* =========================
    🔹 SESSION
 ========================= */
-app.use(
-  session({
-    name: "messato_sid",
-    secret: process.env.SESSION_SECRET || "fallback_secret",
-    store: sessionStore,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      httpOnly: true,
-      secure: false, // true only in HTTPS
-      sameSite: "lax",
-      maxAge: 1000 * 60 * 60 * 24,
-    },
-  })
-);
+// app.use(
+//   session({
+//     name: "messato_sid",
+//     secret: process.env.SESSION_SECRET || "fallback_secret",
+//     store: sessionStore,
+//     resave: false,
+//     saveUninitialized: false,
+//     cookie: {
+//       httpOnly: true,
+//       secure: false, // true only in HTTPS
+//       sameSite: "lax",
+//       maxAge: 1000 * 60 * 60 * 24,
+//     },
+//   })
+// );
 
 /* =========================
    🔹 ROUTES (MOUNTED ONCE)
@@ -142,7 +152,8 @@ app.use("/api", require("./routes/uploadRoutes"));
 app.use("/api", require("./routes/otpRoutes"));
 app.use("/api/notifications", require("./routes/notificationRoutes"));
 /* ===== ADMIN ROUTES ===== */
-app.use("/api/admin/auth", require("./routes/adminAuth"));
+app.use("/api/admin/auth", require("./routes/adminAuth.routes"));
+
 app.use("/api/admin/dashboard", require("./routes/adminDashboard"));
 app.use("/api/admin/users", require("./routes/adminUsers"));
 app.use("/api/admin/vendors", require("./routes/adminVendors"));
@@ -159,7 +170,7 @@ app.use("/api", require("./routes/uploadRoutes"));
 app.use("/api", require("./routes/otpRoutes"));
 // app.use("/api/vendor", require("./routes/vendorRoutes"));
 
-app.use("/api/payment", require("./routes/PaymentRoutes"));
+app.use("/api/payment", require("./routes/paymentRoutes"));
 app.use("/api/subscriptions", require("./routes/subscriptionRoutes"));
 app.use("/api/admin/audit", require("./routes/adminAudit"));
 app.use("/uploads", express.static("uploads"));
@@ -201,8 +212,21 @@ module.exports.io = io;
    🔹 SERVER
 ========================= */
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
+// app.listen(PORT, () => {
+//   console.log(`🚀 Server running on port ${PORT}`);
+// });
+server.listen(PORT, () => {
+  console.log(`🚀 Server + Socket.IO running on port ${PORT}`);
+});
+
+app.get("/api/health/db", async (req, res) => {
+  try {
+    await db.promise().query("SELECT 1");
+    res.json({ status: "OK", db: "CONNECTED" });
+  } catch (err) {
+    console.error("DB HEALTH ERROR:", err.message);
+    res.status(500).json({ status: "FAIL", db: "DOWN" });
+  }
 });
 
 /* =========================

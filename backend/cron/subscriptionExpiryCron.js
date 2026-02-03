@@ -6,7 +6,7 @@ cron.schedule("5 0 * * *", () => {
   console.log("🕛 Running subscription expiry cron...");
 
   // 🔴 EXPIRE USER SUBSCRIPTIONS
-  db.query(
+  db.promise().query(
     `
     UPDATE user_subscriptions
     SET status = 'expired'
@@ -24,7 +24,7 @@ cron.schedule("5 0 * * *", () => {
   );
 
   // 🔴 EXPIRE VENDOR SUBSCRIPTIONS
-  db.query(
+  db.promise().query(
     `
     UPDATE vendor_subscriptions
     SET status = 'expired'

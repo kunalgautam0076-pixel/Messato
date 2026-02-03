@@ -5,7 +5,7 @@ const db = require("../config/db");
 ================================================= */
 exports.getPlans = async (req, res) => {
   try {
-    const [results] = await db.query(
+    const [results] = await db.promise().query(
       `SELECT 
         id,
         type,
@@ -52,7 +52,7 @@ exports.createPlan = async (req, res) => {
       return res.status(400).json({ message: "All fields required" });
     }
 
-    const [result] = await db.query(
+    const [result] = await db.promise().query(
       `INSERT INTO subscription_plans
        (type, name, price, duration_days, features)
        VALUES (?, ?, ?, ?, ?)`,
@@ -86,13 +86,13 @@ exports.assignUserPlan = async (req, res) => {
       return res.status(400).json({ message: "User & plan required" });
     }
 
-    await db.query(
+    await db.promise().query(
       `UPDATE user_subscriptions SET status='expired'
        WHERE user_id=? AND status='active'`,
       [user_id]
     );
 
-    await db.query(
+    await db.promise().query(
       `INSERT INTO user_subscriptions
        (user_id, plan_id, start_date, end_date, status)
        VALUES (?, ?, ?, ?, 'active')`,
@@ -117,13 +117,13 @@ exports.assignVendorPlan = async (req, res) => {
       return res.status(400).json({ message: "Vendor & plan required" });
     }
 
-    await db.query(
+    await db.promise().query(
       `UPDATE vendor_subscriptions SET status='expired'
        WHERE vendor_id=? AND status='active'`,
       [vendor_id]
     );
 
-    const [result] = await db.query(
+    const [result] = await db.promise().query(
       `INSERT INTO vendor_subscriptions
        (vendor_id, plan_id, start_date, end_date, status)
        VALUES (?, ?, ?, ?, 'active')`,
@@ -145,7 +145,7 @@ exports.assignVendorPlan = async (req, res) => {
 ================================================= */
 exports.getUserSubscriptions = async (req, res) => {
   try {
-    const [results] = await db.query(
+    const [results] = await db.promise().query(
       `SELECT
         us.id,
         u.name AS user_name,
@@ -172,7 +172,7 @@ exports.getUserSubscriptions = async (req, res) => {
 ================================================= */
 exports.getVendorSubscriptions = async (req, res) => {
   try {
-    const [results] = await db.query(
+    const [results] = await db.promise().query(
       `SELECT
         vs.id,
         v.shop_name AS vendor_name,
@@ -200,7 +200,7 @@ exports.updatePlan = async (req, res) => {
     const { id } = req.params;
     const { name, price, duration_days, features, status } = req.body;
 
-    await db.query(
+    await db.promise().query(
       `UPDATE subscription_plans
        SET name=?, price=?, duration_days=?, features=?, status=?
        WHERE id=?`,
@@ -226,7 +226,7 @@ exports.updatePlan = async (req, res) => {
 ================================================= */
 exports.deletePlan = async (req, res) => {
   const { id } = req.params;
-  const conn = await db.getConnection();
+  
 
   try {
     await conn.beginTransaction();

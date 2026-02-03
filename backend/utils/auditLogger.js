@@ -6,7 +6,7 @@
 //   description,
 //   req
 // }) => {
-//   db.query(
+//   db.promise().query(
 //     `INSERT INTO admin_audit_logs
 //      (admin_id, action, description, ip_address, user_agent)
 //      VALUES (?, ?, ?, ?, ?)`,
@@ -50,7 +50,7 @@ const auditLog = ({ entity, action, description = "", getEntityId }) => {
 
       const entityId = getEntityId ? getEntityId(req) : null;
 
-      db.query(
+      db.promise().query(
         `INSERT INTO admin_audit_logs
          (admin_id, entity, entity_id, action, description, ip_address)
          VALUES (?, ?, ?, ?, ?, ?)`,
