@@ -3,7 +3,6 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const db = require("../config/db");
 const cloudinary = require("../config/cloudinary");
-
 /* =================================================
    🔹 VENDOR SIGNUP
 ================================================= */
@@ -56,29 +55,24 @@ const vendorLogin = async (req, res) => {
       return res.status(400).json({ message: "Email and password required" });
     }
 
-    // 🔍 normalize email
     const normalizedEmail = email.trim().toLowerCase();
-
-    // 🔍 fetch vendor
     const vendor = await Vendor.findVendorByEmail(normalizedEmail);
 
     if (!vendor) {
       return res.status(404).json({ message: "Vendor not found" });
     }
 
-    // 🔐 password check
     const isMatch = await bcrypt.compare(password, vendor.password);
     if (!isMatch) {
       return res.status(401).json({ message: "Wrong password" });
     }
 
-    // ✅ SESSION
-    req.session.user = {
+    // ✅ FIXED SESSION
+    req.session.vendor = {
       id: vendor.vendor_id,
       role: "vendor",
     };
 
-    // ✅ JWT
     const token = jwt.sign(
       { id: vendor.vendor_id, role: "vendor" },
       process.env.JWT_SECRET,
@@ -102,6 +96,7 @@ const vendorLogin = async (req, res) => {
     return res.status(500).json({ message: "Login failed" });
   }
 };
+
 
 /* =================================================
    🔹 VENDOR DASHBOARD
@@ -286,8 +281,9 @@ const updateMenu = async (req, res) => {
     return res.status(500).json({ message: "Failed to update menu" });
   }
 };
-
-
+ 
+  
+   
 
 
 // ]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
@@ -315,15 +311,25 @@ const deleteMenu = async (req, res) => {
     return res.status(500).json({ message: "Failed to delete menu" });
   }
 };
+  
+// 987868756656545434
 
 const getVendorOrders = async (req, res) => {
   try {
-    const [orders] = await db.query(`
+    // ✅ SAFETY CHECK (VERY IMPORTANT)
+    if (!req.session || !req.session.vendor || !req.session.vendor.id) {
+      console.error("❌ Vendor session missing:", req.session);
+      return res.status(401).json({ message: "Vendor not logged in" });
+    }
+
+    const vendorId = req.session.vendor.id;
+
+    const [orders] = await db.query(
+      `
       SELECT
         o.id,
         o.user_id,
         o.vendor_id,
-
         LOWER(o.meal_time) AS meal_type,
         o.status AS order_status,
         o.payment_status,
@@ -331,13 +337,14 @@ const getVendorOrders = async (req, res) => {
         o.address,
         o.reject_reason,
         o.created_at,
-
         u.name AS user_name
-
       FROM orders o
       LEFT JOIN users u ON u.id = o.user_id
+      WHERE o.vendor_id = ?
       ORDER BY o.created_at DESC
-    `);
+      `,
+      [vendorId]
+    );
 
     return res.json(orders);
   } catch (err) {
@@ -346,49 +353,40 @@ const getVendorOrders = async (req, res) => {
   }
 };
 
+
+
    /* ===============================
    UPDATE ORDER STATUS (FIXED)
 ================================ */
-const updateOrderStatus = async (req, res) => {
+
+ const updateOrderStatus = async (orderId, status) => {
   try {
-    const { id } = req.params;
-    const { order_status, reason } = req.body;
+    let reason = null;
 
-    if (!order_status) {
-      return res.status(400).json({ message: "order_status is required" });
+    if (status === "Cancelled") {
+      reason = prompt("Reason for rejection?");
+      if (!reason) return; // user cancelled
     }
 
-    // 🔁 Map frontend status → DB status
-    let dbStatus = order_status;
-
-    if (order_status === "Cancelled") {
-      dbStatus = "rejected";
-    }
-
-    if (order_status === "Accepted") {
-      dbStatus = "accepted";
-    }
-
-    if (order_status === "Delivered") {
-      dbStatus = "delivered";
-    }
-
-    await db.query(
-      `UPDATE orders
-       SET status = ?, reject_reason = ?
-       WHERE id = ?`,
-      [dbStatus, reason || null, id]
+    await axios.put(
+      `http://localhost:5000/api/vendor/orders/${orderId}`,
+      {
+        order_status: status,
+        reason: reason,
+      },
+      { withCredentials: true }
     );
 
-    return res.json({
-      success: true,
-      message: "Order updated successfully",
-    });
+    // refresh orders
+    fetchOrders();
   } catch (err) {
-    console.error("❌ ORDER STATUS ERROR:", err);
-    return res.status(500).json({ message: "Failed to update order" });
+    console.error("UPDATE ORDER STATUS ERROR:", err);
+    alert("Failed to update order");
   }
 };
+
+
+
 
 
 /* ===============================
@@ -402,9 +400,139 @@ const deleteOrder = async (req, res) => {
   res.json({ message: "Order deleted" });
 };
 
-/* =================================================
-   🔹 EXPORTS
+// jvnjdvjdjvndfjvndjnbvndfbmndfvmnd
+
+     /* =================================================
+   🔹 SAVE / UPDATE VENDOR SHOP PROFILE  ✅ NEW
 ================================================= */
+const saveVendorProfile = async (req, res) => {
+
+
+  console.log("========== VENDOR PROFILE API HIT ==========");
+  console.log("SESSION USER:", req.session.user);
+  console.log("REQ BODY:", req.body);
+  console.log("REQ FILES:", req.files);
+
+  try {
+    const vendorId = req.session.user?.id;
+
+    if (!vendorId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const {
+      shopName,
+      ownerName,
+      email,
+      mobile,
+      experience,
+      description,
+      location,
+      town,
+      radius,
+      pureVeg,
+      jainFood,
+      satvik,
+      specialDiet,
+      cuisine,
+      onionGarlic,
+      operatingDays,
+      fssaiNumber,
+      accountHolder,
+      bankName,
+      accountNumber,
+      ifsc,
+      branch,
+    } = req.body;
+
+    const files = req.files || {};
+
+    const profileImage = files.profileImage?.[0]?.path || null;
+    const fssaiCert = files.fssaiCert?.[0]?.path || null;
+    const gstCert = files.gstCert?.[0]?.path || null;
+    const shopAct = files.shopAct?.[0]?.path || null;
+
+    const sql = `
+      INSERT INTO vendor_profiles (
+        vendor_id, shop_name, owner_name, email, mobile, experience, description,
+        profile_image, location, town, service_radius,
+        pure_veg, jain_food, satvik, special_diet,
+        cuisine, onion_garlic, operating_days,
+        fssai_number, fssai_certificate, gst_certificate, shop_act_license,
+        account_holder, bank_name, account_number, ifsc_code, branch_name
+      )
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      ON DUPLICATE KEY UPDATE
+        shop_name = VALUES(shop_name),
+        owner_name = VALUES(owner_name),
+        email = VALUES(email),
+        mobile = VALUES(mobile),
+        experience = VALUES(experience),
+        description = VALUES(description),
+        profile_image = COALESCE(VALUES(profile_image), profile_image),
+        location = VALUES(location),
+        town = VALUES(town),
+        service_radius = VALUES(service_radius),
+        pure_veg = VALUES(pure_veg),
+        jain_food = VALUES(jain_food),
+        satvik = VALUES(satvik),
+        special_diet = VALUES(special_diet),
+        cuisine = VALUES(cuisine),
+        onion_garlic = VALUES(onion_garlic),
+        operating_days = VALUES(operating_days),
+        fssai_number = VALUES(fssai_number),
+        fssai_certificate = COALESCE(VALUES(fssai_certificate), fssai_certificate),
+        gst_certificate = COALESCE(VALUES(gst_certificate), gst_certificate),
+        shop_act_license = COALESCE(VALUES(shop_act_license), shop_act_license),
+        account_holder = VALUES(account_holder),
+        bank_name = VALUES(bank_name),
+        account_number = VALUES(account_number),
+        ifsc_code = VALUES(ifsc_code),
+        branch_name = VALUES(branch_name)
+    `;
+
+    const values = [
+      vendorId,
+      shopName,
+      ownerName,
+      email,
+      mobile,
+      experience,
+      description,
+      profileImage,
+      location,
+      town,
+      radius,
+      pureVeg === "true" || pureVeg === true,
+      jainFood === "true" || jainFood === true,
+      satvik === "true" || satvik === true,
+      specialDiet === "true" || specialDiet === true,
+      cuisine,
+      onionGarlic,
+      operatingDays,
+      fssaiNumber,
+      fssaiCert,
+      gstCert,
+      shopAct,
+      accountHolder,
+      bankName,
+      accountNumber,
+      ifsc,
+      branch,
+    ];
+
+    await db.query(sql, values);
+
+    res.json({ success: true, message: "Vendor profile saved successfully" });
+  } catch (err) {
+    console.error("❌ SAVE VENDOR PROFILE ERROR:", err);
+    res.status(500).json({ message: "Failed to save vendor profile" });
+  }
+};
+
+
+
+
 module.exports = {
   vendorSignup,
   vendorLogin,
@@ -416,6 +544,46 @@ module.exports = {
   updateOrderStatus,
   deleteOrder,
   updateMenu,
+  // 🔥 ADD THIS LINE
+  saveVendorProfile,
+
 };
 
 
+
+// .fjnvkjdfnvkdnvdnknkvg
+
+/* =================================================
+   🔹 EXPORTS
+================================================= */
+// module.exports = {
+//   vendorSignup,
+//   vendorLogin,
+//   vendorDashboard,
+//   addMenu,
+//   getVendorMenu,
+//   deleteMenu,
+//   getVendorOrders,
+//   updateOrderStatus,
+//   deleteOrder,
+//   updateMenu,
+//   saveVendorProfile, 
+// };
+
+
+
+// module.exports = {
+//   vendorSignup,
+//   vendorLogin,
+//   vendorDashboard,
+//   addMenu,
+//   getVendorMenu,
+//   deleteMenu,
+//   getVendorOrders,
+//   updateOrderStatus,
+//   deleteOrder,
+//   updateMenu,
+
+//   // 🔥 ADD THIS LINE
+//   saveVendorProfile
+// };

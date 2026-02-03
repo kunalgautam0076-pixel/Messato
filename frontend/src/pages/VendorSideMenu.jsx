@@ -36,9 +36,9 @@ const VendorSideMenu = () => {
         Shop Profile
       </NavLink>
 
-      <NavLink to="/vendor-dashboard/otp-delivery" className="sidebar-link">
+      {/* <NavLink to="/vendor-dashboard/otp-delivery" className="sidebar-link">
         OTP Delivery
-      </NavLink>
+      </NavLink> */}
     </div>
   );
 };

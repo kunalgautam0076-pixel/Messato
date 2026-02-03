@@ -6,12 +6,13 @@ const storage = new CloudinaryStorage({
   cloudinary,
   params: {
     folder: "messato_offers",
-    allowed_formats: ["jpg", "png", "jpeg", "webp"]
+    allowed_formats: ["jpg", "png", "jpeg", "webp"],
   },
+
+  // ⚠️ Cloudinary ignores these, but keeping as per your request
   destination: (req, file, cb) => cb(null, "uploads/"),
   filename: (req, file, cb) =>
     cb(null, Date.now() + "-" + file.originalname),
-  
 });
 
 const upload = multer({ storage });

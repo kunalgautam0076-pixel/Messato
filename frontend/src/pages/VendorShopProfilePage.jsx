@@ -124,18 +124,56 @@ const VendorProfilePage = () => {
 
     const back = () => setStep(step - 1);
 
-    const submitProfile = () => {
-        setPopup(true);
-        setEditMode(false);
-    };
+const submitProfile = async () => {
+  try {
+    const formData = new FormData();
+
+    // 🔹 form state ke saare fields bhejo
+    Object.keys(form).forEach((key) => {
+      if (form[key] !== null && form[key] !== "") {
+        formData.append(key, form[key]);
+      }
+    });
+
+    // 🔹 extra states
+    formData.append("location", location);
+    formData.append("town", town);
+    formData.append("radius", radius);
+
+    // 🔥 API CALL
+    const res = await fetch("http://localhost:5000/api/vendor/profile", {
+      method: "POST",
+      body: formData,
+      credentials: "include", // 🔥 session ke liye MUST
+    });
+
+    let data = {};
+try {
+  data = await res.json();
+} catch {
+  data = {};
+}
+
+    console.log("PROFILE SAVE RESPONSE:", data);
+
+    if (!res.ok) {
+      alert(data.message || "Profile save failed");
+      return;
+    }
+
+    // ✅ SUCCESS
+    setPopup(true);
+    setEditMode(false);
+  } catch (err) {
+    console.error("PROFILE SAVE ERROR:", err);
+    alert("Failed to save vendor profile");
+  }
+};
 
     const UploadBox = ({ label, name, required }) => {
         const file = form[name];
 
         return (
-
-
-
 
 
             <div className="upload-wrapper">
@@ -173,16 +211,7 @@ const VendorProfilePage = () => {
         <div className="vendor-profile-bg">
             <div className="vendor-profile-card">
 
-                {/* HEADER */}
-                {/* <div className="header">
-          <button className="back-btn" disabled={step === 0} onClick={back}>‹</button>
-          <h3>{steps[step]}</h3>
-          {step === 4 && (
-            <button className="edit-btn" onClick={() => setEditMode(!editMode)}>
-              {editMode ? "Cancel" : "Edit"}
-            </button>
-          )}
-        </div> */}
+            
                 {/* HEADER */}
                 <div className="profile-header">
                     <h3 className="profile-title">Vendor Profile</h3>
@@ -209,17 +238,7 @@ const VendorProfilePage = () => {
 
                 {/* STEP 2 */}
                 {/* {step === 1 && (
-          <>
-            <h4 className="center">Select Your Delivery Town</h4>
-            <p className="sub">Find Nearby Mess & Home Kitchen within 1 – 2 km</p>
-
-            <input name="town" placeholder="Choose Town" onChange={onChange} />
-            <input name="radius" placeholder="Service Radius" onChange={onChange} />
-
-            <UploadBox label="Documents" name="addressDoc" />
-            <UploadBox label="Owner ID Proof (Aadhaar / PAN)" name="ownerId" />
-          </>
-        )} */}
+          
 
                 {/* STEP 2 — SERVICE AREA */}
                 {step === 1 && (
@@ -274,17 +293,7 @@ const VendorProfilePage = () => {
 
 
                         {/* Documents Required */}
-                        {/* <label className="section-label">DOCUMENTS REQUIRED (ANY ONE)</label>
-
-                        <div className="radio-list">
-                            <label><input type="radio" name="docType" /> ELECTRICITY BILL</label>
-                            <label><input type="radio" name="docType" /> RENT AGREEMENT</label>
-                            <label><input type="radio" name="docType" /> SHOP ACT CERTIFICATE</label>
-                        </div> */}
-
-
-                        {/* DOCUMENTS REQUIRED (ANY ONE) */}
-                        {/* DOCUMENTS REQUIRED (ANY ONE) */}
+                        
                         <div className="documents-required">
                             <p className="documents-title">DOCUMENTS REQUIRED (ANY ONE)</p>
 
@@ -304,6 +313,15 @@ const VendorProfilePage = () => {
                             </label>
                         </div>
 
+
+
+{/* ytuytuuhjjbjb */}
+
+
+
+
+
+{/* gvhgvhv */}
 
 
                         {/* Upload Inputs */}
