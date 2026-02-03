@@ -1,681 +1,3 @@
-// // // // import { useEffect, useState } from "react";
-// // // // import API from "../services/api";
-// // // // import "./AdminDashboard.css";
-// // // // import "./Vendors.css";
-
-// // // // // const Vendors = () => {
-// // // // //   const [vendors, setVendors] = useState([]);
-// // // // //   const [loading, setLoading] = useState(true);
-
-// // // // //   useEffect(() => {
-// // // // //     fetchVendors();
-// // // // //   }, []);
-
-// // // // //   const fetchVendors = async () => {
-// // // // //     try {
-// // // // //       const res = await API.get("/admin/vendors");
-// // // // //       setVendors(res.data);
-// // // // //     } catch (err) {
-// // // // //       console.error(err);
-// // // // //     } finally {
-// // // // //       setLoading(false);
-// // // // //     }
-// // // // //   };
-
-// // // // //   const updateStatus = async (id, status) => {
-// // // // //     try {
-// // // // //       await API.put(`/admin/vendors/${id}/status`, { status });
-// // // // //       fetchVendors(); // refresh list
-// // // // //     } catch (err) {
-// // // // //       console.error(err);
-// // // // //     }
-// // // // //   };
-
-// // // // //   if (loading) return <p>Loading vendors...</p>;
-
-// // // // //   return (
-// // // // //     <div className="page">
-// // // // //       <h2>Vendors</h2>
-
-// // // // //       <div className="table-wrapper">
-// // // // //         <table className="table">
-// // // // //           <thead>
-// // // // //             <tr>
-// // // // //               <th>ID</th>
-// // // // //               <th>Shop</th>
-// // // // //               <th>Owner</th>
-// // // // //               <th>Email</th>
-// // // // //               <th>Status</th>
-// // // // //               <th>Action</th>
-// // // // //             </tr>
-// // // // //           </thead>
-// // // // //           <tbody>
-// // // // //             {vendors.length === 0 ? (
-// // // // //               <tr>
-// // // // //                 <td colSpan="6">No vendors found</td>
-// // // // //               </tr>
-// // // // //             ) : (
-// // // // //               vendors.map((v) => (
-// // // // //                 <tr key={v.id}>
-// // // // //                   <td>{v.id}</td>
-// // // // //                   <td>{v.shop_name}</td>
-// // // // //                   <td>{v.owner_name}</td>
-// // // // //                   <td>{v.email}</td>
-// // // // //                   <td>
-// // // // //                     <span className={`status ${v.status}`}>
-// // // // //                       {v.status}
-// // // // //                     </span>
-// // // // //                   </td>
-// // // // //                   <td>
-// // // // //                     {v.status === "pending" && (
-// // // // //                       <>
-// // // // //                         <button
-// // // // //                           className="approve"
-// // // // //                           onClick={() =>
-// // // // //                             updateStatus(v.id, "approved")
-// // // // //                           }
-// // // // //                         >
-// // // // //                           Approve
-// // // // //                         </button>
-// // // // //                         <button
-// // // // //                           className="reject"
-// // // // //                           onClick={() =>
-// // // // //                             updateStatus(v.id, "rejected")
-// // // // //                           }
-// // // // //                         >
-// // // // //                           Reject
-// // // // //                         </button>
-// // // // //                       </>
-// // // // //                     )}
-// // // // //                   </td>
-// // // // //                 </tr>
-// // // // //               ))
-// // // // //             )}
-// // // // //           </tbody>
-// // // // //         </table>
-// // // // //       </div>
-// // // // //     </div>
-// // // // //   );
-// // // // // };
-
-// // // // // export default Vendors;
-
-
-// // // // import ConfirmModal from "../components/ConfirmModal";
-
-// // // // const [confirmOpen, setConfirmOpen] = useState(false);
-// // // // const [selectedVendor, setSelectedVendor] = useState(null);
-// // // // const [selectedStatus, setSelectedStatus] = useState("");
-
-
-// // // // const Vendors = () => {
-// // // //   const [vendors, setVendors] = useState([]);
-// // // //   const [error, setError] = useState("");
-
-// // // //   useEffect(() => {
-// // // //     fetchVendors();
-// // // //   }, []);
-
-// // // //   const fetchVendors = async () => {
-// // // //     try {
-// // // //       const res = await API.get("/admin/vendors");
-// // // //       setVendors(res.data);
-// // // //     } catch (err) {
-// // // //       console.error(err);
-// // // //       setError("Failed to load vendors");
-// // // //     }
-// // // //   };
-
-// // // //   const updateStatus = async (id, status) => {
-// // // //     try {
-// // // //       await API.put(`/admin/vendors/${id}/status`, { status });
-// // // //       fetchVendors(); // refresh list
-// // // //     } catch (err) {
-// // // //       console.error(err);
-// // // //     }
-// // // //   };
-
-// // // //   if (error) return <p>{error}</p>;
-
-// // // //   return (
-// // // //     <div className="page">
-// // // //       <h2>Vendors</h2>
-
-// // // //       {vendors.length === 0 ? (
-// // // //         <p>No vendors found</p>
-// // // //       ) : (
-// // // //         <table className="table">
-// // // //           <thead>
-// // // //             <tr>
-// // // //               <th>ID</th>
-// // // //               <th>Shop</th>
-// // // //               <th>Owner</th>
-// // // //               <th>Status</th>
-// // // //               <th>Action</th>
-// // // //             </tr>
-// // // //           </thead>
-// // // //           <tbody>
-// // // //             {vendors.map((v) => (
-// // // //               <tr key={v.id}>
-// // // //                 <td>{v.id}</td>
-// // // //                 <td>{v.shop_name}</td>
-// // // //                 <td>{v.owner_name}</td>
-// // // //                 <td>{v.status}</td>
-// // // //                 <td>
-// // // //                   {v.status === "pending" && (
-// // // //                     <>
-// // // //                       <button
-// // // //                         onClick={() =>
-// // // //                           updateStatus(v.id, "approved")
-// // // //                         }
-// // // //                       >
-// // // //                         Approve
-// // // //                       </button>
-// // // //                       <button
-// // // //                         onClick={() =>
-// // // //                           updateStatus(v.id, "rejected")
-// // // //                         }
-// // // //                       >
-// // // //                         Reject
-// // // //                       </button>
-// // // //                     </>
-// // // //                   )}
-// // // //                 </td>
-// // // //               </tr>
-// // // //             ))}
-// // // //           </tbody>
-// // // //         </table>
-// // // //       )}
-// // // //     </div>
-// // // //   );
-// // // // };
-
-// // // // export default Vendors;
-
-// // // import { useEffect, useState } from "react";
-// // // import API from "../services/api";
-// // // import ConfirmModal from "../components/ConfirmModal";
-// // // import "./Vendors.css";
-
-// // // const Vendors = () => {
-// // //   const [vendors, setVendors] = useState([]);
-// // //   const [loading, setLoading] = useState(true);
-// // //   const [error, setError] = useState("");
-
-// // //   // 🔥 Modal state
-// // //   const [confirmOpen, setConfirmOpen] = useState(false);
-// // //   const [selectedVendorId, setSelectedVendorId] = useState(null);
-// // //   const [selectedStatus, setSelectedStatus] = useState("");
-
-// // //   useEffect(() => {
-// // //     fetchVendors();
-// // //   }, []);
-
-// // //   /* =========================
-// // //      FETCH VENDORS
-// // //   ========================= */
-// // //   const fetchVendors = () => {
-// // //     setLoading(true);
-// // //     API.get("/admin/vendors")
-// // //       .then((res) => {
-// // //         setVendors(res.data);
-// // //         setError("");
-// // //       })
-// // //       .catch((err) => {
-// // //         console.error(err);
-// // //         setError("Failed to load vendors");
-// // //       })
-// // //       .finally(() => {
-// // //         setLoading(false);
-// // //       });
-// // //   };
-
-// // //   /* =========================
-// // //      OPEN CONFIRM MODAL
-// // //   ========================= */
-// // //   const openConfirmModal = (vendorId, status) => {
-// // //     setSelectedVendorId(vendorId);
-// // //     setSelectedStatus(status);
-// // //     setConfirmOpen(true);
-// // //   };
-
-// // //   /* =========================
-// // //      CONFIRM ACTION
-// // //   ========================= */
-// // //   const confirmAction = async () => {
-// // //     try {
-// // //       await API.put(
-// // //         `/admin/vendors/${selectedVendorId}/status`,
-// // //         { status: selectedStatus }
-// // //       );
-// // //       setConfirmOpen(false);
-// // //       fetchVendors(); // refresh list
-// // //     } catch (err) {
-// // //       console.error(err);
-// // //       alert("Status update failed");
-// // //     }
-// // //   };
-
-// // //   /* =========================
-// // //      UI STATES
-// // //   ========================= */
-// // //   if (loading) return <p>Loading vendors...</p>;
-// // //   if (error) return <p>{error}</p>;
-
-// // //   return (
-// // //     <div className="page">
-// // //       <h2>Vendors</h2>
-
-// // //       {vendors.length === 0 ? (
-// // //         <p>No vendors found</p>
-// // //       ) : (
-// // //         <div className="table-wrapper">
-// // //           <table className="table">
-// // //             <thead>
-// // //               <tr>
-// // //                 <th>ID</th>
-// // //                 <th>Shop</th>
-// // //                 <th>Owner</th>
-// // //                 <th>Email</th>
-// // //                 <th>Status</th>
-// // //                 <th>Action</th>
-// // //               </tr>
-// // //             </thead>
-
-// // //             <tbody>
-// // //               {vendors.map((v) => (
-// // //                 <tr key={v.id}>
-// // //                   <td>{v.id}</td>
-// // //                   <td>{v.shop_name}</td>
-// // //                   <td>{v.owner_name}</td>
-// // //                   <td>{v.email}</td>
-// // //                   <td>
-// // //                     <span className={`status ${v.status}`}>
-// // //                       {v.status}
-// // //                     </span>
-// // //                   </td>
-// // //                   <td>
-// // //                     {v.status === "pending" ? (
-// // //                       <div className="action-buttons">
-// // //                         <button
-// // //                           className="btn-approve"
-// // //                           onClick={() =>
-// // //                             openConfirmModal(v.id, "approved")
-// // //                           }
-// // //                         >
-// // //                           Approve
-// // //                         </button>
-// // //                         <button
-// // //                           className="btn-reject"
-// // //                           onClick={() =>
-// // //                             openConfirmModal(v.id, "rejected")
-// // //                           }
-// // //                         >
-// // //                           Reject
-// // //                         </button>
-// // //                       </div>
-// // //                     ) : (
-// // //                       "-"
-// // //                     )}
-// // //                   </td>
-// // //                 </tr>
-// // //               ))}
-// // //             </tbody>
-// // //           </table>
-// // //         </div>
-// // //       )}
-
-// // //       {/* 🔥 CONFIRM MODAL */}
-// // //       <ConfirmModal
-// // //         open={confirmOpen}
-// // //         title="Confirm Action"
-// // //         message={`Are you sure you want to ${selectedStatus} this vendor?`}
-// // //         onCancel={() => setConfirmOpen(false)}
-// // //         onConfirm={confirmAction}
-// // //       />
-// // //     </div>
-// // //   );
-// // // };
-
-// // // export default Vendors;
-
-
-// // import { useEffect, useState } from "react";
-// // import API from "../services/api";
-// // import ConfirmModal from "../components/ConfirmModal";
-// // import "./Vendors.css";
-
-// // const Vendors = () => {
-// //   const [vendors, setVendors] = useState([]);
-// //   const [confirmOpen, setConfirmOpen] = useState(false);
-// //   const [selectedVendorId, setSelectedVendorId] = useState(null);
-// //   const [selectedStatus, setSelectedStatus] = useState("");
-// //   const [rejectReason, setRejectReason] = useState("");
-
-// //   useEffect(() => {
-// //     fetchVendors();
-// //   }, []);
-
-// //   const fetchVendors = () => {
-// //     API.get("/admin/vendors").then((res) => setVendors(res.data));
-// //   };
-
-// //   const openModal = (id, status) => {
-// //     setSelectedVendorId(id);
-// //     setSelectedStatus(status);
-// //     setRejectReason("");
-// //     setConfirmOpen(true);
-// //   };
-
-// //   const confirmAction = async () => {
-// //     await API.put(`/admin/vendors/${selectedVendorId}/status`, {
-// //       status: selectedStatus,
-// //       reason: rejectReason,
-// //     });
-// //     setConfirmOpen(false);
-// //     fetchVendors();
-// //   };
-
-// //   return (
-// //     <div className="page">
-// //       <h2>Vendors</h2>
-
-// //       <div className="table-wrapper">
-// //         <table className="table">
-// //           <thead>
-// //             <tr>
-// //               <th>Shop</th>
-// //               <th>Owner</th>
-// //               <th>Status</th>
-// //               <th>Reason</th>
-// //               <th>Action</th>
-// //             </tr>
-// //           </thead>
-
-// //           <tbody>
-// //             {vendors.map((v) => (
-// //               <tr key={v.id}>
-// //                 <td>{v.shop_name}</td>
-// //                 <td>{v.owner_name}</td>
-// //                 <td>
-// //                   <span className={`status ${v.status}`}>
-// //                     {v.status}
-// //                   </span>
-// //                 </td>
-// //                 <td>{v.reject_reason || "-"}</td>
-// //                 <td>
-// //                   {v.status !== "approved" && (
-// //                     <button
-// //                       className="btn-approve"
-// //                       onClick={() => openModal(v.id, "approved")}
-// //                     >
-// //                       Approve
-// //                     </button>
-// //                   )}
-// //                   {v.status !== "rejected" && (
-// //                     <button
-// //                       className="btn-reject"
-// //                       onClick={() => openModal(v.id, "rejected")}
-// //                     >
-// //                       Reject
-// //                     </button>
-// //                   )}
-// //                 </td>
-// //               </tr>
-// //             ))}
-// //           </tbody>
-// //         </table>
-// //       </div>
-
-// //       <ConfirmModal
-// //         open={confirmOpen}
-// //         title="Confirm Action"
-// //         message={
-// //           selectedStatus === "rejected"
-// //             ? "Please provide a reason for rejection"
-// //             : "Are you sure you want to approve this vendor?"
-// //         }
-// //         showInput={selectedStatus === "rejected"}
-// //         inputValue={rejectReason}
-// //         setInputValue={setRejectReason}
-// //         onCancel={() => setConfirmOpen(false)}
-// //         onConfirm={confirmAction}
-// //       />
-// //     </div>
-// //   );
-// // };
-
-// // export default Vendors;
-
-
-
-// import { useEffect, useState } from "react";
-// import API from "../services/api";
-// import ConfirmModal from "../components/ConfirmModal";
-// import "./Vendors.css";
-
-// const Vendors = () => {
-//   const [vendors, setVendors] = useState([]);
-//   const [q, setQ] = useState("");
-//   const [confirmOpen, setConfirmOpen] = useState(false);
-//   const [selectedVendorId, setSelectedVendorId] = useState(null);
-//   const [selectedStatus, setSelectedStatus] = useState("");
-//   const [rejectReason, setRejectReason] = useState("");
-
-//   const fetchVendors = async () => {
-//     const res = await API.get("/admin/vendors", { params: { q } });
-//     setVendors(res.data);
-//   };
-
-//   useEffect(() => {
-//     fetchVendors();
-//   }, [q]);
-
-//   const openModal = (id, status) => {
-//     setSelectedVendorId(id);
-//     setSelectedStatus(status);
-//     setRejectReason("");
-//     setConfirmOpen(true);
-//   };
-
-//   const confirmAction = async () => {
-//     await API.put(`/admin/vendors/${selectedVendorId}/status`, {
-//       status: selectedStatus,
-//       reason: rejectReason,
-//     });
-//     setConfirmOpen(false);
-//     fetchVendors();
-//   };
-
-//   return (
-//     <div className="vendors-page">
-//       <h2>Vendor Management</h2>
-//       <p className="subtitle">Manage and monitor mess partners on the platform</p>
-
-//       <input
-//         className="search"
-//         placeholder="Search vendors by name, owner or city..."
-//         value={q}
-//         onChange={(e) => setQ(e.target.value)}
-//       />
-
-//       <div className="vendor-list">
-//         {vendors.map((v) => (
-//           <div className="vendor-card" key={v.id}>
-//             <div className="vc-name">
-//               <strong>{v.shop_name}</strong>
-//               <span>{v.owner_name}</span>
-//             </div>
-
-//             <div className="vc-col">
-//               <span className="label">Status</span>
-//               <span className={`value ${v.status}`}>{v.status}</span>
-//             </div>
-
-//             <div className="vc-col">
-//               <span className="label">Contact</span>
-//               <span className="value">{v.phone}</span>
-//             </div>
-
-//             <div className="vc-col">
-//               <span className="label">Rating</span>
-//               <span className="value">⭐ {v.rating || 0}</span>
-//             </div>
-
-//             <div className="vc-col">
-//               <span className="label">Subscriptions</span>
-//               <span className="value">{v.subscriptions_count}</span>
-//             </div>
-
-//             <div className="vc-col">
-//               <span className="label">Complaints</span>
-//               <span className="value">{v.complaints_count}%</span>
-//             </div>
-
-//             <div className="vc-action">
-//               <button className="link">View Details</button>
-//               {v.status !== "approved" && (
-//                 <button
-//                   className="approve"
-//                   onClick={() => openModal(v.id, "approved")}
-//                 >
-//                   Approve
-//                 </button>
-//               )}
-//               {v.status !== "rejected" && (
-//                 <button
-//                   className="reject"
-//                   onClick={() => openModal(v.id, "rejected")}
-//                 >
-//                   Reject
-//                 </button>
-//               )}
-//             </div>
-//           </div>
-//         ))}
-//       </div>
-
-//       <ConfirmModal
-//         open={confirmOpen}
-//         title="Confirm Action"
-//         message={
-//           selectedStatus === "rejected"
-//             ? "Please provide a reason for rejection"
-//             : "Approve this vendor?"
-//         }
-//         showInput={selectedStatus === "rejected"}
-//         inputValue={rejectReason}
-//         setInputValue={setRejectReason}
-//         onCancel={() => setConfirmOpen(false)}
-//         onConfirm={confirmAction}
-//       />
-//     </div>
-//   );
-// };
-
-// export default Vendors;
-
-
-
-// import { useEffect, useState } from "react";
-// import API from "../services/api";
-// import VendorDetails from "./VendorDetails";
-// import "./Vendors.css";
-
-// const Vendors = () => {
-//   const [vendors, setVendors] = useState([]);
-//   const [search, setSearch] = useState("");
-//   const [selectedVendor, setSelectedVendor] = useState(null);
-
-//   const fetchVendors = async () => {
-//     const res = await API.get("/admin/vendors", {
-//       params: { q: search },
-//     });
-//     setVendors(res.data);
-//   };
-
-//   useEffect(() => {
-//     fetchVendors();
-//   }, [search]);
-
-//   return (
-//     <div className="vendors-page">
-//       <h2>Vendor Management</h2>
-//       <p className="subtitle">
-//         Manage and monitor mess partners on the platform
-//       </p>
-
-//       <input
-//         className="search"
-//         placeholder="Search vendors by name, owner or city..."
-//         value={search}
-//         onChange={(e) => setSearch(e.target.value)}
-//       />
-
-//       <div className="vendor-list">
-//         {vendors.map((v) => (
-//           <div
-//             className="vendor-card hover-card"
-//             key={v.id}
-//           >
-//             <div className="vc-name">
-//               <strong>{v.shop_name}</strong>
-//               <span>{v.owner_name}</span>
-//             </div>
-
-//             <div className="vc-col">
-//               <span className="label">Status</span>
-//               <span className={`value ${v.status}`}>
-//                 {v.status}
-//               </span>
-//             </div>
-
-//             <div className="vc-col">
-//               <span className="label">Contact</span>
-//               <span className="value">{v.phone}</span>
-//             </div>
-
-//             <div className="vc-col">
-//               <span className="label">Rating</span>
-//               <span className="value rating">⭐ {v.rating || 0}</span>
-//             </div>
-
-//             <div className="vc-col">
-//               <span className="label">Subscriptions</span>
-//               <span className="value">{v.subscriptions_count || 0}</span>
-//             </div>
-
-//             <div className="vc-col">
-//               <span className="label">Complaints</span>
-//               <span className="value">{v.complaints_count || 0}%</span>
-//             </div>
-
-//             <div className="vc-action">
-//               <button
-//                 className="link"
-//                 onClick={() => setSelectedVendor(v)}
-//               >
-//                 View Details
-//               </button>
-//             </div>
-//           </div>
-//         ))}
-//       </div>
-
-//       {selectedVendor && (
-//         <VendorDetails
-//           vendor={selectedVendor}
-//           onClose={() => setSelectedVendor(null)}
-//           refresh={fetchVendors}
-//         />
-//       )}
-//     </div>
-//   );
-// };
-
-// export default Vendors;
-
-
 import { useEffect, useState } from "react";
 import API from "../services/api";
 import "./Vendors.css";
@@ -689,46 +11,134 @@ const Vendors = () => {
   const [showReason, setShowReason] = useState(false);
   const [reason, setReason] = useState("");
 
+  // ✅ ADD: helper for files (DOCUMENT IMAGES FIX)
+  // ✅ FILE URL RESOLVER (Cloudinary + Local support)
+const fileUrl = (path) => {
+  if (!path) return null;
+
+  // Already full URL (Cloudinary, S3, etc.)
+  if (
+    path.startsWith("http://") ||
+    path.startsWith("https://")
+  ) {
+    return path;
+  }
+
+  // Local upload (backend static folder)
+  return `http://localhost:5000/${path}`;
+};
+
+
+  /* =========================
+     FETCH VENDORS
+  ========================= */
   const fetchVendors = async () => {
-    const res = await API.get("/admin/vendors", {
-      params: { q: search },
-    });
-    setVendors(res.data);
+    try {
+      const res = await API.get("/admin/vendors", {
+        params: { q: search },
+      });
+
+      // ✅ normalize id (VERY IMPORTANT)
+      const safeData = res.data.map((v) => ({
+        ...v,
+        id: v.id ?? v.vendor_id,
+      }));
+
+      setVendors(safeData);
+    } catch (err) {
+      console.error("Vendor fetch failed", err);
+    }
   };
 
   useEffect(() => {
     fetchVendors();
   }, [search]);
 
+  /* =========================
+     OPEN DETAILS
+  ========================= */
   const openDetails = async (vendor) => {
-    const res = await API.get(`/admin/vendors/${vendor.id}`);
-    setSelected(res.data);
+    if (!vendor?.id) {
+      alert("Vendor ID missing. Please refresh.");
+      return;
+    }
+
+    try {
+      const res = await API.get(`/admin/vendors/${vendor.id}`);
+
+      // ✅ normalize id AGAIN for safety
+      setSelected({
+        ...res.data,
+        id: res.data.vendor_id ?? vendor.id,
+      });
+    } catch (err) {
+      console.error("Vendor detail error", err);
+    }
   };
 
+  /* =========================
+     APPROVE VENDOR
+  ========================= */
   const approveVendor = async () => {
-    await API.put(`/admin/vendors/${selected.id}/status`, {
-      status: "approved",
-    });
-    setSelected(null);
-    fetchVendors();
+    if (!selected?.id) {
+      alert("Vendor ID missing. Please refresh.");
+      return;
+    }
+
+    try {
+      await API.put(`/admin/vendors/${selected.id}/status`, {
+        status: "approved",
+      });
+
+      setSelected(null);
+      fetchVendors();
+    } catch (err) {
+      console.error("Approve failed", err);
+    }
   };
 
+  /* =========================
+     REJECT / SUSPEND VENDOR
+  ========================= */
   const confirmSuspend = async () => {
+    if (!selected?.id) {
+      alert("Vendor ID missing. Please refresh.");
+      return;
+    }
+
     if (!reason.trim()) {
       alert("Please enter suspend reason");
       return;
     }
 
-    await API.put(`/admin/vendors/${selected.id}/status`, {
-      status: "rejected",
-      reason: reason,
-    });
+    try {
+      await API.put(`/admin/vendors/${selected.id}/status`, {
+        status: "rejected",
+        reason: reason,
+      });
 
-    setShowReason(false);
-    setReason("");
-    setSelected(null);
-    fetchVendors();
+      setShowReason(false);
+      setReason("");
+      setSelected(null);
+      fetchVendors();
+    } catch (err) {
+      console.error("Reject failed", err);
+    }
   };
+  const getImageUrl = (path) => {
+  if (!path) return null;
+
+  // Cloudinary or external URL
+  if (path.startsWith("http://") || path.startsWith("https://")) {
+    return path;
+  }
+
+  // Local upload
+  return `http://localhost:5000/${path}`;
+};
+
+
+
 
   return (
     <div className="vendors-page">
@@ -782,20 +192,100 @@ const Vendors = () => {
           <div className="drawer" onClick={(e) => e.stopPropagation()}>
             <h3>Vendor Details</h3>
 
+            {/* BASIC INFO */}
             <div className="vd-header">
-              <div className="avatar">
-                {selected.shop_name?.[0]}
-              </div>
+              <div className="avatar">{selected.shop_name?.[0]}</div>
               <div>
                 <strong>{selected.shop_name}</strong>
                 <p>{selected.owner_name}</p>
               </div>
             </div>
 
-            <p><b>Phone:</b> {selected.phone}</p>
-            <p><b>Location:</b> {selected.location}</p>
+            <p><b>Email:</b> {selected.email || "-"}</p>
+            <p><b>Phone:</b> {selected.phone || "-"}</p>
+            <p><b>Experience:</b> {selected.experience || "-"}</p>
+            <p><b>Description:</b> {selected.description || "-"}</p>
 
-            {/* 🔴 SHOW SUSPEND REASON */}
+            {/* SERVICE AREA */}
+            <hr />
+            <h4>Service Area</h4>
+            <p><b>Location:</b> {selected.location || "-"}</p>
+            <p><b>Town:</b> {selected.town || "-"}</p>
+            <p><b>Radius:</b> {selected.service_radius || "-"} km</p>
+
+            {/* FOOD TYPE */}
+            <hr />
+            <h4>Food Preferences</h4>
+            <ul className="food-tags">
+              {selected.pure_veg && <li>🌱 Pure Veg</li>}
+              {selected.jain_food && <li>🥗 Jain</li>}
+              {selected.satvik && <li>🧘 Satvik</li>}
+              {selected.special_diet && <li>💪 Special Diet</li>}
+            </ul>
+            <p><b>Cuisine:</b> {selected.cuisine || "-"}</p>
+            <p><b>Onion / Garlic:</b> {selected.onion_garlic || "-"}</p>
+            <p><b>Operating Days:</b> {selected.operating_days || "-"}</p>
+
+            {/* MEALS */}
+            <hr />
+            <h4>Meals Availability</h4>
+            <p>Breakfast: {selected.breakfast ? "Yes" : "No"}</p>
+            <p>Lunch: {selected.lunch ? "Yes" : "No"}</p>
+            <p>Dinner: {selected.dinner ? "Yes" : "No"}</p>
+
+            {/* DOCUMENTS */}
+           <hr />
+<h4>Documents</h4>
+
+<div className="doc-grid">
+  {fileUrl(selected.profile_image) && (
+    <img
+      src={fileUrl(selected.profile_image)}
+      alt="Profile"
+      className="doc-img"
+      onClick={() => window.open(fileUrl(selected.profile_image))}
+    />
+  )}
+
+  {fileUrl(selected.fssai_certificate) && (
+    <img
+      src={fileUrl(selected.fssai_certificate)}
+      alt="FSSAI"
+      className="doc-img"
+      onClick={() => window.open(fileUrl(selected.fssai_certificate))}
+    />
+  )}
+
+  {fileUrl(selected.gst_certificate) && (
+    <img
+      src={fileUrl(selected.gst_certificate)}
+      alt="GST"
+      className="doc-img"
+      onClick={() => window.open(fileUrl(selected.gst_certificate))}
+    />
+  )}
+
+  {fileUrl(selected.shop_act_license) && (
+    <img
+      src={fileUrl(selected.shop_act_license)}
+      alt="Shop Act"
+      className="doc-img"
+      onClick={() => window.open(fileUrl(selected.shop_act_license))}
+    />
+  )}
+</div>
+
+
+            {/* BANK DETAILS */}
+            <hr />
+            <h4>Bank Details</h4>
+            <p><b>Account Holder:</b> {selected.account_holder || "-"}</p>
+            <p><b>Bank:</b> {selected.bank_name || "-"}</p>
+            <p><b>Account No:</b> {selected.account_number || "-"}</p>
+            <p><b>IFSC:</b> {selected.ifsc_code || "-"}</p>
+            <p><b>Branch:</b> {selected.branch_name || "-"}</p>
+
+            {/* REJECT REASON */}
             {selected.status === "rejected" && selected.reject_reason && (
               <div className="reject-reason">
                 <b>Suspend Reason</b>
@@ -803,14 +293,13 @@ const Vendors = () => {
               </div>
             )}
 
-            {/* ✅ APPROVE ONLY IF NOT APPROVED */}
+            {/* ACTION BUTTONS */}
             {selected.status !== "approved" && (
               <button className="approve-btn" onClick={approveVendor}>
                 Approve Vendor
               </button>
             )}
 
-            {/* ❌ SUSPEND ONLY IF NOT REJECTED */}
             {selected.status !== "rejected" && (
               <button
                 className="danger"
@@ -830,7 +319,7 @@ const Vendors = () => {
         </div>
       )}
 
-      {/* ============ SUSPEND REASON MODAL ============ */}
+      {/* ============ SUSPEND MODAL ============ */}
       {showReason && (
         <div className="drawer-overlay">
           <div className="reason-modal">
@@ -843,17 +332,11 @@ const Vendors = () => {
             />
 
             <div className="reason-actions">
-              <button
-                className="close"
-                onClick={() => setShowReason(false)}
-              >
+              <button className="close" onClick={() => setShowReason(false)}>
                 Cancel
               </button>
 
-              <button
-                className="danger"
-                onClick={confirmSuspend}
-              >
+              <button className="danger" onClick={confirmSuspend}>
                 Confirm Suspend
               </button>
             </div>

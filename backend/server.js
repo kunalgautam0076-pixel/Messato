@@ -156,6 +156,8 @@ app.use("/api", require("./routes/otpRoutes"));
 app.use("/api/payment", require("./routes/PaymentRoutes"));
 app.use("/api/subscriptions", require("./routes/subscriptionRoutes"));
 app.use("/api/admin/audit", require("./routes/adminAudit"));
+app.use("/uploads", express.static("uploads"));
+
 
 
 
