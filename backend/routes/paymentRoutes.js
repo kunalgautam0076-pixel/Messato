@@ -26,13 +26,6 @@ const db = mysql.createPool({
 // ============================
 // RAZORPAY INSTANCE
 // ============================
-if (
-  !process.env.RAZORPAY_KEY_ID ||
-  !process.env.RAZORPAY_KEY_SECRET
-) {
-  console.error("❌ Razorpay keys are missing in .env");
-}
-
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
   key_secret: process.env.RAZORPAY_KEY_SECRET,
@@ -52,7 +45,7 @@ router.post("/create-order", async (req, res) => {
     }
 
     // 🔒 CHECK ORDER & PAYMENT STATUS
-    const [rows] = await db.promise().query(
+    const [rows] = await db.query(
       "SELECT payment_status FROM orders WHERE id = ?",
       [order_id]
     );
@@ -69,11 +62,8 @@ router.post("/create-order", async (req, res) => {
       });
     }
 
-    // 🔥 SAFE AMOUNT (frontend already sends paise)
-    let amountInPaise = Number(amount);
-    if (amountInPaise < 100) {
-      amountInPaise = amountInPaise * 100;
-    }
+    // 🔒 AMOUNT VALIDATION (₹1 MINIMUM)
+    const amountInPaise = Number(amount) * 100;
 
     if (!amountInPaise || amountInPaise < 100) {
       return res.status(400).json({
@@ -81,31 +71,21 @@ router.post("/create-order", async (req, res) => {
       });
     }
 
-    // 🔥 CRITICAL LOG
-    console.log("💰 Creating Razorpay order:", {
-      order_id,
-      amountInPaise,
-    });
-
+    // ✅ CREATE RAZORPAY ORDER
     const razorpayOrder = await razorpay.orders.create({
       amount: amountInPaise,
       currency: "INR",
       receipt: `order_rcpt_${order_id}`,
-      payment_capture: 1,
     });
 
     res.json({
       razorpayOrderId: razorpayOrder.id,
       key: process.env.RAZORPAY_KEY_ID,
-      amount: razorpayOrder.amount,
-      currency: razorpayOrder.currency,
     });
   } catch (err) {
-    console.error("❌ Create Razorpay order error FULL:", err);
-
+    console.error("Create Razorpay order error:", err);
     res.status(500).json({
       message: "Payment order creation failed",
-      error: err.message,
     });
   }
 });
@@ -133,6 +113,7 @@ router.post("/verify", async (req, res) => {
       });
     }
 
+    // 🔐 VERIFY SIGNATURE
     const body = `${razorpay_order_id}|${razorpay_payment_id}`;
 
     const expectedSignature = crypto
@@ -146,7 +127,8 @@ router.post("/verify", async (req, res) => {
       });
     }
 
-    await db.promise().query(
+    // 🔒 FINAL LOCK: UPDATE ORDER AS PAID
+    await db.query(
       `
       UPDATE orders
       SET 
@@ -162,7 +144,7 @@ router.post("/verify", async (req, res) => {
       message: "Payment verified and order updated successfully",
     });
   } catch (err) {
-    console.error("❌ Payment verification error:", err);
+    console.error("Payment verification error:", err);
     res.status(500).json({
       message: "Payment verification error",
     });
