@@ -8,7 +8,7 @@ const auditLog = require("../middleware/auditLogger");
 /* =============================
    GET USER STATS
 ============================= */
-router.get("/stats", (req, res) => {
+router.get("/stats", async (req, res) => {
   const sql = `
     SELECT
       COUNT(*) AS total,
@@ -18,29 +18,25 @@ router.get("/stats", (req, res) => {
     FROM users
   `;
 
-  db.query(sql, (err, rows) => {
-    if (err) {
-      console.error("Stats error:", err);
-      return res.status(500).json({ message: "DB error" });
-    }
+  try {
+    const [rows] = await db.query(sql);
     res.json(rows[0]);
-  });
+  } catch (err) {
+    console.error("Stats error:", err);
+    res.status(500).json({ message: "DB error" });
+  }
 });
 
 /* =============================
    GET USERS (SEARCH + PAGINATION)
-   URL:
-   /api/admin/users?page=1&limit=5&search=rahul
 ============================= */
-router.get("/", (req, res) => {
+router.get("/", async (req, res) => {
   const page = parseInt(req.query.page) || 1;
   const limit = parseInt(req.query.limit) || 5;
   const search = req.query.search || "";
   const offset = (page - 1) * limit;
-
   const searchQuery = `%${search}%`;
 
-  /* -------- USERS DATA -------- */
   const usersSql = `
     SELECT 
       u.id,
@@ -51,26 +47,21 @@ router.get("/", (req, res) => {
       u.block_reason,
       u.location,
       u.created_at,
-
       COUNT(DISTINCT o.id) AS orders,
       COUNT(DISTINCT s.id) AS subscriptions
-
     FROM users u
     LEFT JOIN orders o ON o.user_id = u.id
     LEFT JOIN subscriptions s 
       ON s.user_id = u.id AND s.status='active'
-
     WHERE 
       u.name LIKE ? 
       OR u.user_number LIKE ?
       OR u.location LIKE ?
-
     GROUP BY u.id
     ORDER BY u.id DESC
     LIMIT ? OFFSET ?
   `;
 
-  /* -------- TOTAL COUNT -------- */
   const countSql = `
     SELECT COUNT(*) AS total
     FROM users
@@ -80,38 +71,35 @@ router.get("/", (req, res) => {
       OR location LIKE ?
   `;
 
-  db.query(
-    usersSql,
-    [searchQuery, searchQuery, searchQuery, limit, offset],
-    (err, users) => {
-      if (err) {
-        console.error("Users fetch error:", err);
-        return res.status(500).json({ message: "DB error" });
-      }
+  try {
+    const [users] = await db.query(usersSql, [
+      searchQuery,
+      searchQuery,
+      searchQuery,
+      limit,
+      offset,
+    ]);
 
-      db.query(
-        countSql,
-        [searchQuery, searchQuery, searchQuery],
-        (err, countResult) => {
-          if (err) {
-            console.error("Count error:", err);
-            return res.status(500).json({ message: "DB error" });
-          }
+    const [countResult] = await db.query(countSql, [
+      searchQuery,
+      searchQuery,
+      searchQuery,
+    ]);
 
-          res.json({
-            users,
-            total: countResult[0].total,
-          });
-        }
-      );
-    }
-  );
+    res.json({
+      users,
+      total: countResult[0].total,
+    });
+  } catch (err) {
+    console.error("Users fetch error:", err);
+    res.status(500).json({ message: "DB error" });
+  }
 });
 
 /* =============================
    BLOCK / UNBLOCK USER
 ============================= */
-router.put("/:id/status", (req, res) => {
+router.put("/:id/status", async (req, res) => {
   const { status, reason } = req.body;
 
   const sql =
@@ -124,42 +112,39 @@ router.put("/:id/status", (req, res) => {
       ? [status, reason, req.params.id]
       : [status, req.params.id];
 
-  db.query(sql, params, (err) => {
-    if (err) {
-      console.error("Status update error:", err);
-      return res.status(500).json({ message: "DB error" });
-    }
+  try {
+    await db.query(sql, params);
     res.json({ message: "User status updated" });
-  });
+  } catch (err) {
+    console.error("Status update error:", err);
+    res.status(500).json({ message: "DB error" });
+  }
 });
-
 
 /* =============================
-   GET USERS FOR SUBSCRIPTION DROPDOWN
+   USERS DROPDOWN
 ============================= */
-router.get("/list/simple", (req, res) => {
-  db.query(
-    `SELECT id, name FROM users WHERE status='active' ORDER BY name`,
-    (err, rows) => {
-      if (err) {
-        console.error("User dropdown error:", err);
-        return res.status(500).json([]);
-      }
-      res.json(rows);
-    }
-  );
+router.get("/list/simple", async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      `SELECT id, name FROM users WHERE status='active' ORDER BY name`
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error("User dropdown error:", err);
+    res.status(500).json([]);
+  }
 });
 
-
 /* =========================
-   GET USERS
+   GET USERS (AUDIT)
 ========================= */
 router.get(
   "/",
   verifyUser("admin"),
   audit("view_users"),
   (req, res) => {
-    // your logic
+    res.json({ success: true });
   }
 );
 
@@ -171,30 +156,9 @@ router.delete(
   verifyUser("admin"),
   audit("delete_user"),
   (req, res) => {
-    // delete logic
+    res.json({ success: true });
   }
 );
-
-// kal ka
-
-// router.put(
-//   "/:id/status",
-//   verifyUser("admin"),
-//   auditLog({
-//     entity: "user",
-//     action: "update",
-//     description: "User status updated",
-//     getEntityId: (req) => req.params.id
-//   }),
-//   (req, res) => {
-//     db.query(
-//       "UPDATE users SET status=? WHERE id=?",
-//       [req.body.status, req.params.id],
-//       () => res.json({ success: true })
-//     );
-//   }
-// );
-
 
 router.put(
   "/:id/status",
@@ -203,7 +167,7 @@ router.put(
     entity: "user",
     action: "update",
     description: "User status updated",
-    getEntityId: (req) => req.params.id
+    getEntityId: (req) => req.params.id,
   }),
   (req, res) => {
     res.json({ success: true });
