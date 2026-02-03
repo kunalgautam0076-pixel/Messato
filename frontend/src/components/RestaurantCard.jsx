@@ -21,6 +21,7 @@ const RestaurantCard = ({ restaurant }) => {
     name: restaurant.name,
     price: Number(restaurant.price || 0),
     image: restaurant.image,
+    meal_time: restaurant.meal_time,
   });
 
   // 🔔 Notify Navbar

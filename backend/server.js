@@ -143,7 +143,7 @@ app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/vendor", require("./routes/vendorRoutes"));
 app.use("/api/orders", require("./routes/orderRoutes"));
 app.use("/api/profile", require("./routes/profileRoutes"));
-
+app.use("/api/user",require("./routes/userRoutes"));
 // app.use("/api/payment", require("./routes/paymentRoutes"));
 app.use("/api/payment",require("./routes/paymentRoutes"));
 app.use("/api/subscriptions", require("./routes/subscriptionRoutes"));
@@ -151,6 +151,7 @@ app.use ("/api/menu", require("./routes/menuRoutes"));
 app.use("/api", require("./routes/uploadRoutes"));
 app.use("/api", require("./routes/otpRoutes"));
 app.use("/api/notifications", require("./routes/notificationRoutes"));
+app.use("/api/map",require("./routes/mapRoutes"));
 /* ===== ADMIN ROUTES ===== */
 app.use("/api/admin/auth", require("./routes/adminAuth.routes"));
 

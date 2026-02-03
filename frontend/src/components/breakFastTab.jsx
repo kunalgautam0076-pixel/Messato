@@ -9,14 +9,26 @@ const BreakfastTab = () => {
   const [filteredData, setFilteredData] = useState([]);
 
   useEffect(() => {
+    const stored = localStorage.getItem("USER_LOCATION");
+
+    if (!stored) {
+      console.warn("No user location found");
+      return;
+    }
+
+    const { lat, lng } = JSON.parse(stored);
+
     axios
-      .get("http://localhost:5000/api/menu/breakfast")
+      .get(
+        `http://localhost:5000/api/menu/breakfast/nearby?lat=${lat}&lng=${lng}&radius=1`
+      )
       .then((res) => {
-         console.log("BREAKFAST DATA:", res.data);
         setData(res.data);
         setFilteredData(res.data);
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        console.error("Breakfast nearby error:", err);
+      });
   }, []);
 
   return (
@@ -30,7 +42,10 @@ const BreakfastTab = () => {
           <p>No breakfast options available</p>
         ) : (
           filteredData.map((item) => (
-            <RestaurantCard key={item.id} restaurant={item} />
+            <RestaurantCard
+              key={item.id}
+              restaurant={{ ...item, meal_time: "Breakfast" }}
+            />
           ))
         )}
       </div>
