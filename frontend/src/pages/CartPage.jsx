@@ -2,122 +2,144 @@ import { useNavigate } from "react-router-dom";
 import "./CartPage.css";
 import { useCart } from "../components/useCart";
 import Navbar from "../components/navbar";
-// import { jwtDecode } from "jwt-decode";
-
-import { getValidToken } from "../utils/auth";
-
-// import Footer from "../components/footer";
 
 const CartPage = () => {
   const navigate = useNavigate();
   const { cart, updateQty, clearCart } = useCart();
+
+  const location = JSON.parse(localStorage.getItem("USER_LOCATION") || "{}");
+
+  // ✅ Unique meal times from cart items
+  const mealTimes = [...new Set(cart.map(item => item.meal_time))];
 
   const total = cart.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
   );
 
-  // ✅ PLACE ORDER HANDLER (FIXED)
-const handlePlaceOrder = async () => {
-  try {
-    const token = getValidToken(); // ✅ CENTRALIZED
-
-    if (!token) {
-      alert("Session expired. Please login again.");
-      navigate("/user-login");
-      return;
-    }
-
-    const res = await fetch("http://localhost:5000/api/orders/place", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        cart,
-        total_amount: total,
-      }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      alert(data.message || "Unable to place order");
-      return;
-    }
-
-    clearCart();
-    navigate("/my-orders");
-  } catch (error) {
-    console.error(error);
-    alert("Server error while placing order");
-  }
-};
-
-
+  const handleContinue = () => {
+    clearCart();               // ✅ empty cart
+    navigate("/my-orders");    // ✅ go to orders page
+  };
 
   return (
-    <div><Navbar />
-    <div className="cart-page">
-      <h1>Your Cart</h1>
+    <>
+      <Navbar />
 
-      {cart.length === 0 ? (
-        <p className="empty">Your cart is empty</p>
-      ) : (
-        <>
-          <div className="cart-list">
-            {cart.map((item) => (
-              <div key={item.id} className="cart-item">
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="cart-img"
-                />
+      <div className="cart-page">
+        <h1 className="cart-title">Your Cart</h1>
 
-                <div className="cart-info">
-                  <h4>{item.name}</h4>
-                  <p>₹{item.price}</p>
+        {/* 🟡 EMPTY CART */}
+        {cart.length === 0 ? (
+          <div className="empty-cart">
+            <h2>Your cart is empty 🛒</h2>
+            <p>Add items from Breakfast, Lunch or Dinner</p>
+          </div>
+        ) : (
+          <>
+            <div className="cart-wrapper">
+              {/* 🛒 CART ITEMS */}
+              <div className="cart-list">
+                {cart.map((item, index) => (
+                  <div
+                    key={item.id}
+                    className="cart-item animate-in"
+                    style={{ animationDelay: `${index * 0.08}s` }}
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="cart-img"
+                    />
 
-                  <div className="qty">
-                    <button onClick={() => updateQty(item.id, "dec")}>
-                      −
-                    </button>
-                    <span>{item.quantity}</span>
-                    <button onClick={() => updateQty(item.id, "inc")}>
-                      +
-                    </button>
+                    <div className="cart-info">
+                      <h4 className="item-name">{item.name}</h4>
+
+                      {/* ✅ MEAL TIME BADGE */}
+                      <span
+                        className={`meal-pill ${item.meal_time?.toLowerCase()}`}
+                      >
+                        {item.meal_time}
+                      </span>
+
+                      <strong className="price">₹{item.price}</strong>
+                    </div>
+
+                    <div className="qty">
+                      <button onClick={() => updateQty(item.id, "dec")}>−</button>
+                      <span>{item.quantity}</span>
+                      <button onClick={() => updateQty(item.id, "inc")}>+</button>
+                    </div>
                   </div>
+                ))}
+              </div>
+
+              {/* 📦 ORDER SUMMARY */}
+              <div className="summary-card animate-in">
+                <h3>Order Summary</h3>
+
+                <div className="summary-row">
+                  <span>Total items</span>
+                  <span>{cart.length}</span>
                 </div>
 
-                <strong className="item-total">
-                  ₹{item.price * item.quantity}
-                </strong>
+                <div className="summary-row">
+                  <span>Subtotal</span>
+                  <span>₹{total}</span>
+                </div>
+
+                <p className="summary-note">
+                  Taxes & charges will be calculated at checkout
+                </p>
               </div>
-            ))}
-          </div>
 
-          <div className="cart-footer">
-            <h2>Total: ₹{total}</h2>
+              {/* 📍 DELIVERY INFO */}
+              <div className="delivery-card animate-in">
+                <h3>Delivery Details</h3>
 
-            <div className="cart-actions">
-              <button className="clear-btn" onClick={clearCart}>
-                Clear Cart
-              </button>
+                <div className="delivery-row">
+                  <span>📍 Address</span>
+                  <p>{location.address || "Location not set"}</p>
+                </div>
 
-              <button
-                className="checkout-btn"
-                onClick={handlePlaceOrder}
-              >
-                Place Order
+                <div className="delivery-row">
+                   <span>🍽 Meal time</span>
+
+  {mealTimes.length === 0 ? (
+    <p className="muted">Not specified</p>
+  ) : mealTimes.length === 1 ? (
+    <p>{mealTimes[0]}</p>
+  ) : (
+    <div className="meal-tags">
+      {mealTimes.map(mt => (
+        <span
+          key={mt}
+          className={`meal-tag ${mt.toLowerCase()}`}
+        >
+          {mt}
+        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* 🔵 STICKY CHECKOUT BAR */}
+            <div className="checkout-bar">
+              <div className="checkout-total">
+                <span>Total</span>
+                <strong>₹{total}</strong>
+              </div>
+
+              <button className="checkout-btn" onClick={handleContinue}>
+                Continue
               </button>
             </div>
-          </div>
-        </>
-      )}
-    </div>
-    {/* <Footer/> */}
-    </div>
+          </>
+        )}
+      </div>
+    </>
   );
 };
 

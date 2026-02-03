@@ -2,7 +2,11 @@ import { useState, useEffect } from "react";
 import { CartContext } from "./CartContext";
 
 const CartProvider = ({ children }) => {
-  const user = typeof window !== "undefined" ? JSON.parse(localStorage.getItem("user")) : null;
+  const user =
+    typeof window !== "undefined"
+      ? JSON.parse(localStorage.getItem("user"))
+      : null;
+
   const cartKey = user ? `cart_${user.id}` : "cart_guest";
 
   const [cart, setCart] = useState(() => {
@@ -20,42 +24,74 @@ const CartProvider = ({ children }) => {
     window.dispatchEvent(new Event("cart-updated"));
   }, [cart, cartKey]);
 
+  /* =========================
+     ✅ ADD TO CART (FIXED)
+  ========================== */
   const addToCart = (item) => {
     if (!item || !item.id) return;
 
     setCart((prev) => {
       const existing = prev.find((c) => c.id === item.id);
+
       if (existing) {
         return prev.map((c) =>
           c.id === item.id
-            ? { ...c, quantity: c.quantity + 1 }
+            ? {
+                ...c,
+                quantity: c.quantity + 1, // ✅ keep meal_time intact
+              }
             : c
         );
       }
-      return [...prev, { ...item, quantity: 1 }];
+
+      return [
+        ...prev,
+        {
+          ...item,
+          quantity: 1,
+          meal_time: item.meal_time || "Unknown", // ✅ GUARANTEED
+          
+        },
+      ];
     });
   };
 
+  /* =========================
+     UPDATE QUANTITY
+  ========================== */
   const updateQty = (id, type) => {
     setCart((prev) =>
       prev
         .map((item) =>
           item.id === id
-            ? { ...item, quantity: type === "inc" ? item.quantity + 1 : item.quantity - 1 }
+            ? {
+                ...item,
+                quantity:
+                  type === "inc"
+                    ? item.quantity + 1
+                    : item.quantity - 1,
+              }
             : item
         )
         .filter((item) => item.quantity > 0)
     );
   };
 
+  /* =========================
+     CLEAR CART
+  ========================== */
   const clearCart = () => {
-    if (typeof window !== "undefined") localStorage.removeItem(cartKey);
+    if (typeof window !== "undefined") {
+      localStorage.removeItem(cartKey);
+      window.dispatchEvent(new Event("cart-updated"));
+    }
     setCart([]);
-    if (typeof window !== "undefined") window.dispatchEvent(new Event("cart-updated"));
   };
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, updateQty, clearCart }}>
+    <CartContext.Provider
+      value={{ cart, addToCart, updateQty, clearCart }}
+    >
       {children}
     </CartContext.Provider>
   );

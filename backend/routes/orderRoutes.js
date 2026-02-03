@@ -50,8 +50,23 @@ router.get("/my-orders", verifyToken, async (req, res) => {
 router.post("/place", verifyToken, async (req, res) => {
   try {
     const userId = req.user.id;
-    const { cart, total_amount } = req.body;
 
+    let {
+      cart,
+      total_amount,
+      meal_time,
+      address,
+      order_date,
+      payment_method,
+      order_type
+    } = req.body;
+
+    // 🧪 DEBUG (keep for now)
+    console.log("ORDER BODY 👉", req.body);
+
+    /* =========================
+       BASIC VALIDATION
+    ========================= */
     if (!Array.isArray(cart) || cart.length === 0) {
       return res.status(400).json({ message: "Cart is empty" });
     }
@@ -61,20 +76,81 @@ router.post("/place", verifyToken, async (req, res) => {
       return res.status(400).json({ message: "Vendor not found" });
     }
 
+    /* =========================
+       FETCH USER LOCATION (ADDRESS)
+    ========================= */
+    if (!address) {
+      const [[user]] = await db.query(
+        "SELECT location FROM users WHERE id = ?",
+        [userId]
+      );
+
+      if (!user || !user.location) {
+        return res.status(400).json({
+          message: "User address not found"
+        });
+      }
+
+      address = user.location; // ✅ AUTO-FILL
+    }
+
+    /* =========================
+       MEAL TIME FALLBACK
+    ========================= */
+    if (!meal_time) {
+      return res.status(400).json({
+        message: "Meal time missing (Breakfast / Lunch / Dinner)"
+      });
+    }
+
+    /* =========================
+       ORDER DATE DEFAULT
+    ========================= */
+    if (!order_date) {
+      order_date = new Date().toISOString().slice(0, 10);
+    }
+
+    /* =========================
+       INSERT ORDER (FIXED)
+    ========================= */
     const [orderResult] = await db.query(
-      `INSERT INTO orders
-       (user_id, vendor_id, total_amount, address, meal_time, order_date, payment_status, status)
-       VALUES (?, ?, ?, 'Nagpur', 'Lunch', NOW(), 'Pending', 'Pending')`,
-      [userId, vendor_id, total_amount]
+      `INSERT INTO orders (
+        user_id,
+        vendor_id,
+        total_amount,
+        meal_time,
+        address,
+        order_date,
+        payment_status,
+        payment_method,
+        order_type,
+        status
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        userId,
+        vendor_id,
+        total_amount,
+        meal_time,
+        address,
+        order_date,
+        "Pending",
+        payment_method || "COD",
+        order_type || "One-Time",
+        "Pending"
+      ]
     );
 
     const orderId = orderResult.insertId;
 
+    /* =========================
+       INSERT ORDER ITEMS
+    ========================= */
     const orderItems = cart.map(item => [
       orderId,
       item.id,
       item.quantity,
-      item.price,
+      item.price
     ]);
 
     await db.query(
@@ -84,8 +160,9 @@ router.post("/place", verifyToken, async (req, res) => {
     );
 
     res.status(201).json({
+      success: true,
       message: "Order placed successfully",
-      order_id: orderId,
+      order_id: orderId
     });
 
   } catch (err) {
@@ -93,6 +170,8 @@ router.post("/place", verifyToken, async (req, res) => {
     res.status(500).json({ message: "Unable to place order" });
   }
 });
+
+
 
 /* =========================
    PAYMENT SUCCESS

@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "../components/navbar";
 import MealTab from "../components/MealTab";
 import InspirationCarousel from "../components/InspirationCarousel";
-// import FilterTab from "../components/filterbar";
 
 import LunchTab from "../components/LunchTab";
 import BreakfastTab from "../components/breakFastTab";
@@ -26,21 +25,23 @@ const UserDashboard = () => {
   const lunchRef = useRef(null);
   const dinnerRef = useRef(null);
 
-  /* ✅ CHECK LOCATION + FETCH VENDORS */
+  /* =========================
+     1️⃣ READ LOCATION + FETCH VENDORS (1 KM)
+  ========================== */
   useEffect(() => {
-    const location = JSON.parse(localStorage.getItem("userLocation"));
+    const location = JSON.parse(localStorage.getItem("USER_LOCATION"));
 
     if (!location) {
-      navigate("/select-location");
+      navigate("/select-location", { replace: true });
       return;
     }
 
     fetch(
-      `http://localhost:5000/vendors/nearby?lat=${location.lat}&lng=${location.lng}`
+      `http://localhost:5000/api/tiffin/nearby?lat=${location.lat}&lng=${location.lng}&radius=1`
     )
       .then((res) => res.json())
       .then((data) => {
-        setVendors(data);
+        setVendors(data.services || []);
         setLoading(false);
       })
       .catch((err) => {
@@ -49,7 +50,9 @@ const UserDashboard = () => {
       });
   }, [navigate]);
 
-  /* ✅ Smooth scroll ONLY for meal tabs */
+  /* =========================
+     2️⃣ SMOOTH SCROLL ON TAB CHANGE
+  ========================== */
   useEffect(() => {
     const refMap = {
       breakfast: breakfastRef,
@@ -67,8 +70,23 @@ const UserDashboard = () => {
     }
   }, [activeTab]);
 
+  /* =========================
+     3️⃣ FILTER VENDORS BY MEAL
+  ========================== */
+  const breakfastVendors = vendors.filter(
+    (v) => v.meal_type === "breakfast"
+  );
+
+  const lunchVendors = vendors.filter(
+    (v) => v.meal_type === "lunch"
+  );
+
+  const dinnerVendors = vendors.filter(
+    (v) => v.meal_type === "dinner"
+  );
+
   if (loading) {
-    return <p style={{ textAlign: "center" }}>Loading nearby vendors...</p>;
+    return <p style={{ textAlign: "center" }}>Loading nearby vendors…</p>;
   }
 
   return (
@@ -76,19 +94,14 @@ const UserDashboard = () => {
       <Navbar />
       <MealTab activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      {MEAL_TABS.includes(activeTab) && (
-        <>
-          {/* <FilterTab /> */}
-          <InspirationCarousel />
-        </>
-      )}
+      {MEAL_TABS.includes(activeTab) && <InspirationCarousel />}
 
       <div className="dashboard-content">
         {/* BREAKFAST */}
         {activeTab === "breakfast" && (
           <section ref={breakfastRef}>
             <div className="fade-in">
-              <BreakfastTab vendors={vendors} />
+              <BreakfastTab vendors={breakfastVendors} />
             </div>
           </section>
         )}
@@ -97,7 +110,7 @@ const UserDashboard = () => {
         {activeTab === "lunch" && (
           <section ref={lunchRef}>
             <div className="fade-in">
-              <LunchTab vendors={vendors} />
+              <LunchTab vendors={lunchVendors} />
             </div>
           </section>
         )}
@@ -106,7 +119,7 @@ const UserDashboard = () => {
         {activeTab === "dinner" && (
           <section ref={dinnerRef}>
             <div className="fade-in">
-              <DinnerTab vendors={vendors} />
+              <DinnerTab vendors={dinnerVendors} />
             </div>
           </section>
         )}
