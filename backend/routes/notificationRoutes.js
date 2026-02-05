@@ -28,7 +28,7 @@ router.get("/", verifyToken, async (req, res) => {
 
     const userId = req.user.id;
 
-    const [rows] = await db.promise().query(
+    const [rows] = await db.query(
       `
       SELECT 
         id,

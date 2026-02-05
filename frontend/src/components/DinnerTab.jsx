@@ -15,7 +15,7 @@ const DinnerTab = () => {
         setData(res.data);
         setFilteredData(res.data);
       })
-      .catch((err) => console.error(err));
+      .catch((err) => console.error("Dinner fetch error:", err));
   }, []);
 
   return (
