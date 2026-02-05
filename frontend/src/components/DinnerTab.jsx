@@ -29,7 +29,7 @@ const DinnerTab = () => {
           <p>No dinner options found</p>
         ) : (
           filteredData.map((item) => (
-            <RestaurantCard key={item.id} restaurant={item} />
+            <RestaurantCard key={item.id} restaurant={item} mealTime="Dinner" />
           ))
         )}
       </div>

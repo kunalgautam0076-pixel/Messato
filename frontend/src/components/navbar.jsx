@@ -4,11 +4,11 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { FaBoxOpen, FaShoppingCart } from "react-icons/fa";
 import { CiBellOn } from "react-icons/ci";
 import { useCart } from "./useCart";
-import { io } from "socket.io-client";
+// import { io } from "socket.io-client";
 
-const socket = io("http://localhost:5000", {
-  withCredentials: true,
-});
+// const socket = io("http://localhost:5000", {
+//   withCredentials: true,
+// });
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -63,7 +63,7 @@ const Navbar = () => {
       const parsed = JSON.parse(stored);
       if (parsed?.address) return parsed.address;
     } catch {
-      console.error("Invalid USER_LOCATION in localStorage");
+      console.log("Failed to parse stored location");
     }
   }
 
@@ -78,7 +78,9 @@ const Navbar = () => {
   const notificationRef = useRef(null);
 
   const userInitial = user?.name?.charAt(0).toUpperCase() || "";
-
+const handleLogoClick = () => {
+    navigate(isLoggedIn ? "/user-dashboard" : "/");
+  };// 
   /* =====================
      STEP 3️⃣ LOAD SAVED LOCATION (IMPORTANT)
   ===================== */
@@ -96,6 +98,7 @@ const Navbar = () => {
 //     setLocation(user.location);
 //   }
 // }, [user]);
+
 
 
   /* =====================
@@ -126,19 +129,19 @@ const Navbar = () => {
   /* =====================
      SOCKET NOTIFICATIONS
   ===================== */
-  useEffect(() => {
-    if (!user?.id) return;
+  // useEffect(() => {
+  //   if (!user?.id) return;
 
-    socket.emit("join", user.id);
+  //   socket.emit("join", user.id);
 
-    socket.on("new_notification", notification => {
-      setNotifications(prev => [notification, ...prev]);
-    });
+  //   socket.on("new_notification", notification => {
+  //     setNotifications(prev => [notification, ...prev]);
+  //   });
 
-    return () => {
-      socket.off("new_notification");
-    };
-  }, [user?.id]);
+  //   return () => {
+  //     socket.off("new_notification");
+  //   };
+  // }, [user?.id]);
 
   /* =====================
      MARK ALL AS READ
@@ -242,7 +245,7 @@ const Navbar = () => {
   return (
     <>
       <nav className="navbar">
-        <div className="nav-logo" onClick={() => navigate("/user-dashboard")}>
+        <div className="nav-logo" onClick={handleLogoClick}>
           Messato
         </div>
 
@@ -263,6 +266,23 @@ const Navbar = () => {
         </div>
 
         <div className="nav-actions">
+          {!isLoggedIn && (
+    <div className="auth-buttons">
+      <button
+        className="login-btn user-login"
+        onClick={() => navigate("/user-login")}
+      >
+        User Login
+      </button>
+
+      <button
+        className="login-btn vendor-login"
+        onClick={() => navigate("/vendor-auth")}
+      >
+        Vendor Login
+      </button>
+    </div>
+  )}
           {isLoggedIn && (
             <>
               <button

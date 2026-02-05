@@ -135,8 +135,8 @@ router.post("/place", verifyToken, async (req, res) => {
         address,
         order_date,
         "Pending",
-        payment_method || "COD",
-        order_type || "One-Time",
+        payment_method,
+        order_type,
         "Pending"
       ]
     );
