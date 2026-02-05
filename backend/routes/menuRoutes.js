@@ -31,7 +31,7 @@ router.get("/:mealType", async (req, res) => {
       return res.status(400).json({ message: "Invalid meal type" });
     }
 
-    const [rows] = await db.promise().query(
+    const [rows] = await db.query(
       `
       SELECT
         m.id AS id,
@@ -66,7 +66,7 @@ router.get("/item/:id", async (req, res) => {
   try {
     const { id } = req.params;
 
-    const [rows] = await db.promise().query(
+    const [rows] = await db.query(
       `
       SELECT
         m.id AS id,
@@ -99,6 +99,8 @@ router.get("/item/:id", async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
+
+
 
 
 module.exports = router;

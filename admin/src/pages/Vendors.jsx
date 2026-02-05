@@ -1,6 +1,145 @@
 import { useEffect, useState } from "react";
 import API from "../services/api";
 import "./Vendors.css";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+
+
+
+
+
+
+const downloadVendorPDF = async (vendor) => {
+  try {
+    const doc = new jsPDF("p", "mm", "a4");
+    let y = 20;
+
+    /* ======================
+       PROFILE HEADER CARD
+    ====================== */
+
+
+    
+
+    // Card background
+// ===== PROFILE IMAGE (FIXED & GUARANTEED) =====
+let imageLoaded = false;
+
+if (vendor.profile_image) {
+  try {
+    const imgUrl = fileUrl(vendor.profile_image);
+
+    const response = await fetch(imgUrl, { mode: "cors" });
+    const blob = await response.blob();
+
+    const base64 = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+
+    const format = base64.includes("png") ? "PNG" : "JPEG";
+
+    doc.addImage(base64, format, 18, 18, 34, 34);
+    imageLoaded = true;
+  } catch (err) {
+    console.warn("Image failed, fallback avatar");
+  }
+}
+
+if (!imageLoaded) {
+  doc.setFillColor(200, 215, 255);
+  doc.circle(35, 35, 17, "F");
+  doc.setFontSize(20);
+  doc.setTextColor(30, 64, 175);
+  doc.text(
+    (vendor.shop_name || "V")[0].toUpperCase(),
+    31,
+    41
+  );
+}
+
+
+    // Text info
+    doc.setFontSize(18);
+    doc.setTextColor(17, 24, 39);
+    doc.text(vendor.shop_name || "Vendor Name", 55, 25);
+
+    doc.setFontSize(12);
+    doc.setTextColor(90);
+    doc.text(`Owner: ${vendor.owner_name || "-"}`, 55, 32);
+
+    // Status
+    doc.setTextColor(0);
+    doc.text(`Status: ${vendor.status || "-"}`, 55, 39);
+
+    y = 60;
+
+    /* ======================
+       BASIC DETAILS
+    ====================== */
+    autoTable(doc, {
+      startY: y,
+      head: [["Field", "Value"]],
+      body: [
+        ["Email", vendor.email || "-"],
+        ["Phone", vendor.phone || "-"],
+        ["Experience", vendor.experience || "-"],
+        ["Description", vendor.description || "-"],
+        ["Location", vendor.location || "-"],
+        ["Town", vendor.town || "-"],
+        ["Service Radius", `${vendor.service_radius || "-"} km`],
+      ],
+    });
+
+    y = doc.lastAutoTable.finalY + 8;
+
+    /* ======================
+       FOOD & MEALS
+    ====================== */
+    autoTable(doc, {
+      startY: y,
+      head: [["Category", "Details"]],
+      body: [
+        ["Cuisine", vendor.cuisine || "-"],
+        ["Onion / Garlic", vendor.onion_garlic || "-"],
+        ["Operating Days", vendor.operating_days || "-"],
+        ["Breakfast", vendor.breakfast ? "Yes" : "No"],
+        ["Lunch", vendor.lunch ? "Yes" : "No"],
+        ["Dinner", vendor.dinner ? "Yes" : "No"],
+      ],
+    });
+
+    y = doc.lastAutoTable.finalY + 8;
+
+    /* ======================
+       BANK DETAILS
+    ====================== */
+    autoTable(doc, {
+      startY: y,
+      head: [["Bank Field", "Value"]],
+      body: [
+        ["Account Holder", vendor.account_holder || "-"],
+        ["Bank Name", vendor.bank_name || "-"],
+        ["Account Number", vendor.account_number || "-"],
+        ["IFSC", vendor.ifsc_code || "-"],
+        ["Branch", vendor.branch_name || "-"],
+      ],
+    });
+
+    /* ======================
+       SAVE
+    ====================== */
+    doc.save(`${vendor.shop_name || "vendor"}_profile.pdf`);
+  } catch (err) {
+    console.error("PDF FAILED:", err);
+    alert("PDF download failed");
+  }
+};
+
+
+
 
 const Vendors = () => {
   const [vendors, setVendors] = useState([]);
@@ -10,6 +149,47 @@ const Vendors = () => {
   // 🔹 suspend reason states
   const [showReason, setShowReason] = useState(false);
   const [reason, setReason] = useState("");
+  const [previewDoc, setPreviewDoc] = useState(null);
+
+  const [previewName, setPreviewName] = useState("");
+  const [zoom, setZoom] = useState(1);
+
+
+const downloadFile = async (url) => {
+  try {
+    const response = await fetch(url);
+    const blob = await response.blob();
+
+    const blobUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = blobUrl;
+    link.download = url.split("/").pop() || "document";
+    document.body.appendChild(link);
+    link.click();
+
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(blobUrl);
+  } catch (err) {
+    alert("Download failed");
+    console.error(err);
+  }
+};
+
+
+const isPdf = (url) => {
+  return url?.toLowerCase().endsWith(".pdf");
+};
+
+const openPreview = (url, name) => {
+  setPreviewDoc(url);
+  setPreviewName(name);
+  setZoom(1); // reset zoom every time
+};
+
+
+
+
 
   // ✅ ADD: helper for files (DOCUMENT IMAGES FIX)
   // ✅ FILE URL RESOLVER (Cloudinary + Local support)
@@ -76,6 +256,7 @@ const fileUrl = (path) => {
     }
   };
 
+  
   /* =========================
      APPROVE VENDOR
   ========================= */
@@ -140,6 +321,7 @@ const fileUrl = (path) => {
 
 
 
+
   return (
     <div className="vendors-page">
       <h2>Vendor Management</h2>
@@ -186,6 +368,7 @@ const fileUrl = (path) => {
         ))}
       </div>
 
+
       {/* ================= DRAWER ================= */}
       {selected && (
         <div className="drawer-overlay" onClick={() => setSelected(null)}>
@@ -193,13 +376,31 @@ const fileUrl = (path) => {
             <h3>Vendor Details</h3>
 
             {/* BASIC INFO */}
-            <div className="vd-header">
-              <div className="avatar">{selected.shop_name?.[0]}</div>
-              <div>
-                <strong>{selected.shop_name}</strong>
-                <p>{selected.owner_name}</p>
-              </div>
-            </div>
+           <div className="vd-header">
+  <div className="avatar">
+    {selected.profile_image ? (
+      <img
+        src={fileUrl(selected.profile_image)}
+        alt={selected.shop_name}
+      />
+    ) : (
+      <span>{selected.shop_name?.[0]}</span>
+    )}
+  </div>
+
+  <div className="vd-basic">
+    <div className="vd-title-row">
+      <strong>{selected.shop_name}</strong>
+
+      {/* STATUS BADGE */}
+      <span className={`status-badge ${selected.status}`}>
+        {selected.status}
+      </span>
+    </div>
+
+    <p>{selected.owner_name}</p>
+  </div>
+</div>
 
             <p><b>Email:</b> {selected.email || "-"}</p>
             <p><b>Phone:</b> {selected.phone || "-"}</p>
@@ -233,48 +434,142 @@ const fileUrl = (path) => {
             <p>Lunch: {selected.lunch ? "Yes" : "No"}</p>
             <p>Dinner: {selected.dinner ? "Yes" : "No"}</p>
 
-            {/* DOCUMENTS */}
-           <hr />
+ {/* DOCUMENTS */}
+{/* DOCUMENTS */}
+{/* DOCUMENTS */}
+<hr />
 <h4>Documents</h4>
 
-<div className="doc-grid">
-  {fileUrl(selected.profile_image) && (
-    <img
-      src={fileUrl(selected.profile_image)}
-      alt="Profile"
-      className="doc-img"
-      onClick={() => window.open(fileUrl(selected.profile_image))}
-    />
-  )}
+<div className="documents-box">
+  <div className="doc-list">
 
-  {fileUrl(selected.fssai_certificate) && (
-    <img
-      src={fileUrl(selected.fssai_certificate)}
-      alt="FSSAI"
-      className="doc-img"
-      onClick={() => window.open(fileUrl(selected.fssai_certificate))}
-    />
-  )}
+    {selected.profile_image && (
+      <div className="doc-row">
+        <span>Profile Image</span>
+        <button
+          onClick={() =>
+            openPreview(
+              fileUrl(selected.profile_image),
+              "Profile Image"
+            )
+          }
+        >
+          View Document
+        </button>
+      </div>
+    )}
 
-  {fileUrl(selected.gst_certificate) && (
-    <img
-      src={fileUrl(selected.gst_certificate)}
-      alt="GST"
-      className="doc-img"
-      onClick={() => window.open(fileUrl(selected.gst_certificate))}
-    />
-  )}
+    {selected.fssai_certificate && (
+      <div className="doc-row">
+        <span>FSSAI Certificate</span>
+        <button
+          onClick={() =>
+            openPreview(
+              fileUrl(selected.fssai_certificate),
+              "FSSAI Certificate"
+            )
+          }
+        >
+          View Document
+        </button>
+      </div>
+    )}
 
-  {fileUrl(selected.shop_act_license) && (
-    <img
-      src={fileUrl(selected.shop_act_license)}
-      alt="Shop Act"
-      className="doc-img"
-      onClick={() => window.open(fileUrl(selected.shop_act_license))}
-    />
-  )}
+    {selected.gst_certificate && (
+      <div className="doc-row">
+        <span>GST Certificate</span>
+        <button
+          onClick={() =>
+            openPreview(
+              fileUrl(selected.gst_certificate),
+              "GST Certificate"
+            )
+          }
+        >
+          View Document
+        </button>
+      </div>
+    )}
+
+    {selected.shop_act_license && (
+      <div className="doc-row">
+        <span>Shop Act License</span>
+        <button
+          onClick={() =>
+            openPreview(
+              fileUrl(selected.shop_act_license),
+              "Shop Act License"
+            )
+          }
+        >
+          View Document
+        </button>
+      </div>
+    )}
+
+  </div>
 </div>
 
+
+{/* ============ DOCUMENT PREVIEW MODAL ============ */}
+{/* ============ DOCUMENT PREVIEW MODAL ============ */}
+{/* ============ DOCUMENT PREVIEW MODAL ============ */}
+{previewDoc && (
+  <div
+    className="preview-overlay"
+    onClick={() => setPreviewDoc(null)}
+  >
+    <div
+      className="preview-modal"
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* HEADER */}
+      <div className="preview-header">
+        <button
+          className="preview-download"
+          onClick={() => downloadFile(previewDoc)}
+        >
+          ⬇ Download
+        </button>
+
+        <div className="preview-title">
+          {previewName}
+        </div>
+
+        <button
+          className="preview-close"
+          onClick={() => setPreviewDoc(null)}
+        >
+          ✕
+        </button>
+      </div>
+
+      {/* ZOOM CONTROLS (IMAGES ONLY) */}
+      {!isPdf(previewDoc) && (
+        <div className="zoom-controls">
+          <button onClick={() => setZoom(z => Math.min(z + 0.2, 3))}>➕</button>
+          <button onClick={() => setZoom(z => Math.max(z - 0.2, 0.5))}>➖</button>
+          <button onClick={() => setZoom(1)}>Reset</button>
+        </div>
+      )}
+
+      {/* CONTENT */}
+      <div className="preview-content">
+        {isPdf(previewDoc) ? (
+          <iframe src={previewDoc} title={previewName} />
+        ) : (
+          <img
+            src={previewDoc}
+            alt={previewName}
+            style={{ transform: `scale(${zoom})` }}
+          />
+        )}
+      </div>
+    </div>
+  </div>
+
+  
+)}
 
             {/* BANK DETAILS */}
             <hr />
@@ -312,9 +607,19 @@ const fileUrl = (path) => {
               </button>
             )}
 
+            <button
+  className="approve-btn"
+  onClick={() => downloadVendorPDF(selected)}
+>
+  ⬇ Download Vendor Profile (PDF)
+</button>
+
+
             <button className="close" onClick={() => setSelected(null)}>
               Close
             </button>
+
+            
           </div>
         </div>
       )}

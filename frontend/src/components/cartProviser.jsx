@@ -25,7 +25,7 @@ const CartProvider = ({ children }) => {
   }, [cart, cartKey]);
 
   /* =========================
-     ✅ ADD TO CART (FIXED)
+     ✅ ADD TO CART (FINAL FIX)
   ========================== */
   const addToCart = (item) => {
     if (!item || !item.id) return;
@@ -36,10 +36,7 @@ const CartProvider = ({ children }) => {
       if (existing) {
         return prev.map((c) =>
           c.id === item.id
-            ? {
-                ...c,
-                quantity: c.quantity + 1, // ✅ keep meal_time intact
-              }
+            ? { ...c, quantity: c.quantity + 1 }
             : c
         );
       }
@@ -49,16 +46,12 @@ const CartProvider = ({ children }) => {
         {
           ...item,
           quantity: 1,
-          meal_time: item.meal_time || "Unknown", // ✅ GUARANTEED
-          
+          meal_time: item.meal_time, // ✅ NO FALLBACK
         },
       ];
     });
   };
 
-  /* =========================
-     UPDATE QUANTITY
-  ========================== */
   const updateQty = (id, type) => {
     setCart((prev) =>
       prev
@@ -77,9 +70,6 @@ const CartProvider = ({ children }) => {
     );
   };
 
-  /* =========================
-     CLEAR CART
-  ========================== */
   const clearCart = () => {
     if (typeof window !== "undefined") {
       localStorage.removeItem(cartKey);

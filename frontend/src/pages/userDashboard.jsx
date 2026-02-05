@@ -26,7 +26,7 @@ const UserDashboard = () => {
   const dinnerRef = useRef(null);
 
   /* =========================
-     1️⃣ READ LOCATION + FETCH VENDORS (1 KM)
+     1️⃣ READ LOCATION + FETCH NEARBY VENDORS
   ========================== */
   useEffect(() => {
     const location = JSON.parse(localStorage.getItem("USER_LOCATION"));
@@ -37,9 +37,13 @@ const UserDashboard = () => {
     }
 
     fetch(
-      `http://localhost:5000/api/tiffin/nearby?lat=${location.lat}&lng=${location.lng}&radius=1`
+      `http://localhost:5000/api/map/nearby?lat=${location.lat}&lng=${location.lng}&radius=1`,
+      { credentials: "include" }
     )
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to fetch vendors");
+        return res.json();
+      })
       .then((data) => {
         setVendors(data.services || []);
         setLoading(false);
@@ -74,15 +78,15 @@ const UserDashboard = () => {
      3️⃣ FILTER VENDORS BY MEAL
   ========================== */
   const breakfastVendors = vendors.filter(
-    (v) => v.meal_type === "breakfast"
+    (v) => v.meal_type?.toLowerCase() === "breakfast"
   );
 
   const lunchVendors = vendors.filter(
-    (v) => v.meal_type === "lunch"
+    (v) => v.meal_type?.toLowerCase() === "lunch"
   );
 
   const dinnerVendors = vendors.filter(
-    (v) => v.meal_type === "dinner"
+    (v) => v.meal_type?.toLowerCase() === "dinner"
   );
 
   if (loading) {
@@ -97,7 +101,6 @@ const UserDashboard = () => {
       {MEAL_TABS.includes(activeTab) && <InspirationCarousel />}
 
       <div className="dashboard-content">
-        {/* BREAKFAST */}
         {activeTab === "breakfast" && (
           <section ref={breakfastRef}>
             <div className="fade-in">
@@ -106,7 +109,6 @@ const UserDashboard = () => {
           </section>
         )}
 
-        {/* LUNCH */}
         {activeTab === "lunch" && (
           <section ref={lunchRef}>
             <div className="fade-in">
@@ -115,7 +117,6 @@ const UserDashboard = () => {
           </section>
         )}
 
-        {/* DINNER */}
         {activeTab === "dinner" && (
           <section ref={dinnerRef}>
             <div className="fade-in">

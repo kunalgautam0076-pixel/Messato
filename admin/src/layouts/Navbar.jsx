@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import "./adminLayout.css";
 import { FaBell, FaUserCircle, FaSignOutAlt } from "react-icons/fa";
@@ -9,13 +8,14 @@ const Navbar = ({ setOpen }) => {
   const [count, setCount] = useState(0);
   const [openBox, setOpenBox] = useState(false);
   const [notifications, setNotifications] = useState([]);
+
   const [admin, setAdmin] = useState({
     name: "Admin",
-    email: "admin@messato.com"
+    email: "admin@messato.com",
   });
 
   /* =====================
-     🔐 LOAD ADMIN FROM TOKEN (SAFE)
+     🔐 LOAD ADMIN FROM TOKEN (FIXED + SAFE)
   ====================== */
   useEffect(() => {
     const token = localStorage.getItem("adminToken");
@@ -28,40 +28,42 @@ const Navbar = ({ setOpen }) => {
     try {
       const decoded = jwtDecode(token);
 
+      // ✅ FIX: support ALL possible payload shapes
       setAdmin({
-        name: decoded?.name || "Admin",
-        email: decoded?.email || "admin@messato.com"
+        name:
+          decoded?.name ||
+          decoded?.username ||
+          decoded?.email?.split("@")[0] ||
+          "Admin",
+
+        email:
+          decoded?.email ||
+          decoded?.adminEmail ||
+          "admin@messato.com",
       });
     } catch (err) {
-      console.warn("Invalid admin token");
+      console.warn("❌ Invalid admin token");
       localStorage.removeItem("adminToken");
       window.location.href = "/admin-login";
     }
   }, []);
 
   /* =====================
-     🚪 LOGOUT
+     🚪 LOGOUT (UNCHANGED)
   ====================== */
-  // const logout = () => {
-  //   localStorage.removeItem("adminToken");
-  //   window.location.href = "/admin-login";
-  // };
-
-
   const logout = async () => {
-  try {
-    await API.post("/admin/audit/logout"); // ✅ AUDIT LOG
-  } catch (err) {
-    // silent fail
-  }
+    try {
+      await API.post("/admin/audit/logout"); // ✅ AUDIT LOG
+    } catch (err) {
+      // silent fail
+    }
 
-  localStorage.removeItem("adminToken");
-  window.location.href = "/admin-login";
-};
-
+    localStorage.removeItem("adminToken");
+    window.location.href = "/admin-login";
+  };
 
   /* =====================
-     🔔 FETCH NOTIFICATION COUNT (SAFE)
+     🔔 FETCH NOTIFICATION COUNT
   ====================== */
   useEffect(() => {
     let intervalId;
@@ -73,8 +75,8 @@ const Navbar = ({ setOpen }) => {
 
         const res = await API.get("/admin/notifications/count", {
           headers: {
-            Authorization: `Bearer ${token}`
-          }
+            Authorization: `Bearer ${token}`,
+          },
         });
 
         setCount(res?.data?.count || 0);
@@ -103,8 +105,8 @@ const Navbar = ({ setOpen }) => {
 
         const res = await API.get("/admin/notifications", {
           headers: {
-            Authorization: `Bearer ${token}`
-          }
+            Authorization: `Bearer ${token}`,
+          },
         });
 
         setNotifications(res.data || []);
@@ -128,8 +130,8 @@ const Navbar = ({ setOpen }) => {
         {},
         {
           headers: {
-            Authorization: `Bearer ${token}`
-          }
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 
@@ -199,17 +201,12 @@ const Navbar = ({ setOpen }) => {
         {/* 👤 ADMIN INFO */}
         <div className="admin-badge">
           <FaUserCircle />
-          <span>{admin.email}</span>
+          <span title={admin.email}>{admin.email}</span>
         </div>
 
-        {/* 🚪 LOGOUT */}
-        <button className="navbar-logout" onClick={logout}>
-          <FaSignOutAlt /> Logout
-        </button>
       </div>
     </header>
   );
 };
 
 export default Navbar;
-

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import RestaurantCard from "./RestaurantCard";
+import RestaurantCard from "../components/RestaurantCard";
 import FilterBar from "../components/filterbar";
 import "./LunchTab.css";
 
@@ -15,7 +15,7 @@ const LunchTab = ({ onAddToCart }) => {
         setData(res.data);
         setFilteredData(res.data);
       })
-      .catch((err) => console.error(err));
+      .catch((err) => console.error("Lunch fetch error:", err));
   }, []);
 
   return (
@@ -32,6 +32,7 @@ const LunchTab = ({ onAddToCart }) => {
             <RestaurantCard
               key={restaurant.id}
               restaurant={restaurant}
+              mealTime="Lunch"
               onAddToCart={onAddToCart}
             />
           ))

@@ -15,7 +15,7 @@ const DinnerTab = () => {
         setData(res.data);
         setFilteredData(res.data);
       })
-      .catch((err) => console.error(err));
+      .catch((err) => console.error("Dinner fetch error:", err));
   }, []);
 
   return (
@@ -29,7 +29,7 @@ const DinnerTab = () => {
           <p>No dinner options found</p>
         ) : (
           filteredData.map((item) => (
-            <RestaurantCard key={item.id} restaurant={item} />
+            <RestaurantCard key={item.id} restaurant={item} mealTime="Dinner" />
           ))
         )}
       </div>
