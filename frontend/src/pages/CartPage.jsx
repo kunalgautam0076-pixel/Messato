@@ -23,54 +23,6 @@ const CartPage = () => {
     0
   );
 
-  // ✅ PLACE ORDER HANDLER (FINAL & SAFE)
-  // const handlePlaceOrder = async () => {
-  //   try {
-  //     // 🔑 FIX: token key fallback (prevents 401)
-  //     const token =
-  //       localStorage.getItem("token") ||
-  //       localStorage.getItem("userToken") ||
-  //       localStorage.getItem("authToken");
-
-  //     if (!token) {
-  //       alert("Please login first");
-  //       navigate("/user-login");
-  //       return;
-  //     }
-
-  //     const res = await fetch("http://localhost:5000/api/orders/place", {
-  //       method: "POST",
-  //       headers: {
-  //         "Content-Type": "application/json",
-  //         Authorization: `Bearer ${token}`, // ✅ CORRECT
-  //       },
-  //       body: JSON.stringify({
-  //         cart,
-  //         total_amount: total,
-  //       }),
-  //     });
-
-  //     const data = await res.json();
-
-  //     if (!res.ok) {
-  //       console.error("Place order failed:", data);
-  //       alert(data.message || "Unable to proceed to payment");
-  //       return;
-  //     }
-
-  //     // ❌ CART CLEAR YAHAN NAHI
-  //     // ❌ MY-ORDERS YAHAN NAHI
-
-  //     // ✅ PAYMENT PAGE PE REDIRECT
-  //     navigate("/payment", {
-  //       state: {
-  //         cart,
-  //         total_amount: total,
-  //       },
-  //     });
-  //   } catch (error) {
-  //     console.error("Place order error:", error);
-  //     alert("Server error while placing order");
 // const handleContinue = async () => {
 //   if (!cart.length) return;
 
@@ -155,42 +107,40 @@ const handleContinue = async () => {
 
   return (
     <>
-      
       <Navbar />
 
-  
       <div className="cart-page">
-          <h1 className="cart-title">Your Cart</h1>
+        <h1 className="cart-title">Your Cart</h1>
 
-          {/* 🟡 EMPTY CART */}
+        {/* 🟡 EMPTY CART */}
         {cart.length === 0 ? (
-            <div className="empty-cart">
+          <div className="empty-cart">
             <h2>Your cart is empty 🛒</h2>
             <p>Add items from Breakfast, Lunch or Dinner</p>
-            </div>
+          </div>
         ) : (
-            <>
-              <div className="cart-wrapper">
+          <>
+            <div className="cart-wrapper">
               {/* 🛒 CART ITEMS */}
               <div className="cart-list">
-                  {cart.map((item, index) => {
+                {cart.map((item, index) => {
                   const meal = item.meal_time || "Unknown";
 
                   return (
-                      <div
+                    <div
                       key={item.id}
                       className="cart-item animate-in"
                       style={{ animationDelay: `${index * 0.08}s` }}
                     >
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="cart-img"
-                        />
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="cart-img"
+                      />
 
-                        <div className="cart-info">
-                          <h4 className="item-name">{item.name}</h4>
-  
+                      <div className="cart-info">
+                        <h4 className="item-name">{item.name}</h4>
+
                         {/* ✅ MEAL BADGE (SAFE) */}
                         <span
                           className={`meal-pill ${meal.toLowerCase()}`}
@@ -229,11 +179,11 @@ const handleContinue = async () => {
                   <span>₹{total}</span>
                 </div>
 
-                  <p className="summary-note">
-                    Taxes & charges will be calculated at checkout
-                  </p>
-                </div>
-  
+                <p className="summary-note">
+                  Taxes & charges will be calculated at checkout
+                </p>
+              </div>
+
               {/* 📍 DELIVERY DETAILS */}
               <div className="delivery-card animate-in">
                 <h3>Delivery Details</h3>
@@ -264,7 +214,7 @@ const handleContinue = async () => {
                   )}
                 </div>
               </div>
-              </div>
+            </div>
 
             {/* 🔵 STICKY CHECKOUT BAR */}
             <div className="checkout-bar">

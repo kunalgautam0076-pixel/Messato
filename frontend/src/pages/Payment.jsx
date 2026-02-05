@@ -176,14 +176,13 @@
 // };
 
 // export default PaymentPage;
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import Navbar from "../components/navbar";
 import "./Payment.css";
 
 const PaymentPage = () => {
   const { orderId } = useParams();
-  const location = useLocation();
   const navigate = useNavigate();
 
   const [order, setOrder] = useState(null);
@@ -197,10 +196,7 @@ const PaymentPage = () => {
   useEffect(() => {
     const fetchOrder = async () => {
       try {
-        const token =
-          localStorage.getItem("token") ||
-          localStorage.getItem("userToken") ||
-          localStorage.getItem("authToken");
+        const token = localStorage.getItem("token");
 
         const res = await fetch(
           `http://localhost:5000/api/orders/${orderId}`,
@@ -232,42 +228,22 @@ const PaymentPage = () => {
       }
     };
 
-    /* ===================================================
-       ✅ HANDLE /payment WITHOUT orderId
-    =================================================== */
-    if (!orderId && location.state?.total_amount) {
-      setAmount(Number(location.state.total_amount));
-      setLoading(false);
-      return;
-    }
-
     fetchOrder();
-  }, [orderId, navigate, location.state]);
+  }, [orderId, navigate]);
 
   /* =========================
      RAZORPAY / UPI
   ========================= */
   const handleOnlinePayment = async (method) => {
     try {
-      const token =
-        localStorage.getItem("token") ||
-        localStorage.getItem("userToken") ||
-        localStorage.getItem("authToken");
-
       const res = await fetch(
         "http://localhost:5000/api/payment/create-order",
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            // ✅ REQUIRED BY BACKEND
-            order_id: orderId || `temp_${Date.now()}`, // 🔥 FIX
-            amount: order.total_Math.round(amount * 100), // paise
-            currency: "INR",
-            receipt: orderId || `receipt_${Date.now()}`,
+            order_id: orderId,
+            amount: order.total_amount,
           }),
         }
       );

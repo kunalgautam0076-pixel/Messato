@@ -33,7 +33,8 @@ const BreakfastTab = () => {
           filteredData.map((item) => (
             <RestaurantCard
               key={item.id}
-              restaurant={{ ...item, meal_time: "Breakfast" }}
+              restaurant={{ ...item, }}
+             mealTime="Breakfast"
             />
           ))
         )}

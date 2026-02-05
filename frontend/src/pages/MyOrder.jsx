@@ -28,8 +28,6 @@ const MyOrders = () => {
         }
       );
 
-      
-
       const data = await res.json();
       setOrders(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -213,3 +211,4 @@ const MyOrders = () => {
 };
 
 export default MyOrders;
+
