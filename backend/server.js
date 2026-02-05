@@ -1,5 +1,4 @@
 
-
 // const express = require("express");
 // const dotenv = require("dotenv");
 // dotenv.config();
@@ -238,22 +237,23 @@ console.log(
 );
 
 /* =========================
-   🔹 CORS (FINAL & SAFE)
+   🔹 ALLOWED ORIGINS (FINAL & SAFE)
 ========================= */
 const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
 ];
 
+/* =========================
+   🔹 CORS
+========================= */
 app.use(
   cors({
     origin: function (origin, callback) {
       if (!origin) return callback(null, true); // server tools / curl
-
       if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-
       return callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
@@ -277,7 +277,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 /* =========================
-   🔹 SESSION
+   🔹 SESSION MIDDLEWARE
 ========================= */
 app.use(
   session({
@@ -295,6 +295,7 @@ app.use(
 );
 
 /* =========================
+   🔹 API ROUTES
    🔹 ROUTES (UNCHANGED)
 ========================= */
 app.use("/api/auth", require("./routes/authRoutes"));
@@ -303,12 +304,16 @@ app.use("/api/orders", require("./routes/orderRoutes"));
 app.use("/api/profile", require("./routes/profileRoutes"));
 app.use("/api/user", require("./routes/userRoutes"));
 app.use("/api/payment", require("./routes/paymentRoutes"));
+app.use("/api/user", require("./routes/userRoutes"));
+app.use("/api/payment", require("./routes/paymentRoutes"));
 app.use("/api/subscriptions", require("./routes/subscriptionRoutes"));
+app.use("/api/menu", require("./routes/menuRoutes"));
 app.use("/api/menu", require("./routes/menuRoutes"));
 app.use("/api", require("./routes/uploadRoutes"));
 app.use("/api", require("./routes/otpRoutes"));
 app.use("/api/notifications", require("./routes/notificationRoutes"));
-app.use("/api/map", require("./routes/mapRoutes"));
+app.use("/api/map",  require("./routes/mapRoutes"));
+
 
 /* ===== ADMIN ROUTES ===== */
 app.use("/api/admin/auth", require("./routes/adminAuth.routes"));
@@ -380,7 +385,7 @@ server.listen(PORT, () => {
 });
 
 /* =========================
-   🔹 DB HEALTH CHECK
+   🔹 START DB HEALTH CHECK
 ========================= */
 app.get("/api/health/db", async (req, res) => {
   try {

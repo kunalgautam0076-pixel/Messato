@@ -32,6 +32,7 @@ const LunchTab = ({ onAddToCart }) => {
             <RestaurantCard
               key={restaurant.id}
               restaurant={restaurant}
+              mealTime="Lunch"
               onAddToCart={onAddToCart}
             />
           ))
