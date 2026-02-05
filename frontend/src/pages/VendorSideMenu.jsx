@@ -1,45 +1,78 @@
 
 
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import {
+  FiHome,
+  FiBook,
+  FiShoppingBag,
+  FiRepeat,
+  FiMap,
+  FiCreditCard,
+  FiUser,
+  FiSettings,
+  FiLogOut,
+} from "react-icons/fi";
 import "./VendorDashboard.css";
 
 const VendorSideMenu = () => {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    // clear auth data
+    localStorage.clear();
+    navigate("/vendor-login");
+  };
+
   return (
-    <div className="vendor-sidebar">
-      <h2 className="vendor-logo">
-        Messato <span>Vendor</span>
-      </h2>
-      <NavLink to="/vendor-dashboard/home" className="sidebar-link">
-        Dashboard
-      </NavLink>
-      <NavLink to="/vendor-dashboard/menu" className="sidebar-link">
-        Menu
-      </NavLink>
+    <aside className="vendor-sidebar">
+      {/* LOGO */}
+      <div className="vendor-logo">
+        <h2>Messato</h2>
+        <span>Vendor</span>
+      </div>
 
-      <NavLink to="/vendor-dashboard/orders" className="sidebar-link">
-        Orders
-      </NavLink>
+      {/* MAIN MENU */}
+      <nav className="vendor-menu">
+        <NavLink to="/vendor-dashboard/home" className="menu-link">
+          <FiHome /> Dashboard
+        </NavLink>
 
-      <NavLink to="/vendor-dashboard/subscriptions" className="sidebar-link">
-        Subscriptions
-      </NavLink>
+        <NavLink to="/vendor-dashboard/menu" className="menu-link">
+          <FiBook /> Menu
+        </NavLink>
 
-      <NavLink to="/vendor-dashboard/live-tracking" className="sidebar-link">
-        Live Tracking
-      </NavLink>
+        <NavLink to="/vendor-dashboard/orders" className="menu-link">
+          <FiShoppingBag /> Orders
+        </NavLink>
 
-      <NavLink to="/vendor-dashboard/payments" className="sidebar-link">
-        Payments
-      </NavLink>
+        <NavLink to="/vendor-dashboard/subscriptions" className="menu-link">
+          <FiRepeat /> Subscriptions
+        </NavLink>
 
-      <NavLink to="/vendor-dashboard/shop-profile" className="sidebar-link">
-        Shop Profile
-      </NavLink>
+        <NavLink to="/vendor-dashboard/live-tracking" className="menu-link">
+          <FiMap /> Live Tracking
+        </NavLink>
 
-      {/* <NavLink to="/vendor-dashboard/otp-delivery" className="sidebar-link">
-        OTP Delivery
-      </NavLink> */}
-    </div>
+        <NavLink to="/vendor-dashboard/payments" className="menu-link">
+          <FiCreditCard /> Payments
+        </NavLink>
+
+        <NavLink to="/vendor-dashboard/shop-profile" className="menu-link">
+          <FiUser /> Shop Profile
+        </NavLink>
+      </nav>
+
+      {/* BOTTOM FIXED ACTIONS */}
+      <div className="sidebar-bottom">
+        <NavLink to="/vendor-dashboard/settings" className="menu-link bottom">
+          <FiSettings /> Settings
+        </NavLink>
+
+        <button className="logout-btn" onClick={handleLogout}>
+          <FiLogOut /> Logout
+        </button>
+      </div>
+    </aside>
   );
 };
 

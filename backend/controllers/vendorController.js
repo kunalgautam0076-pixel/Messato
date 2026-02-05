@@ -1,8 +1,12 @@
+
 const Vendor = require("../models/vendorModel");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const db = require("../config/db");
 const cloudinary = require("../config/cloudinary");
+
+
+
 /* =================================================
    🔹 VENDOR SIGNUP
 ================================================= */
@@ -101,9 +105,17 @@ const vendorLogin = async (req, res) => {
 /* =================================================
    🔹 VENDOR DASHBOARD
 ================================================= */
+// const vendorDashboard = async (req, res) => {
+//   try {
+//     const addMenu = async (req, res) => {
+//   const vendorId = req.session.user?.id;
+//   console.log(req.body); // yahan allowed hai
+// };
+
 const vendorDashboard = async (req, res) => {
   try {
     const vendorId = req.session.user?.id;
+
 
     if (!vendorId) {
       return res.status(401).json({ message: "Vendor not logged in" });
@@ -144,15 +156,32 @@ const vendorDashboard = async (req, res) => {
 /* =================================================
    🔹 ADD MENU (FIXED: CLOUDINARY + DB)
 ================================================= */
+
+
+
+
 const addMenu = async (req, res) => {
   try {
     const vendorId = req.session.user?.id;
+    console.log("REQ BODY 👉", req.body);
+console.log("LAT 👉", req.body.latitude);
+console.log("LONG 👉", req.body.longitude);
+console.log("LAT:", req.body.latitude);
 
     if (!vendorId) {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    const { name, price, cuisine, mealType, foodType } = req.body;
+    // ✅ latitude & longitude ADD kiya
+    const {
+      name,
+      price,
+      cuisine,
+      mealType,
+      foodType,
+      latitude,
+      longitude,
+    } = req.body;
 
     if (!name || !price || !mealType) {
       return res.status(400).json({ message: "Missing required fields" });
@@ -165,11 +194,11 @@ const addMenu = async (req, res) => {
     // 🔹 Upload image to Cloudinary
     const result = await cloudinary.uploader.upload(req.file.path);
 
-    // 🔹 Insert menu into DB
+    // 🔹 Insert menu into DB (latitude & longitude ADD)
     await db.query(
       `INSERT INTO menu 
-       (vendor_id, name, price, cuisine, meal_type, food_type, image) 
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       (vendor_id, name, price, cuisine, meal_type, food_type, image, latitude, longitude) 
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         vendorId,
         name,
@@ -178,6 +207,8 @@ const addMenu = async (req, res) => {
         mealType,
         foodType,
         result.secure_url,
+        latitude || null,   // ✅ safe insert
+        longitude || null,  // ✅ safe insert
       ]
     );
 
@@ -316,8 +347,7 @@ const deleteMenu = async (req, res) => {
 
 const getVendorOrders = async (req, res) => {
   try {
-    // ✅ SAFETY CHECK (VERY IMPORTANT)
-    if (!req.session || !req.session.vendor || !req.session.vendor.id) {
+    if (!req.session?.vendor?.id) {
       console.error("❌ Vendor session missing:", req.session);
       return res.status(401).json({ message: "Vendor not logged in" });
     }
@@ -331,7 +361,7 @@ const getVendorOrders = async (req, res) => {
         o.user_id,
         o.vendor_id,
         LOWER(o.meal_time) AS meal_type,
-        o.status AS order_status,
+        o.status AS order_status,      -- ✅ ALIAS FIX
         o.payment_status,
         o.total_amount AS amount,
         o.address,
@@ -355,36 +385,70 @@ const getVendorOrders = async (req, res) => {
 
 
 
+
+
    /* ===============================
    UPDATE ORDER STATUS (FIXED)
 ================================ */
 
- const updateOrderStatus = async (orderId, status) => {
+const updateOrderStatus = async (req, res) => {
   try {
-    let reason = null;
-
-    if (status === "Cancelled") {
-      reason = prompt("Reason for rejection?");
-      if (!reason) return; // user cancelled
+    if (!req.session?.vendor?.id) {
+      return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    await axios.put(
-      `http://localhost:5000/api/vendor/orders/${orderId}`,
-      {
-        order_status: status,
-        reason: reason,
-      },
-      { withCredentials: true }
+    const vendorId = req.session.vendor.id;
+    const orderId = req.params.id;
+    const { order_status, reason } = req.body;
+
+    const STATUS_FLOW = {
+      Pending: ["Accepted", "Cancelled"],
+      Accepted: ["Preparing", "Cancelled"],
+      Preparing: ["Delivered"],
+      Delivered: [],
+      Cancelled: [],
+    };
+
+    const [[order]] = await db.query(
+      `
+      SELECT status
+      FROM orders
+      WHERE id = ? AND vendor_id = ?
+      `,
+      [orderId, vendorId]
     );
 
-    // refresh orders
-    fetchOrders();
+    if (!order) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    const currentStatus = order.status;
+
+    if (!STATUS_FLOW[currentStatus]?.includes(order_status)) {
+      return res.status(400).json({
+        message: `Cannot change status from ${currentStatus} to ${order_status}`,
+      });
+    }
+
+    if (order_status === "Cancelled" && !reason) {
+      return res.status(400).json({ message: "Cancellation reason required" });
+    }
+
+    await db.query(
+      `
+      UPDATE orders
+      SET status = ?, reject_reason = ?
+      WHERE id = ? AND vendor_id = ?
+      `,
+      [order_status, reason || null, orderId, vendorId]
+    );
+
+    res.json({ message: "Order status updated successfully" });
   } catch (err) {
-    console.error("UPDATE ORDER STATUS ERROR:", err);
-    alert("Failed to update order");
+    console.error("❌ UPDATE ORDER STATUS ERROR:", err);
+    res.status(500).json({ message: "Failed to update order status" });
   }
 };
-
 
 
 
@@ -548,6 +612,7 @@ module.exports = {
   saveVendorProfile,
 
 };
+
 
 
 

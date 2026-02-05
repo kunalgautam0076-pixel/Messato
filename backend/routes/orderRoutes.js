@@ -112,6 +112,7 @@ router.post("/payment-success", verifyUser("user"), async (req, res) => {
     );
 
     const orderId = orderResult.insertId;
+    
 
     // 2️⃣ INSERT ORDER ITEMS
     const orderItems = cart.map(item => [

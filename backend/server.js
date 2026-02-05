@@ -184,6 +184,14 @@
 
 require("dotenv").config();
 
+process.on("uncaughtException", (err) => {
+  console.error("❌ UNCAUGHT EXCEPTION:", err);
+});
+
+process.on("unhandledRejection", (err) => {
+  console.error("❌ UNHANDLED PROMISE REJECTION:", err);
+});
+
 const express = require("express");
 const cors = require("cors");
 const session = require("express-session");
@@ -192,6 +200,7 @@ const MySQLStore = require("express-mysql-session")(session);
 const dotenv = require("dotenv");
 const { URL } = require("url");
 const paymentRoutes = require("./routes/PaymentRoutes");
+const locationRoutes = require("./routes/locationRoutes");
 
 dotenv.config();
 
@@ -232,6 +241,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use("/api/payment", paymentRoutes);
+app.use("/api/location", locationRoutes);
 
 /* =========================
    🔹 SESSION DB CONFIG
@@ -300,7 +310,14 @@ app.use("/api/payment", require("./routes/PaymentRoutes"));
 app.use("/api/subscriptions", require("./routes/subscriptionRoutes"));
 
 /* =========================
-   🔹 HEALTH CHECK
+   🔹 HEALTH CHECK (ADDED)
+========================= */
+app.get("/api/health", (req, res) => {
+  res.json({ status: "OK", server: "Messato Backend Running" });
+});
+
+/* =========================
+   🔹 ROOT
 ========================= */
 app.get("/", (req, res) => {
   res.send("🚀 Messato Backend API is running");
@@ -312,9 +329,17 @@ app.get("/", (req, res) => {
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
+  console.log("✅ Backend is READY to accept requests");
 });
 
-// 🔥 Subscription cron
-require("./cron/subscriptionExpiryCron");
+/* =========================
+   🔹 CRON (SAFE LOAD)
+========================= */
+try {
+  require("./cron/subscriptionExpiryCron");
+  console.log("✅ Subscription cron loaded");
+} catch (err) {
+  console.error("❌ Cron failed but server is running:", err.message);
+}
 
 module.exports = app;

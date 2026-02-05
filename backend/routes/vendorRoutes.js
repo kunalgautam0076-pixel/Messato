@@ -58,5 +58,11 @@ router.post(
   vendorController.saveVendorProfile
 );
 
+router.post(
+  "/menu",
+  upload.single("image"),   // ⚠️ YE SABSE PEHLE
+  vendorController.addMenu
+);
+
 
 module.exports = router;
