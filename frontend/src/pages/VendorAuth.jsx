@@ -37,7 +37,7 @@ const VendorAuth = () => {
           email,
           phone,
           location,
-          password,,
+          password,
         }
       );
 
