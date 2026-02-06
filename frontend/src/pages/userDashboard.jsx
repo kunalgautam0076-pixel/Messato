@@ -24,6 +24,13 @@ const UserDashboard = () => {
   const breakfastRef = useRef(null);
   const lunchRef = useRef(null);
   const dinnerRef = useRef(null);
+useEffect(() => {
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    navigate("/", { replace: true });
+  }
+}, [navigate]);
 
   /* =========================
      1️⃣ READ LOCATION + FETCH NEARBY VENDORS
@@ -36,22 +43,23 @@ const UserDashboard = () => {
       return;
     }
 
-    fetch(
-      `http://localhost:5000/api/map/nearby?lat=${location.lat}&lng=${location.lng}&radius=1`,
-      { credentials: "include" }
-    )
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to fetch vendors");
-        return res.json();
-      })
-      .then((data) => {
-        setVendors(data.services || []);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Error fetching vendors:", err);
-        setLoading(false);
-      });
+ fetch(
+  `http://localhost:5000/api/menu/nearby?lat=${location.lat}&lng=${location.lng}&radius=1`
+)
+  .then((res) => {
+    if (!res.ok) {
+      throw new Error(`HTTP error ${res.status}`);
+    }
+    return res.json();
+  })
+  .then((data) => {
+    setVendors(data.services || []);
+    setLoading(false);
+  })
+  .catch((err) => {
+    console.error("Error fetching vendors:", err.message);
+    setLoading(false);
+  });
   }, [navigate]);
 
   /* =========================

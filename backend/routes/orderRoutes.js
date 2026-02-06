@@ -331,13 +331,35 @@ console.log("✅ orderRoutes loaded (JWT based)");
 /* =========================
    GET MY ORDERS
 ========================= */
+// router.get("/my-orders", verifyToken, async (req, res) => {
+//   try {
+//     const userId = req.user.id;
+
+//     const [orders] = await db.query(
+//       `SELECT *
+//        FROM orders
+//        WHERE user_id = ?
+//        ORDER BY created_at DESC`,
+//       [userId]
+//     );
+
+//     res.json(orders);
+//   } catch (err) {
+//     console.error("Get orders error:", err);
+//     res.status(500).json({ message: "Server error" });
+//   }
+// });
+
 /* =========================
    GET MY ORDERS (FIXED)
 ========================= */
 router.get("/my-orders", verifyToken, async (req, res) => {
+  
   try {
     const userId = req.user.id;
+    
 
+    // ✅ SAME LOGIC (UNCHANGED)
     const [orders] = await db.query(
       `
       SELECT *
@@ -348,12 +370,46 @@ router.get("/my-orders", verifyToken, async (req, res) => {
       [userId]
     );
 
+    // ✅ ADD ITEMS + IMAGE SAFELY
+    for (const order of orders) {
+      const [items] = await db.query(
+        `
+        SELECT
+          oi.quantity,
+          oi.price,
+          m.name,
+          m.image
+        FROM order_items oi
+        LEFT JOIN menu m ON oi.menu_id = m.id
+        WHERE oi.order_id = ?
+        `,
+        [order.id]
+      );
+
+      order.items = Array.isArray(items)
+        ? items.map(item => ({
+            ...item,
+            image: item.image
+  ? item.image.startsWith("http")
+    ? item.image
+    : `http://localhost:5000/${item.image.replace(/^\/+/, "")}`
+  : null
+
+          }))
+        : [];
+    }
+
     res.json(orders);
   } catch (err) {
-    console.error("Get orders error:", err);
+    console.error("❌ Get orders error:", err);
     res.status(500).json({ message: "Server error" });
   }
 });
+
+
+
+
+
 
 /* =========================
    PLACE ORDER
@@ -623,7 +679,16 @@ router.get("/:id", verifyToken, async (req, res) => {
       [orderId]
     );
 
-    orders[0].items = items;
+order.items = items.map(item => ({
+  ...item,
+  image: item.image
+    ? item.image.startsWith("http")
+      ? item.image
+      : `http://localhost:5000/${item.image.replace(/^\/+/, "")}`
+    : null
+}));
+
+    // orders[0].items = items;
     res.json(orders[0]);
   } catch (err) {
     console.error("Order fetch error:", err);

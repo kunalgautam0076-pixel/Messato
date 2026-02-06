@@ -37,13 +37,14 @@ const VendorAuth = () => {
           email,
           phone,
           location,
-          password,
+          password,,
         }
       );
 
       alert(res.data.message);
       resetForm();
       setIsSignup(false); // move to login
+      setIsSignup(false); // switch to login
     } catch (err) {
       alert(err.response?.data?.message || "Signup failed");
     }
@@ -67,10 +68,18 @@ const VendorAuth = () => {
         return;
       }
 
-      alert(res.data.message);
+      // ✅ EXTRACT DATA PROPERLY
+      const { token, vendor } = res.data;
+
+      // ✅ STORE SESSION
+      localStorage.setItem("vendorToken", token);
+      localStorage.setItem("vendor", JSON.stringify(vendor));
+      localStorage.setItem("role", "vendor");
+
+      alert("Login successful");
 
       // ✅ Redirect AFTER token saved
-      navigate("/vendor-dashboard");
+      navigate("/vendor-dashboard", { replace: true });
     } catch (err) {
       console.error(err);
       alert(err.response?.data?.message || "Login failed");
