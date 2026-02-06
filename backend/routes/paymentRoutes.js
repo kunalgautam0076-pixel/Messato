@@ -69,7 +69,6 @@ router.post("/create-order", async (req, res) => {
 
     // ✅ CREATE RAZORPAY ORDER
 
-    // Create Razorpay Order
     const razorpayOrder = await razorpay.orders.create({
       amount: amountInPaise,
       currency: "INR",
