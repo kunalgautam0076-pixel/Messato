@@ -4,7 +4,7 @@ import "./vendorAuth.css";
 import { useNavigate } from "react-router-dom";
 
 const VendorAuth = () => {
-  const navigate = useNavigate(); // ✅ INSIDE component
+  const navigate = useNavigate();
 
   const [isSignup, setIsSignup] = useState(true);
 
@@ -15,7 +15,9 @@ const VendorAuth = () => {
   const [location, setLocation] = useState("");
   const [password, setPassword] = useState("");
 
-  // ✅ VENDOR SIGNUP
+  /* =========================
+     VENDOR SIGNUP
+  ========================= */
   const handleVendorSignup = async () => {
     try {
       await axios.post("http://localhost:5000/api/vendor/signup", {
@@ -24,33 +26,44 @@ const VendorAuth = () => {
         email,
         phone,
         location,
-        password
+        password,
       });
 
       alert("Vendor Registered Successfully");
+      setIsSignup(false); // switch to login
     } catch (err) {
       alert(err.response?.data?.message || "Signup failed");
     }
   };
 
-  // ✅ VENDOR LOGIN
-   const handleVendorLogin = async () => {
+  /* =========================
+     VENDOR LOGIN
+  ========================= */
+  const handleVendorLogin = async () => {
     try {
       const res = await axios.post(
         "http://localhost:5000/api/vendor/login",
         { email, password }
       );
 
-      alert(res.data.message);
-      navigate("/vendor-dashboard");
+      // ✅ EXTRACT DATA PROPERLY
+      const { token, vendor } = res.data;
+
+      // ✅ STORE SESSION
+      localStorage.setItem("vendorToken", token);
+      localStorage.setItem("vendor", JSON.stringify(vendor));
+      localStorage.setItem("role", "vendor");
+
+      alert("Login successful");
+      navigate("/vendor-dashboard", { replace: true });
     } catch (err) {
       alert(err.response?.data?.message || "Login failed");
     }
   };
+
   return (
     <div className="vendor-auth-page">
       <div className={`vendor-container ${isSignup ? "slide" : ""}`}>
-
         {/* LEFT PANEL */}
         <div className="vendor-left">
           <h1>Messato</h1>
@@ -121,14 +134,13 @@ const VendorAuth = () => {
           />
 
           <button
-            type="button"   // 🔥 prevent auto submit
+            type="button"
             className="submit-btn"
             onClick={isSignup ? handleVendorSignup : handleVendorLogin}
           >
             {isSignup ? "Register as Vendor" : "Login as Vendor"}
           </button>
         </div>
-
       </div>
     </div>
   );

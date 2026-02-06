@@ -4,7 +4,6 @@ const mysql = require("mysql2/promise");
 const { URL } = require("url");
 
 const dbUrl = new URL(process.env.MYSQL_SERVICE_URL);
-
 const db = mysql.createPool({
   host: dbUrl.hostname,
   port: dbUrl.port,
@@ -14,13 +13,20 @@ const db = mysql.createPool({
   ssl: { rejectUnauthorized: false },
 });
 
-// 📍 Get nearby tiffin services
+/* =========================
+   GET NEARBY TIFFIN VENDORS
+========================= */
 router.get("/nearby", async (req, res) => {
-  const { lat, lng, radius } = req.query;
+  try {
+    const { lat, lng, radius = 1 } = req.query;
 
-  const query = `
-    SELECT 
-      id, name, address, latitude, longitude,
+    if (!lat || !lng) {
+      return res.status(400).json({ message: "Lat & Lng required" });
+    }
+
+    const [rows] = await db.query(
+      `
+      SELECT *,
       (
         6371 * acos(
           cos(radians(?)) *
@@ -30,17 +36,17 @@ router.get("/nearby", async (req, res) => {
           sin(radians(latitude))
         )
       ) AS distance
-    FROM tiffin_services
-    HAVING distance <= ?
-    ORDER BY distance ASC
-  `;
-  res.json({ services: [] });
+      FROM vendors
+      HAVING distance <= ?
+      ORDER BY distance
+      `,
+      [lat, lng, lat, radius]
+    );
 
-  try {
-    const [rows] = await db.query(query, [lat, lng, lat, radius]);
     res.json({ services: rows });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("Nearby vendors error:", err);
+    res.status(500).json({ message: "Server error" });
   }
 });
 

@@ -147,4 +147,54 @@ router.post("/verify", async (req, res) => {
   }
 });
 
+// ============================
+// UPDATE PAYMENT METHOD (COD / UPI)
+// ============================
+router.put("/update-method/:orderId", async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const { payment_method } = req.body;
+
+    if (!["COD", "UPI"].includes(payment_method)) {
+      return res.status(400).json({
+        message: "Invalid payment method",
+      });
+    }
+
+    const payment_status =
+      payment_method === "COD" ? "Pending" : "Paid";
+
+    const status =
+      payment_method === "COD" ? "Preparing" : "Preparing";
+
+    const [result] = await db.query(
+      `
+      UPDATE orders
+      SET 
+        payment_method = ?,
+        payment_status = ?,
+        status = ?
+      WHERE id = ?
+      `,
+      [payment_method, payment_status, status, orderId]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    res.json({
+      success: true,
+      message: `Order placed successfully with ${payment_method}`,
+    });
+  } catch (err) {
+    console.error("Update payment method error:", err);
+    res.status(500).json({
+      message: "Unable to update payment method",
+    });
+  }
+});
+
+
+
 module.exports = router;

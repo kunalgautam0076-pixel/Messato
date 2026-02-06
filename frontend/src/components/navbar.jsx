@@ -20,6 +20,12 @@ const Navbar = () => {
   const user = JSON.parse(localStorage.getItem("user"));
   const token = localStorage.getItem("token");
   const isLoggedIn = Boolean(user);
+  
+
+  //vendor
+  // const vendor = JSON.parse(localStorage.getItem("vendor"));
+  // const vendorToken = localStorage.getItem("vendorToken");
+  // const isVendorLoggedIn = Boolean(vendor);
 
   /* =====================
      CART
@@ -54,8 +60,11 @@ const Navbar = () => {
   /* =====================
      UI STATES
   ===================== */
+  
   const [showDropdown, setShowDropdown] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
   const [location, setLocation] = useState(() => {
   const stored = localStorage.getItem("USER_LOCATION");
   if (stored) {
@@ -234,10 +243,21 @@ const handleLogoClick = () => {
   /* =====================
      LOGOUT
   ===================== */
-  const handleLogout = () => {
+const handleLogout = () => {
+  const confirmLogout = window.confirm("Are you sure you want to logout?");
+
+  if (!confirmLogout) return;
+
+  setLoggingOut(true);
+
+  // simulate logout processing (UX polish)
+  setTimeout(() => {
     localStorage.clear();
-    navigate("/user-login", { replace: true });
-  };
+    setLoggingOut(false);
+    navigate("/", { replace: true });
+  }, 1200);
+};
+
 
   /* =====================
      RENDER
@@ -332,6 +352,14 @@ const handleLogoClick = () => {
           )}
         </div>
       </nav>
+{loggingOut && (
+  <div className="logout-overlay">
+    <div className="logout-box">
+      <div className="spinner"></div>
+      <p>Logging out…</p>
+    </div>
+  </div>
+)}
 
       {showNotifications && (
         <div className="notification-float" ref={notificationRef}>
