@@ -25,6 +25,10 @@ const VendorMenuPage = () => {
   // 🔥 ADD: location names map (menuId → address)
   const [locationNames, setLocationNames] = useState({});
 
+
+
+  
+
   /* =================================================
      🔹 REVERSE GEOCODING (LAT/LONG → PLACE NAME)
   ================================================= */
@@ -63,47 +67,58 @@ const VendorMenuPage = () => {
 
 
   /* ================= FETCH MENU ================= */
-  const fetchMenu = async () => {
-    try {
-      const res = await axios.get(
-        "http://localhost:5000/api/vendor/menu",
-        { withCredentials: true }
-      );
 
-      // ✅ Normalize latitude / longitude (SAFE)
-      const normalized = (Array.isArray(res.data) ? res.data : []).map(
-        (item) => ({
-          ...item,
-          latitude:
-            item.latitude ??
-            item.lat ??
-            item.vendor_latitude ??
-            "",
-          longitude:
-            item.longitude ??
-            item.lng ??
-            item.vendor_longitude ??
-            "",
-        })
-      );
+  
+ const fetchMenu = async () => {
+  try {
+    const token = localStorage.getItem("vendorToken");
 
-      setMenuList(normalized);
-
-      // 🔥 Resolve location names
-      const locMap = {};
-      for (let item of normalized) {
-        if (item.latitude && item.longitude) {
-          locMap[item.id] = await getLocationName(
-            item.latitude,
-            item.longitude
-          );
-        }
-      }
-      setLocationNames(locMap);
-    } catch (err) {
-      console.error("FETCH MENU ERROR:", err.response || err);
+    if (!token) {
+      console.warn("Vendor token missing");
+      return;
     }
-  };
+
+    const res = await axios.get(
+      "http://localhost:5000/api/vendor/menu",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    const normalized = (Array.isArray(res.data) ? res.data : []).map(
+      (item) => ({
+        ...item,
+        latitude:
+          item.latitude ??
+          item.lat ??
+          item.vendor_latitude ??
+          "",
+        longitude:
+          item.longitude ??
+          item.lng ??
+          item.vendor_longitude ??
+          "",
+      })
+    );
+
+    setMenuList(normalized);
+
+    const locMap = {};
+    for (let item of normalized) {
+      if (item.latitude && item.longitude) {
+        locMap[item.id] = await getLocationName(
+          item.latitude,
+          item.longitude
+        );
+      }
+    }
+    setLocationNames(locMap);
+  } catch (err) {
+    console.error("FETCH MENU ERROR:", err.response || err);
+  }
+};
 
   useEffect(() => {
     fetchMenu();
@@ -137,41 +152,63 @@ const VendorMenuPage = () => {
 
   /* ================= SAVE / UPDATE ================= */
   const saveMenuItem = async () => {
-    try {
-      const formData = new FormData();
-      formData.append("name", form.name);
-      formData.append("price", form.price);
-      formData.append("cuisine", form.cuisine);
-      formData.append("food_type", form.foodType);
-      formData.append("mealType", activeTab);
-      formData.append("latitude", form.latitude);
-      formData.append("longitude", form.longitude);
+  try {
+    // 🔐 TOKEN CHECK (VERY IMPORTANT)
+    const token = localStorage.getItem("vendorToken");
 
-      if (imageFile) {
-        formData.append("image", imageFile);
-      }
-
-      if (isEditing) {
-        await axios.put(
-          `http://localhost:5000/api/vendor/menu/${editId}`,
-          formData,
-          { withCredentials: true }
-        );
-      } else {
-        await axios.post(
-          "http://localhost:5000/api/vendor/menu",
-          formData,
-          { withCredentials: true }
-        );
-      }
-
-      resetModal();
-      fetchMenu();
-    } catch (err) {
-      console.error("SAVE MENU ERROR:", err.response?.data || err.message);
-      alert("Failed to save menu item");
+    if (!token) {
+      alert("Session expired. Please login again.");
+      return;
     }
-  };
+
+    // 📦 FORM DATA
+    const formData = new FormData();
+    formData.append("name", form.name);
+    formData.append("price", form.price);
+    formData.append("cuisine", form.cuisine);
+    formData.append("foodType", form.foodType);   // ✅ BACKEND MATCH
+    formData.append("mealType", activeTab);
+    formData.append("latitude", form.latitude);
+    formData.append("longitude", form.longitude);
+
+    if (imageFile) {
+      formData.append("image", imageFile);
+    }
+
+    // ✏️ UPDATE MENU
+    if (isEditing) {
+      await axios.put(
+        `http://localhost:5000/api/vendor/menu/${editId}`,
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+    }
+    // ➕ ADD MENU
+    else {
+      await axios.post(
+        "http://localhost:5000/api/vendor/menu",
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+    }
+
+    // ✅ SUCCESS FLOW
+    resetModal();
+    fetchMenu();
+  } catch (err) {
+    console.error("SAVE MENU ERROR:", err.response?.data || err.message);
+    alert(err.response?.data?.message || "Failed to save menu item");
+  }
+};
+
 
   /* ================= EDIT ================= */
   const editMenu = (item) => {
@@ -195,10 +232,17 @@ const VendorMenuPage = () => {
   /* ================= DELETE ================= */
   const deleteMenu = async (id) => {
     try {
-      await axios.delete(
-        `http://localhost:5000/api/vendor/menu/${id}`,
-        { withCredentials: true }
-      );
+      const token = localStorage.getItem("vendorToken");
+
+await axios.delete(
+  `http://localhost:5000/api/vendor/menu/${id}`,
+  {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
+
       fetchMenu();
     } catch (err) {
       console.error("DELETE MENU ERROR:", err);

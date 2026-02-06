@@ -9,6 +9,8 @@ import {
   FiTruck,
 } from "react-icons/fi";
 import "./VendorOrdersPage.css";
+const capitalize = (str) =>
+  str ? str.charAt(0).toUpperCase() + str.slice(1) : "";
 
 const VendorOrdersPage = () => {
   const [orders, setOrders] = useState([]);
@@ -21,14 +23,23 @@ const VendorOrdersPage = () => {
   // 🔽 dropdown state
   const [open, setOpen] = useState(false);
 
-  const statuses = [
-  "all",
-  "Pending",
-  "Accepted",
-  "Preparing",
-  "Delivered",
-  "Cancelled",
-];
+{["all", "pending", "accepted", "preparing", "delivered", "cancelled"].map(
+  (s) => (
+    <div
+      key={s}
+      className={`status-option ${
+        statusFilter === s ? "active" : ""
+      }`}
+      onClick={() => {
+        setStatusFilter(s);
+        setOpen(false);
+      }}
+    >
+      {capitalize(s)}
+    </div>
+  )
+)}
+
 
 
   // ✅ CLOSE DROPDOWN ON OUTSIDE CLICK
@@ -60,18 +71,26 @@ const VendorOrdersPage = () => {
   //     console.error("FETCH ORDERS ERROR:", fetchError);
   //   }
   // };
-         const fetchOrders = async () => {
+const fetchOrders = async () => {
   try {
+    const token = localStorage.getItem("vendorToken");
+
     const res = await axios.get(
       "http://localhost:5000/api/vendor/orders",
-      { withCredentials: true }
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
     );
-    console.log("ORDERS RESPONSE:", res.data);
+
+    console.log("ORDERS:", res.data);
     setOrders(res.data || []);
   } catch (err) {
-    console.log("FULL ERROR:", err.response || err);
+    console.error("FETCH ORDERS ERROR:", err.response?.data || err);
   }
 };
+
 
   // 🔹 UPDATE ORDER STATUS
   const updateOrderStatus = async (orderId, nextStatus) => {
@@ -88,11 +107,16 @@ const VendorOrdersPage = () => {
         if (!rejectReason) return;
       }
 
-      await axios.put(
-        `http://localhost:5000/api/vendor/orders/${orderId}`,
-        { order_status: nextStatus, reason: rejectReason },
-        { withCredentials: true }
-      );
+    await axios.put(
+  `http://localhost:5000/api/vendor/orders/${orderId}`,
+  { order_status: nextStatus, reason: rejectReason },
+  {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem("vendorToken")}`,
+    },
+  }
+);
+
 
       alert("✅ Order status updated");
       fetchOrders();
@@ -281,14 +305,14 @@ const VendorOrdersPage = () => {
   <>
     <button
       className="accept-btn"
-      onClick={() => updateOrderStatus(o.id, "Accepted")}
+      onClick={() => updateOrderStatus(o.id, "accepted")}
     >
       Accept
     </button>
 
     <button
       className="reject-btn"
-      onClick={() => updateOrderStatus(o.id, "Cancelled")}
+      onClick={() => updateOrderStatus(o.id, "cancelled")}
     >
       Reject
     </button>
@@ -298,7 +322,7 @@ const VendorOrdersPage = () => {
 {o.order_status?.toLowerCase() === "accepted" && (
   <button
     className="prepare-btn"
-    onClick={() => updateOrderStatus(o.id, "Preparing")}
+    onClick={() => updateOrderStatus(o.id, "preparing")}
   >
     Mark Preparing
   </button>
@@ -307,15 +331,15 @@ const VendorOrdersPage = () => {
 {o.order_status?.toLowerCase() === "preparing" && (
   <button
     className="deliver-btn"
-    onClick={() => updateOrderStatus(o.id, "Delivered")}
+    onClick={() => updateOrderStatus(o.id, "delivered")}
   >
     Mark Delivered
   </button>
 )}
 
 
-                  {(o.order_status === "Delivered" ||
-                    o.order_status === "Cancelled") && <span>-</span>}
+                  {(o.order_status === "delivered" ||
+                    o.order_status === "cancelled") && <span>-</span>}
                 </td>
               </tr>
             ))}

@@ -114,7 +114,8 @@ const vendorLogin = async (req, res) => {
 
 const vendorDashboard = async (req, res) => {
   try {
-    const vendorId = req.session.user?.id;
+    const vendorId = req.vendor.id;
+
 
 
     if (!vendorId) {
@@ -162,7 +163,8 @@ const vendorDashboard = async (req, res) => {
 
 const addMenu = async (req, res) => {
   try {
-    const vendorId = req.session.user?.id;
+    const vendorId = req.vendor.id;
+
     console.log("REQ BODY 👉", req.body);
 console.log("LAT 👉", req.body.latitude);
 console.log("LONG 👉", req.body.longitude);
@@ -228,7 +230,8 @@ console.log("LAT:", req.body.latitude);
 ================================================= */
 const getVendorMenu = async (req, res) => {
   try {
-    const vendorId = req.session.user?.id;
+    const vendorId = req.vendor.id;
+
 
     if (!vendorId) {
       return res.status(401).json({ message: "Vendor not logged in" });
@@ -252,7 +255,8 @@ const getVendorMenu = async (req, res) => {
 
 const updateMenu = async (req, res) => {
   try {
-    const vendorId = req.session.user?.id;
+const vendorId = req.vendor.id;
+
     const { id } = req.params;
 
     if (!vendorId) {
@@ -324,7 +328,8 @@ const updateMenu = async (req, res) => {
 ================================================= */
 const deleteMenu = async (req, res) => {
   try {
-    const vendorId = req.session.user?.id;
+    const vendorId = req.vendor.id;
+
     const { id } = req.params;
 
     if (!vendorId) {
@@ -347,12 +352,12 @@ const deleteMenu = async (req, res) => {
 
 const getVendorOrders = async (req, res) => {
   try {
-    if (!req.session?.vendor?.id) {
-      console.error("❌ Vendor session missing:", req.session);
-      return res.status(401).json({ message: "Vendor not logged in" });
-    }
+    const vendorId = req.vendor?.id;
 
-    const vendorId = req.session.vendor.id;
+if (!vendorId) {
+  return res.status(401).json({ message: "Vendor not logged in" });
+}
+
 
     const [orders] = await db.promise().query(
       `
@@ -390,31 +395,24 @@ const getVendorOrders = async (req, res) => {
    /* ===============================
    UPDATE ORDER STATUS (FIXED)
 ================================ */
-
 const updateOrderStatus = async (req, res) => {
   try {
-    if (!req.session?.vendor?.id) {
-      return res.status(401).json({ message: "Vendor not logged in" });
-    }
-
-    const vendorId = req.session.vendor.id;
+    const vendorId = req.vendor.id;
     const orderId = req.params.id;
     const { order_status, reason } = req.body;
 
+    const nextStatus = order_status.toLowerCase();
+
     const STATUS_FLOW = {
-      Pending: ["Accepted", "Cancelled"],
-      Accepted: ["Preparing", "Cancelled"],
-      Preparing: ["Delivered"],
-      Delivered: [],
-      Cancelled: [],
+      pending: ["accepted", "cancelled"],
+      accepted: ["preparing", "cancelled"],
+      preparing: ["delivered"],
+      delivered: [],
+      cancelled: [],
     };
 
-    const [[order]] = await db.query(
-      `
-      SELECT status
-      FROM orders
-      WHERE id = ? AND vendor_id = ?
-      `,
+    const [[order]] = await db.promise().query(
+      `SELECT status FROM orders WHERE id = ? AND vendor_id = ?`,
       [orderId, vendorId]
     );
 
@@ -422,25 +420,23 @@ const updateOrderStatus = async (req, res) => {
       return res.status(404).json({ message: "Order not found" });
     }
 
-    const currentStatus = order.status;
+    const currentStatus = order.status.toLowerCase();
 
-    if (!STATUS_FLOW[currentStatus]?.includes(order_status)) {
+    if (!STATUS_FLOW[currentStatus]?.includes(nextStatus)) {
       return res.status(400).json({
-        message: `Cannot change status from ${currentStatus} to ${order_status}`,
+        message: `Invalid status change from ${currentStatus} to ${nextStatus}`,
       });
     }
 
-    if (order_status === "Cancelled" && !reason) {
-      return res.status(400).json({ message: "Cancellation reason required" });
+    if (nextStatus === "cancelled" && !reason) {
+      return res
+        .status(400)
+        .json({ message: "Cancellation reason required" });
     }
 
     await db.promise().query(
-      `
-      UPDATE orders
-      SET status = ?, reject_reason = ?
-      WHERE id = ? AND vendor_id = ?
-      `,
-      [order_status, reason || null, orderId, vendorId]
+      `UPDATE orders SET status = ?, reject_reason = ? WHERE id = ? AND vendor_id = ?`,
+      [nextStatus, reason || null, orderId, vendorId]
     );
 
     res.json({ message: "Order status updated successfully" });
@@ -449,6 +445,7 @@ const updateOrderStatus = async (req, res) => {
     res.status(500).json({ message: "Failed to update order status" });
   }
 };
+
 
 
 
@@ -473,12 +470,13 @@ const saveVendorProfile = async (req, res) => {
 
 
   console.log("========== VENDOR PROFILE API HIT ==========");
-  console.log("SESSION USER:", req.session.user);
+  console.log("SESSION USER:", req.vendor.id);
   console.log("REQ BODY:", req.body);
   console.log("REQ FILES:", req.files);
 
   try {
-    const vendorId = req.session.user?.id;
+    const vendorId = req.vendor.id;
+
 
     if (!vendorId) {
       return res.status(401).json({ message: "Unauthorized" });

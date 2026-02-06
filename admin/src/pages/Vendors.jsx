@@ -3,6 +3,13 @@ import API from "../services/api";
 import "./Vendors.css";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { FiList, FiEye } from "react-icons/fi";
+import { useNavigate } from "react-router-dom";
+
+
+
+
+
 
 
 
@@ -141,6 +148,7 @@ if (!imageLoaded) {
 
 
 
+
 const Vendors = () => {
   const [vendors, setVendors] = useState([]);
   const [search, setSearch] = useState("");
@@ -153,6 +161,34 @@ const Vendors = () => {
 
   const [previewName, setPreviewName] = useState("");
   const [zoom, setZoom] = useState(1);
+
+  const [menus, setMenus] = useState([]);
+  const [showMenus, setShowMenus] = useState(false);
+
+
+const navigate = useNavigate();
+
+
+
+
+  const updatePrice = (id, value) => {
+  setMenus(prev =>
+    prev.map(m =>
+      m.id === id ? { ...m, price: value } : m
+    )
+  );
+};
+
+const savePrice = async (menuId) => {
+  const menu = menus.find(m => m.id === menuId);
+
+  await API.put(`/admin/menus/${menuId}/price`, {
+    price: menu.price,
+  });
+
+  alert("Price updated");
+};
+
 
 
 const downloadFile = async (url) => {
@@ -187,6 +223,16 @@ const openPreview = (url, name) => {
   setZoom(1); // reset zoom every time
 };
 
+
+
+const openMenus = (vendor) => {
+  if (!vendor?.id) {
+    alert("Vendor ID missing");
+    return;
+  }
+
+  navigate(`/admin/vendors/${vendor.id}/menus`);
+};
 
 
 
@@ -338,34 +384,56 @@ const fileUrl = (path) => {
 
       <div className="vendor-list">
         {vendors.map((v) => (
-          <div className="vendor-card hover-card" key={v.id}>
-            <div className="vc-name">
-              <strong>{v.shop_name}</strong>
-              <span>{v.owner_name}</span>
-            </div>
+  <div className="vendor-card hover-card" key={v.id}>
 
-            <div className="vc-col">
-              <span className="label">Status</span>
-              <span className={`value ${v.status}`}>{v.status}</span>
-            </div>
+    <div className="vc-name">
+      <strong>{v.shop_name}</strong>
+      <span>{v.owner_name}</span>
+    </div>
 
-            <div className="vc-col">
-              <span className="label">Contact</span>
-              <span className="value">{v.phone}</span>
-            </div>
+    <div className="vc-col">
+      <span className="label">Status</span>
+      <span className={`value ${v.status}`}>{v.status}</span>
+    </div>
 
-            <div className="vc-col">
-              <span className="label">Location</span>
-              <span className="value">{v.location}</span>
-            </div>
+    <div className="vc-col">
+      <span className="label">Contact</span>
+      <span className="value">{v.phone}</span>
+    </div>
 
-            <div className="vc-action">
-              <button className="link" onClick={() => openDetails(v)}>
-                View Details
-              </button>
-            </div>
-          </div>
-        ))}
+    <div className="vc-col">
+      <span className="label">Location</span>
+      <span className="value">{v.location || "-"}</span>
+    </div>
+
+    <div className="vc-col">
+      <span className="label">Menus</span>
+      <span className="value">{v.menu_count || 0}</span>
+    </div>
+
+    {/* ✅ ACTIONS */}
+    <div className="vc-action row-actions">
+ <button
+  type="button"
+  className="action-link"
+  onClick={() => openMenus(v)}
+>
+  <FiList />
+  <span>Menus</span>
+</button>
+
+
+  <button className="action-link" onClick={() => openDetails(v)}>
+    <FiEye />
+    <span>Details</span>
+  </button>
+</div>
+
+
+
+  </div>
+))}
+
       </div>
 
 
@@ -513,6 +581,42 @@ const fileUrl = (path) => {
 
 {/* ============ DOCUMENT PREVIEW MODAL ============ */}
 {/* ============ DOCUMENT PREVIEW MODAL ============ */}
+
+
+{showMenus && (
+  <div className="drawer-overlay">
+    <div className="drawer">
+      <h3>Vendor Menus</h3>
+
+      {menus.map(menu => (
+        <div key={menu.id} className="menu-card">
+          <h4>{menu.name}</h4>
+          <p>Category: {menu.category}</p>
+          <p>Type: {menu.food_type}</p>
+
+          <input
+            type="number"
+            value={menu.price}
+            onChange={(e) =>
+              updatePrice(menu.id, e.target.value)
+            }
+          />
+
+          <button onClick={() => savePrice(menu.id)}>
+            Save Price
+          </button>
+        </div>
+      ))}
+
+      <button onClick={() => setShowMenus(false)}>
+        Close
+      </button>
+    </div>
+  </div>
+)}
+
+
+
 {/* ============ DOCUMENT PREVIEW MODAL ============ */}
 {previewDoc && (
   <div
@@ -651,5 +755,8 @@ const fileUrl = (path) => {
     </div>
   );
 };
+
+
+
 
 export default Vendors;
