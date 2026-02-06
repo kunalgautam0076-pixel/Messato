@@ -1,185 +1,376 @@
+
 import { useEffect, useState } from "react";
 import axios from "axios";
+import {
+  FiFilter,
+  FiChevronDown,
+  FiCheckCircle,
+  FiXCircle,
+  FiTruck,
+} from "react-icons/fi";
 import "./VendorOrdersPage.css";
+const capitalize = (str) =>
+  str ? str.charAt(0).toUpperCase() + str.slice(1) : "";
 
 const VendorOrdersPage = () => {
   const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+    const ITEMS_PER_PAGE = 10;
 
+
+  // 🔽 dropdown state
+  const [open, setOpen] = useState(false);
+
+{["all", "pending", "accepted", "preparing", "delivered", "cancelled"].map(
+  (s) => (
+    <div
+      key={s}
+      className={`status-option ${
+        statusFilter === s ? "active" : ""
+      }`}
+      onClick={() => {
+        setStatusFilter(s);
+        setOpen(false);
+      }}
+    >
+      {capitalize(s)}
+    </div>
+  )
+)}
+
+
+
+  // ✅ CLOSE DROPDOWN ON OUTSIDE CLICK
   useEffect(() => {
-    fetchOrders();
+    const close = () => setOpen(false);
+    window.addEventListener("click", close);
+    return () => window.removeEventListener("click", close);
   }, []);
 
-  const fetchOrders = async () => {
-    try {
-      setLoading(true);
-      const res = await axios.get(
-        "http://localhost:5000/api/vendor/orders",
-        { withCredentials: true }
-      );
+  // 🔹 FETCH ORDERS
+ useEffect(() => {
+  fetchOrders();
 
-      setOrders(Array.isArray(res.data) ? res.data : []);
-    } catch (err) {
-      console.error("FETCH ORDERS ERROR:", err);
-      setOrders([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const interval = setInterval(() => {
+    fetchOrders();
+  }, 5000); // har 5 sec me new orders
 
-  // const updateStatus = async (id, order_status, reason = null) => {
-  //   await axios.put(
-  //     `http://localhost:5000/api/vendor/orders/${id}`,
-  //     { order_status, reason },
-  //     { withCredentials: true }
-  //   );
-  //   fetchOrders();
+  return () => clearInterval(interval);
+}, []);
+
+  // const fetchOrders = async () => {
+  //   try {
+  //     const res = await axios.get(
+  //       "http://localhost:5000/api/vendor/orders",
+  //       { withCredentials: true }
+  //     );
+  //     setOrders(res.data || []);
+  //   } catch (fetchError) {
+  //     console.error("FETCH ORDERS ERROR:", fetchError);
+  //   }
   // };
-
-    const updateStatus = async (id, order_status, reason = null) => {
+const fetchOrders = async () => {
   try {
-    await axios.put(
-      `http://localhost:5000/api/vendor/orders/${id}`,
+    const token = localStorage.getItem("vendorToken");
+
+    const res = await axios.get(
+      "http://localhost:5000/api/vendor/orders",
       {
-        order_status: order_status, // ✅ explicitly defined
-        reason: reason,
-      },
-      { withCredentials: true }
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
     );
 
-    fetchOrders();
+    console.log("ORDERS:", res.data);
+    setOrders(res.data || []);
   } catch (err) {
-    console.error("UPDATE STATUS ERROR:", err);
+    console.error("FETCH ORDERS ERROR:", err.response?.data || err);
   }
 };
 
-  const summary = {
-    total: orders.length,
-    breakfast: orders.filter(o => o.meal_type === "breakfast").length,
-    lunch: orders.filter(o => o.meal_type === "lunch").length,
-    dinner: orders.filter(o => o.meal_type === "dinner").length,
-    delivered: orders.filter(o => o.order_status === "Delivered").length,
-    pending: orders.filter(o => o.order_status === "Pending").length,
-    totalAmount: orders.reduce(
-      (sum, o) => sum + Number(o.amount || 0),
-      0
-    ),
+
+  // 🔹 UPDATE ORDER STATUS
+  const updateOrderStatus = async (orderId, nextStatus) => {
+    try {
+      let rejectReason = null;
+
+      if (nextStatus === "Cancelled") {
+        const confirmCancel = window.confirm(
+          "⚠️ Are you sure you want to cancel this order?\nThis can be undone before delivery."
+        );
+        if (!confirmCancel) return;
+
+        rejectReason = prompt("Please enter cancellation reason:");
+        if (!rejectReason) return;
+      }
+
+    await axios.put(
+  `http://localhost:5000/api/vendor/orders/${orderId}`,
+  { order_status: nextStatus, reason: rejectReason },
+  {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem("vendorToken")}`,
+    },
+  }
+);
+
+
+      alert("✅ Order status updated");
+      fetchOrders();
+    } catch (updateError) {
+      console.error("ORDER STATUS UPDATE FAILED:", updateError);
+      alert("❌ Failed to update order");
+    }
   };
 
-  const renderTable = (title, data) => (
-    <>
-      <h3 className="section-title">{title}</h3>
-      <table className="orders-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>User</th>
-            <th>Mobile</th>
-            <th>Address</th>
-            <th>Amount</th>
-              <th>Menu</th>
-            <th>Payment</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
+  // 🔹 FILTER ORDERS
+  const filteredOrders = orders.filter((o) => {
+  const orderStatus = o.order_status?.toLowerCase();
+  const filterStatus = statusFilter.toLowerCase();
 
-        <tbody>
-          {data.length === 0 && (
-            <tr>
-              <td colSpan="8" style={{ textAlign: "center" }}>
-                No orders
-              </td>
-            </tr>
-          )}
+  const statusOk =
+    filterStatus === "all" || orderStatus === filterStatus;
 
-          {data.map(o => (
-            <tr key={o.id}>
-              <td>{o.id}</td>
-              <td>{o.user_name || "-"}</td>
-              <td>{o.phone || "-"}</td>
-              <td>{o.address}</td>
-              <td>₹ {o.amount}</td>
-               <td>{o.item||"-"}</td>
-              <td>
-                <span className={`badge ${o.payment_status}`}>
-                  {o.payment_status}
-                </span>
-              </td>
-              <td>
-                <span className={`badge ${o.order_status}`}>
-                  {o.order_status}
-                </span>
-              </td>
-              <td>
-                {/* PENDING */}
-                {o.order_status === "Pending" && (
-                  <>
-                    <button
-                      className="accept-btn"
-                      onClick={() => updateStatus(o.id, "Accepted")}
-                    >
-                      Accept
-                    </button>
+  const searchOk =
+    o.user_name?.toLowerCase().includes(search.toLowerCase()) ||
+    String(o.id).includes(search);
 
-                    <button
-                      className="reject-btn"
-                      onClick={() => {
-                        const reason = prompt("Reason for rejection?");
-                        if (reason) {
-                          updateStatus(o.id, "Cancelled", reason);
-                        }
-                      }}
-                    >
-                      Reject
-                    </button>
-                  </>
-                )}
+  return statusOk && searchOk;
+});
 
-                {/* ACCEPTED */}
-                {o.order_status === "Accepted" && (
-                  <button
-                    className="deliver-btn"
-                    onClick={() => updateStatus(o.id, "Delivered")}
-                  >
-                    Mark Delivered
-                  </button>
-                )}
-
-                {/* FINAL STATES */}
-                {(o.order_status === "Delivered" ||
-                  o.order_status === "Cancelled") && (
-                  <span>-</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
+         
+  // 🔹 PAGINATION LOGIC
+  const totalPages = Math.ceil(
+    filteredOrders.length / ITEMS_PER_PAGE
   );
 
-  if (loading) {
-    return <div className="vendor-orders-page">Loading orders...</div>;
-  }
+  const paginatedOrders = filteredOrders.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
 
   return (
-    <div className="vendor-orders-page">
-      <h2>Today’s Orders</h2>
+    <div className="admin-orders">
+      {/* HEADER */}
+      <div className="orders-header">
+        <h2>Orders</h2>
+        <p className="subtitle">
+          Manage customer orders, approvals and delivery status
+        </p>
+      </div>
+            
 
-      <div className="summary-grid">
-        <div>Total Orders<br /><b>{summary.total}</b></div>
-        <div>Breakfast<br /><b>{summary.breakfast}</b></div>
-        <div>Lunch<br /><b>{summary.lunch}</b></div>
-        <div>Dinner<br /><b>{summary.dinner}</b></div>
-        <div className="green">Delivered<br /><b>{summary.delivered}</b></div>
-        <div className="orange">Pending<br /><b>{summary.pending}</b></div>
-        <div className="blue">Total ₹<br /><b>{summary.totalAmount}</b></div>
+            
+      {/* CONTROLS */}
+      <div className="orders-controls">
+        <input
+          className="search"
+          placeholder="Quick search (order id, user, meal)"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+
+        {/* 🔽 PROFESSIONAL STATUS FILTER */}
+        <div
+          className="status-filter"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            className="status-pill"
+            onClick={() => setOpen(!open)}
+          >
+            <FiFilter size={16} />
+            <span>Status</span>
+            <b>{statusFilter}</b>
+            <FiChevronDown
+              size={16}
+              className={`chevron ${open ? "rotate" : ""}`}
+            />
+          </button>
+
+          {open && (
+            <div className="status-popover">
+              <div
+                className={`status-option ${
+                  statusFilter === "all" ? "active" : ""
+                }`}
+                onClick={() => {
+                  setStatusFilter("all");
+                  setOpen(false);
+                }}
+              >
+                <FiFilter /> All
+              </div>
+
+              <div
+                className={`status-option ${
+                  statusFilter === "Pending" ? "active" : ""
+                }`}
+                onClick={() => {
+                  setStatusFilter("Pending");
+                  setOpen(false);
+                }}
+              >
+                🟡 Pending
+              </div>
+
+              <div
+                className={`status-option ${
+                  statusFilter === "Accepted" ? "active" : ""
+                }`}
+                onClick={() => {
+                  setStatusFilter("Accepted");
+                  setOpen(false);
+                }}
+              >
+                <FiCheckCircle /> Accepted
+              </div>
+
+              <div
+                className={`status-option ${
+                  statusFilter === "Delivered" ? "active" : ""
+                }`}
+                onClick={() => {
+                  setStatusFilter("Delivered");
+                  setOpen(false);
+                }}
+              >
+                <FiTruck /> Delivered
+              </div>
+
+              <div
+                className={`status-option ${
+                  statusFilter === "Cancelled" ? "active" : ""
+                }`}
+                onClick={() => {
+                  setStatusFilter("Cancelled");
+                  setOpen(false);
+                }}
+              >
+                <FiXCircle /> Cancelled
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
-      {renderTable("🍳 Breakfast Orders", orders.filter(o => o.meal_type === "breakfast"))}
-      {renderTable("🍛 Lunch Orders", orders.filter(o => o.meal_type === "lunch"))}
-      {renderTable("🌙 Dinner Orders", orders.filter(o => o.meal_type === "dinner"))}
+      {/* TABLE */}
+      <div className="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>ORDER ID</th>
+              <th>USER</th>
+              <th>MEAL</th>
+              <th>TOTAL</th>
+              <th>STATUS</th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {filteredOrders.length === 0 && (
+              <tr>
+                <td colSpan="6" className="empty">
+                  No orders found
+                </td>
+              </tr>
+            )}
+
+            {paginatedOrders.map((o) => (
+              <tr key={o.id}>
+                <td>#{o.id}</td>
+
+                <td>
+                  <div className="user">
+                    <b>{o.user_name}</b>
+                    <span>{o.phone || "-"}</span>
+                  </div>
+                </td>
+
+                <td>{o.meal_type}</td>
+                <td>₹ {o.amount}</td>
+
+                <td>
+                  <span className={`status ${o.order_status}`}>
+                    {o.order_status}
+                  </span>
+                </td>
+
+                <td className="action-cell">
+                  {o.order_status?.toLowerCase() === "pending" && (
+  <>
+    <button
+      className="accept-btn"
+      onClick={() => updateOrderStatus(o.id, "accepted")}
+    >
+      Accept
+    </button>
+
+    <button
+      className="reject-btn"
+      onClick={() => updateOrderStatus(o.id, "cancelled")}
+    >
+      Reject
+    </button>
+  </>
+)}
+
+{o.order_status?.toLowerCase() === "accepted" && (
+  <button
+    className="prepare-btn"
+    onClick={() => updateOrderStatus(o.id, "preparing")}
+  >
+    Mark Preparing
+  </button>
+)}
+
+{o.order_status?.toLowerCase() === "preparing" && (
+  <button
+    className="deliver-btn"
+    onClick={() => updateOrderStatus(o.id, "delivered")}
+  >
+    Mark Delivered
+  </button>
+)}
+
+
+                  {(o.order_status === "delivered" ||
+                    o.order_status === "cancelled") && <span>-</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+           
+          {totalPages > 1 && (
+  <div className="pagination">
+    <button
+      disabled={currentPage === 1}
+      onClick={() => setCurrentPage((p) => p - 1)}
+    >
+      ← Previous
+    </button>
+
+    <span>
+      Page {currentPage} of {totalPages}
+    </span>
+
+    <button
+      disabled={currentPage === totalPages}
+      onClick={() => setCurrentPage((p) => p + 1)}
+    >
+      Next →
+    </button>
+  </div>
+)}
+
+      </div>
+
+      
     </div>
   );
 };

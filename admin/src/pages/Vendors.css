@@ -1718,3 +1718,263 @@
   font-size: 13px;
   color: #6b7280;
 }
+.vendor-card {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 1.2fr 1.5fr 0.8fr 1.2fr;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+  margin-bottom: 18px;
+}
+.vc-name strong {
+  font-size: 16px;
+  color: #111827;
+}
+
+.vc-name span {
+  font-size: 13px;
+  color: #6b7280;
+}
+.vc-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vc-col .label {
+  font-size: 12px;
+  color: #9ca3af;
+  text-transform: uppercase;
+}
+
+.vc-col .value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.value.approved {
+  color: #16a34a;
+}
+
+.value.pending {
+  color: #f59e0b;
+}
+
+.value.rejected {
+  color: #dc2626;
+}
+.vc-action {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.vc-action .link {
+  background: none;
+  border: none;
+  color: #2563eb;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vc-action .link:hover {
+  text-decoration: underline;
+}
+@media (max-width: 900px) {
+  .vendor-card {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .vc-action {
+    align-items: flex-start;
+  }
+}
+.vendor-card {
+  display: grid;
+  grid-template-columns: 
+    2fr   /* name */
+    1.2fr /* status */
+    1.4fr /* contact */
+    1.6fr /* location */
+    0.8fr /* menus */
+    1.2fr /* actions */;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 24px;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.06);
+}
+.vc-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vc-col .label {
+  font-size: 12px;
+  color: #9ca3af;
+  text-transform: uppercase;
+}
+
+.vc-col .value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+.vc-name strong {
+  font-size: 16px;
+  color: #111827;
+}
+
+.vc-name span {
+  font-size: 13px;
+  color: #6b7280;
+}
+.value.approved {
+  color: #16a34a;
+}
+
+.value.pending {
+  color: #f59e0b;
+}
+
+.value.rejected {
+  color: #dc2626;
+}
+.vc-action {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.vc-action .link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #2563eb;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vc-action .link:hover {
+  text-decoration: underline;
+}
+
+.vendor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vendor-card {
+  display: grid;
+  grid-template-columns:
+    2.2fr   /* name */
+    1.2fr   /* status */
+    1.4fr   /* contact */
+    1.6fr   /* location */
+    0.8fr   /* menus */
+    1.6fr;  /* actions */
+
+  align-items: center;
+  padding: 14px 20px;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #eef2f7;
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+}
+.vendor-card:hover {
+  background: #f9fbff;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
+}
+/* ACTION COLUMN */
+.vc-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+/* BUTTON STYLE */
+.action-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  background: none;
+  border: none;
+  padding: 0;
+
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #2563eb;
+  cursor: pointer;
+
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+/* ICON */
+.action-link svg {
+  font-size: 15px;
+}
+
+/* HOVER EFFECT */
+.action-link:hover {
+  color: #1d4ed8;
+  transform: translateX(2px);
+}
+
+/* OPTIONAL: subtle divider feel */
+.vc-action .action-link:not(:last-child) {
+  padding-bottom: 4px;
+}
+/* ACTIONS IN ONE ROW */
+.row-actions {
+  display: flex;
+  flex-direction: row;   /* 👈 LINE ME LAA RAHA HAI */
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+}
+
+/* BUTTON STYLE */
+.action-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  background: none;
+  border: none;
+  padding: 0;
+
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #2563eb;
+  cursor: pointer;
+
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.action-link svg {
+  font-size: 15px;
+}
+
+/* HOVER EFFECT */
+.action-link:hover {
+  color: #1d4ed8;
+  transform: translateY(-1px);
+}

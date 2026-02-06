@@ -2,11 +2,9 @@ const db = require("../config/db"); // ✅ DB
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-// ============================
 /* =================================================
    🔹 USER SIGNUP
 ================================================= */
-// ============================
 exports.signup = async (req, res) => {
   try {
     const { name, email, password, user_number } = req.body;
@@ -42,7 +40,6 @@ exports.signup = async (req, res) => {
   }
 };
 
-// ============================
 /* =================================================
    🔹 USER LOGIN (JWT ONLY)
 ================================================= */
@@ -126,9 +123,6 @@ exports.authCheck = (req, res) => {
 /* =================================================
    🔹 LOGOUT
 ================================================= */
-// ============================
-// 🔹 LOGOUT (JWT = frontend clears token)
-// ============================
 exports.logout = (req, res) => {
   res.json({ success: true });
 };

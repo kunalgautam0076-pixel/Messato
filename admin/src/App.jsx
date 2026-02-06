@@ -12,11 +12,14 @@ import Orders from "./pages/Orders";
 import AdminSubscriptions from "./pages/AdminSubscriptions";
 import AdminAuditLogs from "./pages/AdminAuditLogs";
 
+
 /* ===== Auth Pages ===== */
 import AdminLogin from "./pages/AdminLogin";
 import AdminRegister from "./pages/AdminRegister";
 import AdminForgotPassword from "./pages/AdminForgotPassword";
 import AdminResetPassword from "./pages/AdminResetPassword";
+import VendorMenus from "./pages/VendorMenus";
+
 
 /* ===== Route Guards ===== */
 import AdminProtectedRoute from "./routes/AdminProtectedRoute";
@@ -90,6 +93,8 @@ function App() {
           <Route path="subscriptions" element={<AdminSubscriptions />} />
           <Route path="audit-logs" element={<AdminAuditLogs />} />
           <Route path="audit" element={<AdminAuditLogs />} />
+          <Route path="vendors/:vendorId/menus" element={<VendorMenus />} />
+
 
         </Route>
 

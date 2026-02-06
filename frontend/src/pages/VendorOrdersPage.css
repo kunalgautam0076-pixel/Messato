@@ -1,389 +1,346 @@
 
 
-/* ===============================
-   THEME VARIABLES (BLUE & WHITE)
-================================ */
+
+
+/* =================
+
+/* =========================
+   🎨 DESIGN TOKENS
+========================= */
 :root {
-  --bg-main: #f7f9fc;
-  --bg-card: #ffffff;
-  --bg-soft: #eef4ff;
+  --bg: #f6f8fb;
+  --card: #ffffff;
+  --border: #e6e9ef;
+  --text: #0f172a;
+  --muted: #64748b;
 
-  --primary-blue: #2563eb;
-  --primary-blue-soft: #dbeafe;
+  --blue: #2563eb;
+  --blue-soft: #e0e7ff;
 
-  --accept-green: #22c55e;
-  --accept-green-soft: #dcfce7;
+  --green: #22c55e;
+  --green-soft: #dcfce7;
 
-  --reject-pink: #ec4899;
-  --reject-pink-soft: #fce7f3;
+  --orange: #f59e0b;
+  --orange-soft: #fef3c7;
 
-  --text-dark: #0f172a;
-  --text-muted: #64748b;
+  --purple: #7c3aed;
+  --purple-soft: #ede9fe;
 
-  --border: #e5e7eb;
+  --red: #ef4444;
+  --red-soft: #fee2e2;
 }
 
-/* ===============================
-   PAGE
-================================ */
-.vendor-orders-page {
-  background: linear-gradient(to bottom, #f8fbff, #ffffff);
+/* =========================
+   📦 PAGE LAYOUT (UNCHANGED)
+========================= */
+.admin-orders {
   min-height: 100vh;
-  padding: 28px;
-  font-family: "Inter", system-ui, sans-serif;
-  color: var(--text-dark);
+  background: var(--bg);
+  padding: 32px;
+  font-family: Inter, system-ui, sans-serif;
 }
 
-/* ===============================
-   HEADER
-================================ */
-.vendor-orders-page h2 {
-  font-size: 28px;
-  font-weight: 700;
+/* =========================
+   🧾 HEADER (LEFT ALIGNED)
+========================= */
+.orders-header {
   margin-bottom: 24px;
-  color: var(--primary-blue);
 }
 
-/* ===============================
-   SUMMARY CARDS
-================================ */
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 18px;
-  margin-bottom: 36px;
-}
-
-.summary-grid > div {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 18px;
-  transition: all 0.3s ease;
-}
-
-.summary-grid > div:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 14px 40px rgba(37,99,235,0.12);
-}
-
-.summary-grid b {
-  display: block;
-  margin-top: 6px;
+.orders-header h2 {
   font-size: 26px;
   font-weight: 700;
+  color: var(--text);
 }
 
-.green b { color: var(--accept-green); }
-.orange b { color: #f59e0b; }
-.blue b { color: var(--primary-blue); }
+.subtitle {
+  font-size: 14px;
+  color: var(--muted);
+}
 
-/* ===============================
-   SECTION TITLES
-================================ */
-.section-title {
-  font-size: 20px;
-  font-weight: 600;
-  margin: 36px 0 14px;
+/* =========================
+   🔍 CONTROLS (NORMAL FLOW)
+========================= */
+.orders-controls {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  gap: 16px;
+  margin-bottom: 26px;
 }
 
-/* ===============================
-   TABLE
-================================ */
-.orders-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--bg-card);
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-}
-
-.orders-table thead th {
-  background: var(--primary-blue-soft);
-  color: var(--primary-blue);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 14px;
-}
-
-.orders-table td {
-  padding: 14px;
-  border-bottom: 1px solid var(--border);
+/* SEARCH */
+.search {
+  flex: 1;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
   font-size: 14px;
 }
 
-.orders-table tbody tr {
-  transition: background 0.25s ease;
+.search:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--blue);
 }
 
-.orders-table tbody tr:hover {
-  background: var(--bg-soft);
-}
-
-/* ===============================
-   STATUS BADGES
-================================ */
-.badge {
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.badge.Pending {
-  background: #fff7ed;
-  color: #ea580c;
-}
-
-.badge.Accepted {
-  background: var(--primary-blue-soft);
-  color: var(--primary-blue);
-}
-
-.badge.Delivered {
-  background: var(--accept-green-soft);
-  color: var(--accept-green);
-}
-
-.badge.Cancelled {
-  background: var(--reject-pink-soft);
-  color: var(--reject-pink);
-}
-
-/* ===============================
-   ACTION BUTTONS (ANIMATED)
-================================ */
-.accept-btn,
-.reject-btn,
-.deliver-btn {
-  padding: 8px 18px;
-  border-radius: 999px;
-  border: none;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  margin-right: 8px;
-  transition: all 0.25s ease;
-}
-
-/* ACCEPT – LIGHT GREEN */
-.accept-btn {
-  background: var(--accept-green-soft);
-  color: var(--accept-green);
-}
-
-.accept-btn:hover {
-  background: var(--accept-green);
-  color: white;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(34,197,94,0.35);
-}
-
-/* REJECT – BABY PINK */
-.reject-btn {
-  background: var(--reject-pink-soft);
-  color: var(--reject-pink);
-}
-
-.reject-btn:hover {
-  background: var(--reject-pink);
-  color: white;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(236,72,153,0.35);
-}
-
-/* DELIVER – BLUE */
-.deliver-btn {
-  background: var(--primary-blue-soft);
-  color: var(--primary-blue);
-}
-
-.deliver-btn:hover {
-  background: var(--primary-blue);
-  color: white;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(37,99,235,0.35);
-}
-
-/* ===============================
-   EMPTY STATE
-================================ */
-.orders-table td[colspan] {
-  text-align: center;
-  padding: 26px;
-  color: var(--text-muted);
-}
-
-/* ===============================
-   REJECT REASON TOOLTIP
-================================ */
-.tooltip {
+/* =========================
+   🎯 STATUS DROPDOWN (NO CENTER SHIFT)
+========================= */
+.status-filter {
   position: relative;
 }
 
-.tooltip::after {
-  content: attr(data-tip);
-  position: absolute;
-  bottom: 130%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: white;
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 12px 18px;
+  border-radius: 999px;
   border: 1px solid var(--border);
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-size: 12px;
-  color: var(--text-dark);
-  opacity: 0;
-  pointer-events: none;
-  white-space: nowrap;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-  transition: opacity 0.2s ease;
+  background: #ffffff;
+
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  transition: all 0.2s ease;
 }
 
-.tooltip:hover::after {
-  opacity: 1;
+.status-pill span {
+  color: var(--muted);
 }
 
-/* ===============================
-   TABLE ALIGNMENT FIX (IMPORTANT)
-================================ */
+.status-pill b {
+  text-transform: capitalize;
+}
 
-.orders-table {
-  table-layout: fixed;
+.status-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+}
+
+/* POPOVER */
+.status-popover {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 0; /* 🔴 IMPORTANT: keep aligned, not centered */
+
+  width: 220px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 8px;
+
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+  z-index: 100;
+}
+
+/* OPTION */
+.status-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.status-option:hover {
+  background: #f1f5f9;
+}
+
+.status-option.active {
+  background: var(--blue);
+  color: #ffffff;
+}
+
+/* =========================
+   📊 TABLE CARD (SAME POSITION)
+========================= */
+.table-card {
+  background: var(--card);
+  border-radius: 18px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+/* =========================
+   📋 TABLE (CENTER CONTENT ONLY)
+========================= */
+table {
   width: 100%;
+  border-collapse: collapse;
 }
 
-/* HEADER + CELL BASE */
-.orders-table th,
-.orders-table td {
+/* HEAD */
+thead {
+  background: #f8fafc;
+}
+
+th {
+  padding: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+
+  /* ✅ CENTER HEADER TEXT */
+  text-align: center;
+}
+
+/* BODY */
+td {
+  padding: 18px;
+  font-size: 14px;
+  color: var(--text);
+
+  /* ✅ CENTER ONLY TABLE DATA */
   text-align: center;
   vertical-align: middle;
-  white-space: nowrap;
 }
 
-/* COLUMN WIDTHS */
-.orders-table th:nth-child(1),
-.orders-table td:nth-child(1) {
-  width: 60px; /* ID */
+tbody tr {
+  border-top: 1px solid var(--border);
 }
 
-.orders-table th:nth-child(2),
-.orders-table td:nth-child(2) {
-  width: 120px; /* USER */
+tbody tr:hover {
+  background: #f9fafb;
 }
 
-.orders-table th:nth-child(3),
-.orders-table td:nth-child(3) {
-  width: 120px; /* MOBILE */
-}
-
-.orders-table th:nth-child(4),
-.orders-table td:nth-child(4) {
-  width: 180px; /* ADDRESS */
-  text-align: left;
-  padding-left: 18px;
-}
-
-.orders-table th:nth-child(5),
-.orders-table td:nth-child(5) {
-  width: 100px; /* AMOUNT */
-}
-
-.orders-table th:nth-child(6),
-.orders-table td:nth-child(6) {
-  width: 140px; /* MENU */
-}
-
-.orders-table th:nth-child(7),
-.orders-table td:nth-child(7) {
-  width: 120px; /* PAYMENT */
-}
-
-.orders-table th:nth-child(8),
-.orders-table td:nth-child(8) {
-  width: 120px; /* STATUS */
-}
-
-.orders-table th:nth-child(9),
-.orders-table td:nth-child(9) {
-  width: 200px; /* ACTION */
-}
-
-/* ===============================
-   ACTION BUTTONS – UNIFORM SIZE
-================================ */
-
-.accept-btn,
-.reject-btn,
-.deliver-btn {
-  min-width: 120px;
-  height: 36px;
-  display: inline-flex;
+/* =========================
+   👤 USER CELL
+========================= */
+.user {
+  display: flex;
+  flex-direction: column;
   align-items: center;
+}
+
+.user span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* =========================
+   🟢 STATUS BADGES
+========================= */
+.status {
+  display: inline-flex;
   justify-content: center;
-  margin: 4px;
+  align-items: center;
+  min-width: 110px;
 }
 
-/* Prevent table jump on hover */
-.orders-table tbody tr:hover {
-  background: #f1f7ff;
+.status.Pending {
+  background: var(--orange-soft);
+  color: #92400e;
+}
+
+.status.Accepted {
+  background: var(--blue-soft);
+  color: #1e3a8a;
+}
+
+.status.Preparing {
+  background: var(--purple-soft);
+  color: var(--purple);
+}
+
+.status.Delivered {
+  background: var(--green-soft);
+  color: #166534;
+}
+
+.status.Cancelled {
+  background: var(--red-soft);
+  color: #991b1b;
+}
+
+/* =========================
+   🎯 ACTION BUTTONS
+========================= */
+.action-cell {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+
+.action-cell button {
+  padding: 8px 16px;
+  border-radius: 14px;
+  border: none;
+
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* =========================
+   📭 EMPTY STATE
+========================= */
+.empty {
+  padding: 40px;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
 }
 
 
-/*  */
- /* ===============================
-   ACTION COLUMN FIX (IMPORTANT)
-================================ */
-
-/* Increase action column width */
-.orders-table th:nth-child(9),
-.orders-table td:nth-child(9) {
-  width: 260px;           /* 👈 enough for 2 pill buttons */
-  min-width: 260px;
-}
-
-/* Button container */
-.action-group {
+/* =========================
+   🔢 PAGINATION
+========================= */
+.pagination {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;        /* 👈 allows wrapping instead of cutting */
+
+  gap: 16px;
+  padding: 14px 16px;
+
+  border-top: 1px solid var(--border);
+  background: #fafafa;
 }
 
-/* Buttons – uniform + safe */
-.accept-btn,
-.reject-btn,
-.deliver-btn {
-  min-width: 110px;       /* slightly reduced */
-  height: 36px;
-  padding: 0 16px;
-  white-space: nowrap;
+/* PAGE TEXT */
+.pagination span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
-/* Prevent overflow clipping */
-.orders-table td {
-  overflow: visible;
+/* BUTTONS */
+.pagination button {
+  padding: 8px 16px;
+  border-radius: 10px;
+
+  border: 1px solid var(--border);
+  background: #ffffff;
+
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
+/* HOVER */
+.pagination button:hover:not(:disabled) {
+  background: var(--blue);
+  color: #ffffff;
+  border-color: var(--blue);
+  transform: translateY(-1px);
+}
 
-/*  */
-
-
-
-@media (max-width: 768px) {
-  .action-group {
-    justify-content: flex-end;
-  }
-
-  .accept-btn,
-  .reject-btn,
-  .deliver-btn {
-    width: 100%;
-  }
+/* DISABLED */
+.pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }

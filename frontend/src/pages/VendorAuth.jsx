@@ -38,8 +38,7 @@ const VendorAuth = () => {
           phone,
           location,
           password,
-        },
-        { withCredentials: true }
+        }
       );
 
       alert(res.data.message);
@@ -51,17 +50,26 @@ const VendorAuth = () => {
   };
 
   /* =========================
-     🔹 VENDOR LOGIN
+     🔹 VENDOR LOGIN (🔥 FIXED)
   ========================= */
   const handleVendorLogin = async () => {
     try {
       const res = await axios.post(
         "http://localhost:5000/api/vendor/login",
-        { email, password },
-        { withCredentials: true }
+        { email, password }
       );
 
+      // 🔥🔥🔥 MOST IMPORTANT FIX 🔥🔥🔥
+      if (res.data?.token) {
+        localStorage.setItem("vendorToken", res.data.token);
+      } else {
+        alert("Login failed: token missing");
+        return;
+      }
+
       alert(res.data.message);
+
+      // ✅ Redirect AFTER token saved
       navigate("/vendor-dashboard");
     } catch (err) {
       console.error(err);

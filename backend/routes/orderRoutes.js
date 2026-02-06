@@ -465,6 +465,7 @@ order_type = order_type ?? "Delivery";
     );
 
     const orderId = orderResult.insertId;
+    
 
     /* =========================
        INSERT ORDER ITEMS
