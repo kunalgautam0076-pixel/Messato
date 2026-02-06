@@ -24,7 +24,8 @@ const db = mysql.createPool({
 ========================= */
 router.get("/nearby", async (req, res) => {
   try {
-    const { lat, lng, radius = 1 = 5 } = req.query;
+    const { lat, lng, radius = 5 } = req.query;
+
 
   if (!lat || !lng) {
     return res.status(400).json({ error: "lat and lng required" });
