@@ -51,17 +51,23 @@ const allowedOrigins = [
 ========================= */
 app.use(
   cors({
-    origin: function (origin, callback) {
-      if (!origin) return callback(null, true); // server tools / curl
+    origin: (origin, callback) => {
+      // allow server-to-server & same-origin
+      if (!origin) return callback(null, true);
+
       if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error("Not allowed by CORS"));
+
+      // 🔥 DO NOT THROW ERROR
+      console.warn("CORS BLOCKED ORIGIN:", origin);
+      return callback(null, false);
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   })
 );
+
 
 /*
 ❌ THIS LINE WAS BREAKING LOGIN WITH CREDENTIALS

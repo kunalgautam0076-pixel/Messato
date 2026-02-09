@@ -56,6 +56,10 @@ const VendorSideMenu = () => {
         <NavLink to="/vendor-dashboard/payments" className="menu-link">
           <FiCreditCard /> Payments
         </NavLink>
+              
+              <NavLink to="/vendor-dashboard/reports" className="menu-link">
+          <FiCreditCard /> Report
+                  </NavLink>
 
         <NavLink to="/vendor-dashboard/shop-profile" className="menu-link">
           <FiUser /> Shop Profile
@@ -77,3 +81,4 @@ const VendorSideMenu = () => {
 };
 
 export default VendorSideMenu;
+ 
