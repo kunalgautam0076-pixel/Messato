@@ -34,35 +34,34 @@ const Sidebar = ({ open, setOpen }) => {
 
         {/* ================= MENU ================= */}
         <nav className="menu">
-          <NavLink to="/admin" end onClick={closeSidebar}>
-            <FaHome /> <span>Dashboard</span>
-          </NavLink>
+  <NavLink to="/admin" end onClick={closeSidebar}>
+    <FaHome /> <span>Dashboard</span>
+  </NavLink>
 
-          <NavLink to="/admin/users" onClick={closeSidebar}>
-            <FaUsers /> <span>Users</span>
-          </NavLink>
+  <NavLink to="/admin/users" onClick={closeSidebar}>
+    <FaUsers /> <span>Users</span>
+  </NavLink>
 
-          <NavLink to="/admin/vendors" onClick={closeSidebar}>
-            <FaStore /> <span>Vendors</span>
-          </NavLink>
+  <NavLink to="/admin/vendors" onClick={closeSidebar}>
+    <FaStore /> <span>Vendors</span>
+  </NavLink>
 
-          {/* <NavLink to="/admin/orders" onClick={closeSidebar}>
-            <FaStore /> <span>Orders</span>
-          </NavLink> */}
+  <NavLink to="/admin/bills" onClick={closeSidebar}>
+    <FaGift  /> <span>Bills</span>
+  </NavLink>
 
-          <NavLink to="/admin/subscriptions" onClick={closeSidebar}>
-            <FaGift /> <span>Subscriptions</span>
-          </NavLink>
+  <NavLink to="/admin/subscriptions" onClick={closeSidebar}>
+    <FaGift /> <span>Subscriptions</span>
+  </NavLink>
 
-          {/* 🆕 AUDIT LOGS */}
-          <NavLink to="/admin/audit-logs" onClick={closeSidebar}>
-            <FaClipboardList /> <span>Audit Logs</span>
-          </NavLink>
+  <NavLink to="/admin/audit-logs" onClick={closeSidebar}>
+    <FaClipboardList /> <span>Audit Logs</span>
+  </NavLink>
 
-          <NavLink to="/admin/settings" onClick={closeSidebar}>
-            <FaCog /> <span>Settings</span>
-          </NavLink>
-        </nav>
+  <NavLink to="/admin/settings" onClick={closeSidebar}>
+    <FaCog /> <span>Settings</span>
+  </NavLink>
+</nav>
 
         {/* ================= LOGOUT ================= */}
         <button className="sidebar-logout" onClick={logout}>

@@ -1,10 +1,15 @@
 const express = require("express");
-const router = express.Router();
 const axios = require("axios");
+const router = express.Router();
 
+// 🌍 Reverse geocoding proxy
 router.get("/reverse-geocode", async (req, res) => {
   try {
     const { lat, lon } = req.query;
+
+    if (!lat || !lon) {
+      return res.status(400).json({ message: "lat & lon required" });
+    }
 
     const response = await axios.get(
       "https://nominatim.openstreetmap.org/reverse",
@@ -16,13 +21,15 @@ router.get("/reverse-geocode", async (req, res) => {
           "accept-language": "en",
         },
         headers: {
-          "User-Agent": "YourAppName/1.0 (your@email.com)", // REQUIRED
+          "User-Agent": "MessatoApp/1.0 (admin@messato.com)", // REQUIRED by Nominatim
         },
+        timeout: 8000,
       }
     );
 
     res.json(response.data);
   } catch (err) {
+    console.error("Reverse geocode error:", err.message);
     res.status(500).json({ message: "Location fetch failed" });
   }
 });

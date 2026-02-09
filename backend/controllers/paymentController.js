@@ -2,6 +2,13 @@ const Razorpay = require("razorpay");
 const crypto = require("crypto");
 require("dotenv").config();
 
+
+const generateBillPDF = require("../utils/generateBill");
+const uploadPDF = require("../utils/uploadPDF");
+const sendBillWhatsApp = require("../utils/sendWhatsAppBill");
+
+
+
 // 🔐 Validate Razorpay keys at startup
 if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
   console.error("❌ Razorpay keys missing in .env");
@@ -52,18 +59,20 @@ exports.createOrder = async (req, res) => {
 // ============================
 // 🔹 VERIFY PAYMENT
 // ============================
-exports.verifyPayment = (req, res) => {
+exports.verifyPayment = async (req, res) => {
   try {
     const {
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
+      order_id, // 🔥 IMPORTANT
     } = req.body;
 
     if (
       !razorpay_order_id ||
       !razorpay_payment_id ||
-      !razorpay_signature
+      !razorpay_signature ||
+      !order_id
     ) {
       return res.status(400).json({
         success: false,
@@ -71,21 +80,41 @@ exports.verifyPayment = (req, res) => {
       });
     }
 
-    const body =
-      razorpay_order_id + "|" + razorpay_payment_id;
+    const body = razorpay_order_id + "|" + razorpay_payment_id;
 
     const expectedSignature = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
       .update(body)
       .digest("hex");
 
-    if (expectedSignature === razorpay_signature) {
-      return res.json({ success: true });
-    } else {
+    if (expectedSignature !== razorpay_signature) {
       return res.status(400).json({ success: false });
     }
+
+    /* 🔥 UPDATE ORDER */
+    await db.promise().query(
+      `
+      UPDATE orders
+      SET payment_status = 'Paid',
+          status = 'Preparing',
+          razorpay_payment_id = ?
+      WHERE id = ?
+      `,
+      [razorpay_payment_id, order_id]
+    );
+
+    console.log("✅ Order marked as Paid:", order_id);
+
+    /* 🔥 GENERATE BILL */
+    await generateBillAuto(order_id);
+
+    console.log("✅ Bill auto generated");
+
+    res.json({ success: true });
+
   } catch (err) {
     console.error("❌ Verify payment error:", err);
     res.status(500).json({ success: false });
   }
 };
+module.exports = { paymentSuccess };

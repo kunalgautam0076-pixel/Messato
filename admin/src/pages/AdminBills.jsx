@@ -1,0 +1,261 @@
+import { useEffect, useState, useMemo } from "react";
+import { FaMoneyBillWave, FaFileInvoice, FaFileExport } from "react-icons/fa";
+import { FaWhatsapp, FaFilePdf } from "react-icons/fa";
+
+import { CSVLink } from "react-csv";
+import API from "../services/api";
+import "./AdminBills.css";
+
+const ITEMS_PER_PAGE = 6;
+
+const AdminBills = () => {
+
+  const [bills, setBills] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [sendingId, setSendingId] = useState(null);
+  const [search, setSearch] = useState("");
+  const [sortField, setSortField] = useState("order_id");
+  const [sortOrder, setSortOrder] = useState("desc");
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    fetchBills();
+  }, []);
+
+  const fetchBills = async () => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem("adminToken");
+      const res = await API.get("/admin/bills", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setBills(res.data || []);
+    } catch (err) {
+      console.error("Fetch bills error", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const sendBillWhatsApp = async (billId) => {
+    try {
+      setSendingId(billId);
+      const token = localStorage.getItem("adminToken");
+
+      await API.post(
+        `/admin/bills/${billId}/send`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      alert("📤 Bill sent on WhatsApp successfully!");
+    } catch (err) {
+      alert("❌ WhatsApp send failed");
+    } finally {
+      setSendingId(null);
+    }
+  };
+
+  const totalRevenue = useMemo(() => {
+    return bills.reduce(
+      (sum, bill) => sum + Number(bill.total_amount || 0),
+      0
+    );
+  }, [bills]);
+
+  const filteredBills = useMemo(() => {
+    let filtered = bills.filter(
+      (b) =>
+        b.phone?.includes(search) ||
+        b.order_id?.toString().includes(search)
+    );
+
+    filtered.sort((a, b) => {
+      const valA = Number(a[sortField]) || a[sortField];
+      const valB = Number(b[sortField]) || b[sortField];
+
+      return sortOrder === "asc"
+        ? valA > valB ? 1 : -1
+        : valA < valB ? 1 : -1;
+    });
+
+    return filtered;
+  }, [bills, search, sortField, sortOrder]);
+
+  const totalPages = Math.ceil(filteredBills.length / ITEMS_PER_PAGE);
+
+  const paginatedBills = filteredBills.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  return (
+    <div className="admin-bills">
+
+      <h2>📄 Bills Management</h2>
+
+      {/* SUMMARY */}
+      {/* SUMMARY */}
+<div className="summary-cards">
+
+  <div className="card">
+    <div className="card-icon revenue-icon">
+      <FaMoneyBillWave />
+    </div>
+    <div>
+      <h3>Total Revenue</h3>
+      <p>₹{totalRevenue.toLocaleString()}</p>
+    </div>
+  </div>
+
+  <div className="card">
+    <div className="card-icon bills-icon">
+      <FaFileInvoice />
+    </div>
+    <div>
+      <h3>Total Bills</h3>
+      <p>{bills.length}</p>
+    </div>
+  </div>
+
+  <div className="card export">
+    <div className="card-icon export-icon">
+      <FaFileExport />
+    </div>
+    <CSVLink data={bills} filename="bills.csv">
+      Export to CSV
+    </CSVLink>
+  </div>
+
+</div>
+
+
+      {/* SEARCH + SORT */}
+      <div className="top-bar">
+        <input
+          type="text"
+          placeholder="Search by Order ID or Phone..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+
+        <select
+          onChange={(e) => setSortField(e.target.value)}
+          value={sortField}
+        >
+          <option value="order_id">Order ID</option>
+          <option value="total_amount">Amount</option>
+        </select>
+
+        <button
+          onClick={() =>
+            setSortOrder(sortOrder === "asc" ? "desc" : "asc")
+          }
+        >
+          Sort {sortOrder === "asc" ? "⬆" : "⬇"}
+        </button>
+      </div>
+
+      {loading ? (
+        <p className="loading">Loading bills...</p>
+      ) : paginatedBills.length === 0 ? (
+        <p className="empty">No bills found</p>
+      ) : (
+        <>
+          <div className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Phone</th>
+                  <th>Amount</th>
+                  <th>PDF</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedBills.map((b) => (
+                  <tr key={b.id}>
+                    <td>#{b.order_id}</td>
+                    <td>{b.phone}</td>
+                    <td className="amount">
+                      ₹{Number(b.total_amount).toLocaleString()}
+                    </td>
+                    <td>
+                      <a
+  href={`http://localhost:5000${b.bill_url}`}
+  target="_blank"
+  rel="noreferrer"
+  className="pdf-link"
+>
+  <FaFilePdf className="pdf-icon" />
+  View
+</a>
+
+
+                    </td>
+                    <td>
+                      <button
+  onClick={() => sendBillWhatsApp(b.id)}
+  disabled={sendingId === b.id}
+  className="send-btn"
+>
+  <FaWhatsapp className="wa-icon" />
+  {sendingId === b.id ? "Sending..." : "Send"}
+</button>
+
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="pagination">
+
+  <button
+    onClick={() => setCurrentPage(currentPage - 1)}
+    disabled={currentPage === 1}
+    className="nav-btn"
+  >
+    ←
+  </button>
+
+  {Array.from({ length: totalPages }, (_, i) => i + 1)
+  .filter(
+    (page) =>
+      page >= currentPage - 1 &&
+      page <= currentPage + 1
+  )
+  .map((pageNumber) => (
+    <button
+      key={pageNumber}
+      className={
+        currentPage === pageNumber
+          ? "page-btn active"
+          : "page-btn"
+      }
+      onClick={() => setCurrentPage(pageNumber)}
+    >
+      {pageNumber}
+    </button>
+  ))}
+
+
+  <button
+    onClick={() => setCurrentPage(currentPage + 1)}
+    disabled={currentPage === totalPages}
+    className="nav-btn"
+  >
+    →
+  </button>
+
+</div>
+
+        </>
+      )}
+    </div>
+  );
+};
+
+export default AdminBills;

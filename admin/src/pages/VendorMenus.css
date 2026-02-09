@@ -111,59 +111,62 @@
 /* ===============================
    EDIT MODAL OVERLAY
 ================================ */
+/* ===== OVERLAY ===== */
 .edit-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.6); /* dark blur */
-  backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+  z-index: 9999;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
+
+  /* stop background scroll */
+  overflow: hidden;
 }
 
-/* ===============================
-   EDIT MODAL CARD
-================================ */
+/* ===== MODAL ===== */
 .edit-modal {
-  width: 520px;
-  max-height: 90vh;
   background: #ffffff;
-  border-radius: 18px;
-  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.25);
+  width: 480px;              /* 👈 controlled width */
+  max-height: 90vh;
+  border-radius: 16px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
 }
 
-/* ===============================
-   IMAGE HEADER
-================================ */
-.edit-image img {
+/* ===== IMAGE HEADER ===== */
+.edit-image {
   width: 100%;
   height: 180px;
-  object-fit: cover;
-  display: block;
+  overflow: hidden;
 }
 
-/* ===============================
-   BODY
-================================ */
+.edit-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ===== BODY ===== */
 .edit-body {
-  padding: 22px 24px;
-  overflow-y: auto;
+  padding: 20px 22px;
+  overflow-y: auto;          /* 👈 only modal scrolls */
 }
 
 .edit-body h3 {
-  margin-bottom: 18px;
+  margin-bottom: 16px;
   font-size: 20px;
   font-weight: 600;
-  color: #0f172a;
+  color: #1f2937;
 }
 
-/* ===============================
-   FORM ELEMENTS
-================================ */
+/* ===== FORM GROUP ===== */
 .form-group {
   margin-bottom: 14px;
 }
@@ -172,38 +175,35 @@
   display: block;
   font-size: 13px;
   font-weight: 500;
-  color: #475569;
+  color: #4b5563;
   margin-bottom: 6px;
 }
 
-.form-group input,
-.form-group textarea,
-.form-row input,
-.form-row select {
+/* ===== INPUTS ===== */
+.edit-body input,
+.edit-body textarea,
+.edit-body select {
   width: 100%;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid #c7d2fe;
+  border: 1px solid #d0d7ff;
   font-size: 14px;
   outline: none;
-  transition: all 0.2s ease;
+  transition: 0.2s;
 }
 
-.form-group textarea {
+.edit-body textarea {
   resize: none;
 }
 
-.form-group input:focus,
-.form-group textarea:focus,
-.form-row input:focus,
-.form-row select:focus {
+.edit-body input:focus,
+.edit-body textarea:focus,
+.edit-body select:focus {
   border-color: #6366f1;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
 }
 
-/* ===============================
-   TWO COLUMN ROW
-================================ */
+/* ===== TWO COLUMN ROW ===== */
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -214,28 +214,32 @@
 .form-row label {
   font-size: 13px;
   font-weight: 500;
-  color: #475569;
   margin-bottom: 6px;
+  display: block;
 }
 
-/* ===============================
-   CHECKBOX
-================================ */
+/* ===== CHECKBOX ===== */
 .available-check {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 10px 0 4px;
+  gap: 10px;
+  margin-top: 8px;
   font-size: 14px;
-  color: #334155;
+  font-weight: 500;
+  color: #374151;
 }
 
-/* ===============================
-   ACTION BUTTONS
-================================ */
+.available-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: #4f46e5;
+}
+
+/* ===== ACTION BUTTONS ===== */
 .edit-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between; /* 👈 cancel left, save right */
+  align-items: center;
   gap: 12px;
   margin-top: 18px;
   padding-top: 14px;
@@ -243,270 +247,412 @@
 }
 
 .btn-cancel {
-  padding: 10px 18px;
+  padding: 10px 22px;
   border-radius: 999px;
-  background: #f1f5f9;
-  border: none;
-  color: #334155;
+  background: #f3f4f6;
+  color: #374151;
   font-weight: 500;
+  border: none;
   cursor: pointer;
 }
 
 .btn-cancel:hover {
-  background: #e2e8f0;
+  background: #e5e7eb;
 }
 
 .btn-save {
-  padding: 10px 22px;
+  padding: 10px 26px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #4f46e5, #6366f1);
-  border: none;
+  background: #4f46e5;
   color: #ffffff;
   font-weight: 600;
+  border: none;
   cursor: pointer;
 }
 
 .btn-save:hover {
-  opacity: 0.95;
+  background: #4338ca;
 }
+
+/* ===== MOBILE ===== */
+@media (max-width: 540px) {
+  .edit-modal {
+    width: 92%;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+}
+/* ===== OVERLAY (BACKGROUND FIXED) ===== */
+.edit-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden; /* stop page scroll */
+}
+
+/* ===== MODAL (WIDTH REDUCED) ===== */
 .edit-modal {
-  width: 420px;              /* 👈 pehle 520px tha */
-  max-width: 90%;
-  max-height: 88vh;
   background: #ffffff;
-  border-radius: 16px;
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
-  overflow: hidden;          /* 👈 important */
+  width: 420px;              /* 👈 width reduced */
+  max-height: 92vh;
+  border-radius: 18px;
+  overflow: hidden;
+
   display: flex;
   flex-direction: column;
+
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.35);
 }
+
+/* ===== IMAGE HEADER (BIGGER IMAGE) ===== */
 .edit-image {
-  flex-shrink: 0;            /* image fixed rahe */
+  width: 100%;
+  height: 220px;             /* 👈 image height increased */
+  overflow: hidden;
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
 }
 
 .edit-image img {
   width: 100%;
-  height: 160px;             /* 👈 thoda kam */
+  height: 100%;
   object-fit: cover;
-  display: block;
 }
 
-/* ONLY body scroll kare */
+/* ===== BODY ===== */
 .edit-body {
-  padding: 20px 22px;
+  padding: 18px 20px;
   overflow-y: auto;
-  max-height: calc(88vh - 160px); /* 👈 image height minus */
-}
-.edit-modal,
-.edit-body {
-  overflow-x: hidden;        /* 👈 bottom scrollbar gone */
-}
-.edit-body::-webkit-scrollbar {
-  width: 6px;
 }
 
-.edit-body::-webkit-scrollbar-thumb {
-  background: #c7d2fe;
-  border-radius: 10px;
-}
-.edit-body label {
-  font-size: 14px;
+.edit-body h3 {
+  margin-bottom: 14px;
+  font-size: 18px;
   font-weight: 600;
-  color: #475569;
-  margin-bottom: 6px;
-  display: block;
+  color: #1f2937;
 }
 
+/* ===== FORM GROUP ===== */
+.form-group {
+  margin-bottom: 12px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #4b5563;
+  margin-bottom: 5px;
+}
+
+/* ===== INPUTS ===== */
 .edit-body input,
 .edit-body textarea,
 .edit-body select {
   width: 100%;
-  padding: 12px 14px;
+  padding: 9px 12px;
   border-radius: 10px;
-  border: 1.5px solid #c7d2fe;
+  border: 1px solid #d6dcff;
   font-size: 14px;
   outline: none;
-  background: #fff;
-  transition: border 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.2s ease;
+}
+
+.edit-body textarea {
+  resize: none;
 }
 
 .edit-body input:focus,
 .edit-body textarea:focus,
 .edit-body select:focus {
   border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
 }
+
+/* ===== TWO COLUMN ROW (PRICE + FOOD, MEAL + CUISINE) ===== */
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin-bottom: 16px;
+  gap: 10px;
+  margin-bottom: 12px;
 }
-.form-group {
-  margin-bottom: 16px;
+
+.form-row label {
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 5px;
+  display: block;
 }
+
+/* ===== AVAILABLE CHECK ===== */
 .available-check {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  color: #334155;
-  margin-top: 10px;
-}
-.edit-actions {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid #e5e7eb;
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-.btn-cancel {
-  background: #f1f5f9;
-  color: #334155;
-  border: none;
-  padding: 10px 18px;
-  border-radius: 999px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-save {
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
-  color: white;
-  border: none;
-  padding: 10px 22px;
-  border-radius: 999px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-save:hover {
-  opacity: 0.95;
-}
-body.modal-open {
-  overflow: hidden;
-}
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-bottom: 18px;
-}
-.form-group {
-  margin-bottom: 18px;
-}
-.available-check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 14px;
+  gap: 8px;
+  margin-top: 6px;
   font-size: 14px;
   font-weight: 500;
-  color: #334155;
+  color: #374151;
 }
 
 .available-check input {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   accent-color: #4f46e5;
-  cursor: pointer;
 }
+
+/* ===== ACTION BUTTONS ===== */
 .edit-actions {
-  margin-top: 24px;
-  padding-top: 18px;
-  border-top: 1px solid #e5e7eb;
   display: flex;
-  justify-content: flex-end;
-  gap: 14px;
+  justify-content: space-between; /* cancel left, save right */
+  align-items: center;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
 }
+
 .btn-cancel {
-  background: #f1f5f9;
-  color: #334155;
-  border: none;
-  padding: 10px 22px;
+  padding: 9px 22px;
   border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
+  background: #f3f4f6;
+  color: #374151;
+  font-weight: 500;
+  border: none;
   cursor: pointer;
 }
+
+.btn-cancel:hover {
+  background: #e5e7eb;
+}
+
 .btn-save {
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
-  color: white;
-  border: none;
-  padding: 10px 26px;
+  padding: 9px 26px;
   border-radius: 999px;
-  font-size: 14px;
+  background: #4f46e5;
+  color: #ffffff;
   font-weight: 600;
+  border: none;
   cursor: pointer;
 }
 
 .btn-save:hover {
-  opacity: 0.95;
+  background: #4338ca;
 }
-.edit-body {
-  padding: 22px;
-  max-height: 70vh;
-  overflow-y: auto;
+
+/* ===== MOBILE RESPONSIVE ===== */
+@media (max-width: 520px) {
+  .edit-modal {
+    width: 92%;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .edit-image {
+    height: 190px;
+  }
 }
+/* PRICE + FOOD TYPE FIX */
 .form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;   /* ✅ equal width */
-  gap: 16px;
-  margin-bottom: 18px;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.form-row > div {
+  display: flex;
+  flex-direction: column;
 }
 
 .form-row input,
 .form-row select {
-  width: 100%;
-}
-select,
-input,
-textarea {
-  height: 44px;
-  border-radius: 10px;
-  border: 1px solid #c7d2fe;
-  padding: 0 14px;
+  height: 44px;              /* 👈 same height */
+  padding: 10px 14px;
+  border-radius: 12px;
   font-size: 14px;
+  border: 1px solid #d6dcff;
 }
-.edit-actions {
-  margin-top: 24px;
-  padding-top: 18px;
-  border-top: 1px solid #e5e7eb;
-
-  display: flex;
-  justify-content: space-between;  /* ✅ LEFT + RIGHT */
-  align-items: center;
+.edit-overlay {
+  overflow: hidden;
 }
-.btn-cancel {
-  background: #f1f5f9;
-  color: #334155;
-  padding: 10px 26px;
-  border-radius: 999px;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
+.edit-modal {
+  overflow: hidden;      /* no outer scroll */
 }
 
-.btn-save {
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
-  color: white;
-  padding: 10px 30px;
-  border-radius: 999px;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
+.edit-body {
+  overflow-y: auto;      /* only vertical scroll */
+  overflow-x: hidden;   /* 👈 horizontal scroll killed */
+  max-height: calc(92vh - 220px); /* image height minus */
+}
+body {
+  overflow-x: hidden;
 }
 .available-check {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-  font-weight: 500;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .available-check input {
-  width: 18px;
-  height: 18px;
-  accent-color: #4f46e5;
+  width: 16px;
+  height: 16px;
+}
+/* FORCE PERFECT INPUT SIZING */
+.form-row input,
+.form-row select {
+  width: 100%;
+  box-sizing: border-box;     /* 👈 MOST IMPORTANT */
+  height: 44px;
+  padding: 10px 14px;
+  font-size: 14px;
+  border-radius: 12px;
+  border: 1px solid #d6dcff;
+  background: #fff;
+}
+
+/* PRICE INPUT SPECIAL FIX */
+.form-row input[type="number"] {
+  padding-left: 14px;        /* 👈 left cut fix */
+  appearance: textfield;
+}
+
+/* REMOVE NUMBER ARROWS (optional but pro) */
+.form-row input[type="number"]::-webkit-inner-spin-button,
+.form-row input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* GRID GUARANTEE */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.form-row input:focus,
+.form-row select:focus {
+  outline: none;
+  border-color: #5b5df0;
+  box-shadow: 0 0 0 2px rgba(91,93,240,0.12);
+}
+.form-row input:focus,
+.form-row select:focus {
+  outline: none;
+  border-color: #5b5df0;
+  box-shadow: 0 0 0 2px rgba(91,93,240,0.12);
+}
+.edit-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.edit-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.edit-image img {
+  width: 100%;
+  height: 220px;        /* 👈 bigger image */
+  object-fit: cover;
+}
+.edit-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  animation: overlayFade 0.25s ease forwards;
+}
+
+@keyframes overlayFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* BACKGROUND SCROLL LOCK */
+body.modal-open {
+  overflow: hidden;
+  height: 100vh;
+}
+.edit-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.edit-modal {display: flex;
+  flex-direction: column;
+
+  animation: modalPop 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+@keyframes modalPop {
+  0% {
+    opacity: 0;
+    transform: translateY(40px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.edit-image img { animation: imageFade 2.0s ease;
+}
+
+@keyframes imageFade {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.btn-save {
+  transition: all 0.25s ease;
+}
+
+.btn-save:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+}
+
+.btn-cancel:hover {
+  background: #eef2ff;
 }

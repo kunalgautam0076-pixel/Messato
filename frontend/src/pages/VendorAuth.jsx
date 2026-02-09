@@ -1,200 +1,168 @@
-const express = require("express");
-const Razorpay = require("razorpay");
-const crypto = require("crypto");
-const mysql = require("mysql2/promise");
-const router = express.Router();
+import { useState } from "react";
+import axios from "axios";
+import "./vendorAuth.css";
+import { useNavigate } from "react-router-dom";
 
-require("dotenv").config();
+const VendorAuth = () => {
+  const navigate = useNavigate();
 
-// ============================
-// DATABASE CONNECTION
-// ============================
-const db = mysql.createPool({
-  uri: process.env.MYSQL_SERVICE_URL,
-  ssl: {
-    rejectUnauthorized: false,
-  },
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-});
+  const [isSignup, setIsSignup] = useState(true);
 
-// ============================
-// RAZORPAY INSTANCE
-// ============================
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+  const [shopName, setShopName] = useState("");
+  const [ownerName, setOwnerName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [location, setLocation] = useState("");
+  const [password, setPassword] = useState("");
 
-// ============================
-// CREATE RAZORPAY ORDER
-// ============================
-router.post("/create-order", async (req, res) => {
-  try {
-    const { amount, order_id } = req.body;
+  const resetForm = () => {
+    setShopName("");
+    setOwnerName("");
+    setEmail("");
+    setPhone("");
+    setLocation("");
+    setPassword("");
+  };
 
-    if (!order_id || !amount) {
-      return res.status(400).json({
-        message: "Order ID and amount are required",
-      });
+  /* =========================
+     🔹 VENDOR SIGNUP
+  ========================= */
+  const handleVendorSignup = async () => {
+    try {
+      const res = await axios.post(
+        "http://localhost:5000/api/vendor/signup",
+        {
+          shopName,
+          ownerName,
+          email,
+          phone,
+          location,
+          password,
+        },
+        { withCredentials: true }
+      );
+
+      alert(res.data.message);
+      resetForm();
+      setIsSignup(false); // move to login
+    } catch (err) {
+      alert(err.response?.data?.message || "Signup failed");
     }
+  };
 
-    // 🔒 CHECK ORDER & PAYMENT STATUS
-    const [rows] = await db.query(
-      "SELECT payment_status FROM orders WHERE id = ?",
-      [order_id]
+  /* =========================
+     🔹 VENDOR LOGIN
+  ========================= */
+ const handleVendorLogin = async () => {
+  try {
+    const res = await axios.post(
+      "http://localhost:5000/api/vendor/login",
+      { email, password },
+      { withCredentials: true }
     );
 
-    if (rows.length === 0) {
-      return res.status(404).json({
-        message: "Order not found",
-      });
+    // ✅ ADD THIS (MAIN FIX)
+    if (res.data.token) {
+      localStorage.setItem("vendorToken", res.data.token);
     }
 
-    if (rows[0].payment_status === "Paid") {
-      return res.status(400).json({
-        message: "Payment already completed for this order",
-      });
-    }
-
-    // 🔒 AMOUNT VALIDATION (₹1 MINIMUM)
-    const amountInPaise = Number(amount) * 100;
-
-    if (!amountInPaise || amountInPaise < 100) {
-      return res.status(400).json({
-        message: "Amount must be at least ₹1",
-      });
-    }
-
-    // ✅ CREATE RAZORPAY ORDER
-    const razorpayOrder = await razorpay.orders.create({
-      amount: amountInPaise,
-      currency: "INR",
-      receipt: `order_rcpt_${order_id}`,
-    });
-
-    res.json({
-      razorpayOrderId: razorpayOrder.id,
-      key: process.env.RAZORPAY_KEY_ID,
-    });
+    alert(res.data.message);
+    navigate("/vendor-dashboard/home");
   } catch (err) {
-    console.error("Create Razorpay order error:", err);
-    res.status(500).json({
-      message: "Payment order creation failed",
-    });
+    console.error(err);
+    alert(err.response?.data?.message || "Login failed");
   }
-});
+};
 
-// ============================
-// VERIFY PAYMENT
-// ============================
-router.post("/verify", async (req, res) => {
-  try {
-    const {
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-      order_id,
-    } = req.body;
+  return (
+    <div className="vendor-auth-page">
+      <div className={`vendor-container ${isSignup ? "slide" : ""}`}>
+        {/* LEFT PANEL */}
+        <div className="vendor-left">
+          <h1>Messato</h1>
+          <h2>Partner With Us</h2>
+          <p>
+            Grow your tiffin business <br />
+            and reach more customers.
+          </p>
 
-    if (
-      !razorpay_order_id ||
-      !razorpay_payment_id ||
-      !razorpay_signature ||
-      !order_id
-    ) {
-      return res.status(400).json({
-        message: "Invalid payment data",
-      });
-    }
+          <button
+            className="switch-btn"
+            onClick={() => {
+              setIsSignup(!isSignup);
+              resetForm();
+            }}
+          >
+            {isSignup ? "Already a Vendor? Login" : "New Vendor? Register"}
+          </button>
+        </div>
 
-    // 🔐 VERIFY SIGNATURE
-    const body = `${razorpay_order_id}|${razorpay_payment_id}`;
+        {/* RIGHT PANEL */}
+        <div className="vendor-right">
+          <h2>{isSignup ? "Vendor Registration" : "Vendor Login"}</h2>
 
-    const expectedSignature = crypto
-      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-      .update(body)
-      .digest("hex");
+          {isSignup && (
+            <>
+              <input
+                type="text"
+                placeholder="Shop Name"
+                value={shopName}
+                onChange={(e) => setShopName(e.target.value)}
+              />
 
-    if (expectedSignature !== razorpay_signature) {
-      return res.status(400).json({
-        message: "Payment verification failed",
-      });
-    }
+              <input
+                type="text"
+                placeholder="Owner Name"
+                value={ownerName}
+                onChange={(e) => setOwnerName(e.target.value)}
+              />
+            </>
+          )}
 
-    // 🔒 FINAL LOCK: UPDATE ORDER AS PAID
-    await db.query(
-      `
-      UPDATE orders
-      SET 
-        payment_status = 'Paid',
-        status = 'Preparing',
-        razorpay_payment_id = ?
-      WHERE id = ?
-      `,
-      [razorpay_payment_id, order_id]
-    );
+          <input
+            type="email"
+            placeholder="Email Address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
 
-    res.json({
-      message: "Payment verified and order updated successfully",
-    });
-  } catch (err) {
-    console.error("Payment verification error:", err);
-    res.status(500).json({
-      message: "Payment verification error",
-    });
-  }
-});
+          {isSignup && (
+            <input
+              type="tel"
+              placeholder="Phone Number"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          )}
 
-// ============================
-// UPDATE PAYMENT METHOD (COD / UPI)
-// ============================
-router.put("/update-method/:orderId", async (req, res) => {
-  try {
-    const { orderId } = req.params;
-    const { payment_method } = req.body;
+          {isSignup && (
+            <input
+              type="text"
+              placeholder="Business Location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            />
+          )}
 
-    if (!["COD", "UPI"].includes(payment_method)) {
-      return res.status(400).json({
-        message: "Invalid payment method",
-      });
-    }
+          <input
+            type="password"
+            placeholder="Password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
 
-    const payment_status =
-      payment_method === "COD" ? "Pending" : "Paid";
+          <button
+            type="button"
+            className="submit-btn"
+            onClick={isSignup ? handleVendorSignup : handleVendorLogin}
+          >
+            {isSignup ? "Register as Vendor" : "Login as Vendor"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
-    const status =
-      payment_method === "COD" ? "Preparing" : "Preparing";
-
-    const [result] = await db.query(
-      `
-      UPDATE orders
-      SET 
-        payment_method = ?,
-        payment_status = ?,
-        status = ?
-      WHERE id = ?
-      `,
-      [payment_method, payment_status, status, orderId]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: "Order not found" });
-    }
-
-    res.json({
-      success: true,
-      message: `Order placed successfully with ${payment_method}`,
-    });
-  } catch (err) {
-    console.error("Update payment method error:", err);
-    res.status(500).json({
-      message: "Unable to update payment method",
-    });
-  }
-});
-
-
-
-module.exports = router;
+export default VendorAuth;
