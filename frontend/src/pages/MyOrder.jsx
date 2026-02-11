@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "../components/navbar";
 import Footer from "../components/footer";
 
-
 const MyOrders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -95,7 +94,7 @@ const MyOrders = () => {
           <div
             key={order.id}
             className="order-card clickable"
-            onClick={() => navigate(`/orders/${order.id}`)} // ✅ CARD CLICK
+            onClick={() => navigate(`/orders/${order.id}`)}
           >
             {/* TOP */}
             <div className="order-top">
@@ -108,98 +107,113 @@ const MyOrders = () => {
               </span>
             </div>
 
-            {/* TIME */}
-            <p className="date">
-              {order.created_at
-                ? new Date(order.created_at).toLocaleString()
-                : "—"}
-            </p>
-
-            {/* VENDOR */}
-            <p className="vendor">
-              🧑‍🍳 {order.vendor_name || "Vendor"} –{" "}
-              {order.tiffin_name || "Tiffin Service"}
-            </p>
-
-            {/* ITEMS */}
-            <ul className="order-items-list">
-              {Array.isArray(order.items) && order.items.length > 0 ? (
-                order.items.map((item, i) => (
-                  <li key={i}>
-                    {item.name} × {item.quantity}
-                  </li>
-                ))
-              ) : (
-                <li className="muted">
-                  Items will be visible after order confirmation
-                </li>
-              )}
-            </ul>
-
-            {/* FOOTER */}
-            <div className="order-bottom">
-              <span className="amount">₹{order.total_amount}</span>
-
-              {order.status === "Pending" && (
-                <span className="info">
-                  ⏳ Waiting for vendor to accept your order
-                </span>
+            {/* 🔥 BODY WRAPPER (ADDED, NOTHING REMOVED) */}
+            <div className="order-body">
+              {/* 🖼️ FOOD IMAGE */}
+              {order.items?.[0]?.image && (
+                <img
+                  src={order.items[0].image}
+                  alt={order.items[0].name}
+                  className="order-food-img"
+                />
               )}
 
-              {order.status === "Accepted" &&
-                order.payment_status !== "Paid" && (
-                  <div className="actions">
-                    <button
-                      className="pay-btn"
-                      onClick={(e) => {
-                        e.stopPropagation(); // 🔥 IMPORTANT
-                        navigate(`/payment/${order.id}`);
-                      }}
-                    >
-                      Pay Now
-                    </button>
+              {/* RIGHT SIDE CONTENT */}
+              <div className="order-content">
+                {/* TIME */}
+                <p className="date">
+                  {order.created_at
+                    ? new Date(order.created_at).toLocaleString()
+                    : "—"}
+                </p>
 
-                    <button
-                      className="cancel-btn"
-                      onClick={(e) => {
-                        e.stopPropagation(); // 🔥 IMPORTANT
-                        cancelOrder(order.id);
-                      }}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                )}
+                {/* VENDOR */}
+                <p className="vendor">
+                  🧑‍🍳 {order.vendor_name || "Vendor"} –{" "}
+                  {order.tiffin_name || "Tiffin Service"}
+                </p>
 
-              {order.payment_status === "Paid" && (
-                <span className="success">
-                  💰 Paid — Thank you for your order!
-                </span>
-              )}
+                {/* ITEMS */}
+                <ul className="order-items-list">
+                  {Array.isArray(order.items) && order.items.length > 0 ? (
+                    order.items.map((item, i) => (
+                      <li key={i}>
+                        {item.name} × {item.quantity}
+                      </li>
+                    ))
+                  ) : (
+                    <li className="muted">
+                      Items will be visible after order confirmation
+                    </li>
+                  )}
+                </ul>
 
-              {order.status === "Preparing" && (
-                <span className="info">
-                  🍳 Food is being prepared
-                </span>
-              )}
+                {/* FOOTER */}
+                <div className="order-bottom">
+                  <span className="amount">₹{order.total_amount}</span>
 
-              {order.status === "Out for Delivery" && (
-                <span className="info">
-                  🚚 Your order is on the way
-                </span>
-              )}
+                  {order.status === "Pending" && (
+                    <span className="info">
+                      ⏳ Waiting for vendor to accept your order
+                    </span>
+                  )}
 
-              {order.status === "Delivered" && (
-                <span className="success">
-                  ✅ Delivered successfully
-                </span>
-              )}
+                  {order.status === "Accepted" &&
+                    order.payment_status !== "Paid" && (
+                      <div className="actions">
+                        <button
+                          className="pay-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/payment/${order.id}`);
+                          }}
+                        >
+                          Pay Now
+                        </button>
 
-              {order.status === "Cancelled" && (
-                <span className="danger">
-                  ❌ Order cancelled
-                </span>
-              )}
+                        <button
+                          className="cancel-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            cancelOrder(order.id);
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+
+                  {order.payment_status === "Paid" && (
+                    <span className="success">
+                      💰 Paid — Thank you for your order!
+                    </span>
+                  )}
+
+                  {order.status === "Preparing" && (
+                    <span className="info">
+                      🍳 Food is being prepared
+                    </span>
+                  )}
+
+                  {order.status === "Out for Delivery" && (
+                    <span className="info">
+                      🚚 Your order is on the way
+                    </span>
+                  )}
+
+                  {order.status === "Delivered" && (
+                    <span className="success">
+                      ✅ Delivered successfully
+                    </span>
+                  )}
+
+                  {order.status === "Cancelled" && (
+                    <span className="danger">
+                      ❌ Order cancelled
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         ))}

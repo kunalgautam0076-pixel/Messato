@@ -7,7 +7,7 @@ const FilterBar = ({ data, setFilteredData }) => {
   const [open, setOpen] = useState(false);
   const [activeFilter, setActiveFilter] = useState("veg");
 
-  // ✅ VERY IMPORTANT: show all data initially
+  // ✅ Show all data initially
   useEffect(() => {
     setFilteredData(data);
   }, [data, setFilteredData]);
@@ -16,7 +16,7 @@ const FilterBar = ({ data, setFilteredData }) => {
     let filtered = [...data];
 
     /* =====================
-       FOOD TYPE (if exists)
+       FOOD TYPE
     ===================== */
     if (
       newFilters.foodType &&
@@ -26,7 +26,9 @@ const FilterBar = ({ data, setFilteredData }) => {
         (item) =>
           item.food_type &&
           item.food_type.toLowerCase() ===
-            newFilters.foodType.toLowerCase()
+            (newFilters.foodType === "nonveg"
+              ? "non-veg"
+              : newFilters.foodType)
       );
     }
 
@@ -49,9 +51,7 @@ const FilterBar = ({ data, setFilteredData }) => {
       filtered = filtered.filter(
         (item) =>
           item.cuisine &&
-          newFilters.cuisines.some((c) =>
-            item.cuisine.toLowerCase().includes(c.toLowerCase())
-          )
+          newFilters.cuisines.includes(item.cuisine)
       );
     }
 
@@ -66,29 +66,16 @@ const FilterBar = ({ data, setFilteredData }) => {
       filtered.sort((a, b) => b.price - a.price);
     }
 
-    /* =====================
-       DISTANCE (only if exists)
-    ===================== */
-    if (
-      typeof newFilters.distance === "number"
-    ) {
-      filtered = filtered.filter(
-        (item) =>
-          typeof item.distance === "number" &&
-          item.distance <= newFilters.distance
-      );
-    }
-
     setFilteredData(filtered);
     setOpen(false);
   };
 
+  // ❌ Distance removed
   const filtersUI = [
     { label: "Veg | Non-Veg", id: "veg" },
     { label: "Cuisines", id: "cuisines" },
     { label: "Rating", id: "rating" },
     { label: "Price", id: "price" },
-    { label: "By Distance", id: "distance" },
   ];
 
   return (

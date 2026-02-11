@@ -17,6 +17,20 @@ const VendorMenus = () => {
     fetchMenus();
   }, []);
 
+
+  useEffect(() => {
+  if (editingMenu) {
+    document.body.classList.add("modal-open");
+  } else {
+    document.body.classList.remove("modal-open");
+  }
+
+  return () => {
+    document.body.classList.remove("modal-open");
+  };
+}, [editingMenu]);
+
+
   const fetchMenus = async () => {
     try {
       const res = await API.get(`/admin/vendors/${vendorId}/menus`);

@@ -1,4 +1,5 @@
-
+const dotenv = require("dotenv");
+dotenv.config();
 
 process.on("uncaughtException", (err) => {
   console.error("❌ UNCAUGHT EXCEPTION:", err);
@@ -9,11 +10,9 @@ process.on("unhandledRejection", (err) => {
 });
 
 const express = require("express");
-const dotenv = require("dotenv");
-dotenv.config();
+
 const cors = require("cors");
 const db = require("./config/db");
-
 const session = require("express-session");
 const cookieParser = require("cookie-parser");
 const MySQLStore = require("express-mysql-session")(session);
@@ -24,6 +23,8 @@ const locationRoutes = require("./routes/locationRoutes");
 const menuRoutes = require("./routes/menuRoutes");
 
 const adminVendors = require("./routes/adminVendors");
+const billRoutes = require("./routes/billRoutes"); // 🧾 ADD
+
 
 const { Server } = require("socket.io");
 
@@ -79,6 +80,8 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use("/api/payment", paymentRoutes);
 app.use("/api/location", locationRoutes);
+app.use("/api/location", require("./routes/locationRoutes"));
+  
 
 /* =========================
    🔹 SESSION DB CONFIG
@@ -142,6 +145,9 @@ app.use("/api/subscriptions", require("./routes/subscriptionRoutes"));
 app.use("/api/menu", require("./routes/menuRoutes"));
 app.use("/api/menu", require("./routes/menuRoutes"));
 app.use("/api", require("./routes/uploadRoutes"));
+// app.use("/uploads", express.static("uploads"));
+app.use("/uploads", express.static("uploads"));
+// app.use("*", serveReactApp);
 app.use("/api", require("./routes/otpRoutes"));
 app.use("/api/notifications", require("./routes/notificationRoutes"));
 app.use("/api/map",  require("./routes/mapRoutes"));
@@ -156,6 +162,11 @@ app.use("/api/admin/orders", require("./routes/adminOrders"));
 app.use("/api/admin/charts", require("./routes/adminCharts"));
 app.use("/api/admin/notifications", require("./routes/adminNotifications"));
 app.use("/api/admin/audit", require("./routes/adminAudit"));
+app.use("/api/admin/bills", billRoutes);
+app.use("/bills", express.static("bills")); // 🔥 REQUIRED
+// app.use("/api/bills", require("./routes/billRoutes"));
+
+
 
 app.use("/api", menuRoutes);
 app.use("/api/admin", menuRoutes);

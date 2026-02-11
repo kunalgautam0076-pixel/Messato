@@ -11,6 +11,8 @@ import Vendors from "./pages/Vendors";
 import Orders from "./pages/Orders";
 import AdminSubscriptions from "./pages/AdminSubscriptions";
 import AdminAuditLogs from "./pages/AdminAuditLogs";
+import AdminBills from "./pages/AdminBills"; // 🧾 ADD
+
 
 
 /* ===== Auth Pages ===== */
@@ -94,6 +96,8 @@ function App() {
           <Route path="audit-logs" element={<AdminAuditLogs />} />
           <Route path="audit" element={<AdminAuditLogs />} />
           <Route path="vendors/:vendorId/menus" element={<VendorMenus />} />
+          <Route path="bills" element={<AdminBills />} />
+
 
 
         </Route>

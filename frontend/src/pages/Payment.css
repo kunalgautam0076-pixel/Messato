@@ -1,161 +1,370 @@
-/* =========================
-   PAGE LAYOUT
-========================= */
+/* ===============================
+   PAGE BASE
+================================ */
 .payment-page {
+  background: linear-gradient(135deg, #f4f8ff, #eef3ff);
   min-height: 100vh;
-  background: #f7f7f7;
+  padding: 40px 20px;
+  animation: fadeIn 0.6s ease-in;
+}
+
+/* ===============================
+   CONTAINER
+================================ */
+.payment-container {
+  max-width: 1150px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 32px;
+}
+
+/* ===============================
+   LEFT PRODUCT PREVIEW
+================================ */
+.product-preview {
+  background: linear-gradient(160deg, #ffffff, #f1f6ff);
+  border-radius: 20px;
+  padding: 30px;
   display: flex;
+  align-items: center;
   justify-content: center;
-  padding: 40px 16px;
+  box-shadow: 0 25px 60px rgba(37, 99, 235, 0.12);
+  animation: slideLeft 0.6s ease;
 }
 
-/* =========================
-   PAYMENT CARD
-========================= */
-.payment-card {
-  background: #ffffff;
+.product-preview img {
   width: 100%;
-  max-width: 520px;
-  border-radius: 14px;
-  padding: 22px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  max-width: 420px;
+  border-radius: 16px;
+  object-fit: cover;
+  transition: transform 0.4s ease, box-shadow 0.4s ease;
 }
 
-.payment-card h2 {
-  text-align: center;
-  margin-bottom: 16px;
-  font-size: 22px;
-  font-weight: 700;
-  color: #222;
+.product-preview img:hover {
+  transform: scale(1.04);
+  box-shadow: 0 18px 40px rgba(37, 99, 235, 0.25);
 }
 
-/* =========================
-   ORDER ITEMS
-========================= */
+/* ===============================
+   RIGHT PAYMENT CARD
+================================ */
+/* ===============================
+   ORDER ITEMS WRAPPER
+================================ */
 .order-items {
-  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 26px;
 }
 
+/* ===============================
+   SINGLE ORDER ITEM
+================================ */
 .order-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid #eee;
+  gap: 18px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f7faff, #eef3ff);
+  backdrop-filter: blur(6px);
+  transition: 
+    transform 0.35s ease,
+    box-shadow 0.35s ease,
+    background 0.35s ease;
 }
 
-.order-item:last-child {
-  border-bottom: none;
+.order-item:hover {
+  transform: translateY(-3px) scale(1.01);
+  box-shadow: 0 16px 40px rgba(37, 99, 235, 0.18);
+  background: linear-gradient(135deg, #eef4ff, #e5edff);
 }
 
+/* ===============================
+   ITEM IMAGE
+================================ */
 .order-item img {
-  width: 60px;
-  height: 60px;
+  width: 78px;
+  height: 78px;
+  border-radius: 16px;
   object-fit: cover;
-  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
 }
 
+/* ===============================
+   ITEM TEXT
+================================ */
 .order-item p {
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   margin: 0;
-  color: #333;
+  color: #0f172a;
+  letter-spacing: 0.2px;
 }
 
 .order-item small {
-  color: #777;
+  font-size: 13px;
+  color: #475569;
 }
 
-/* =========================
-   BILL
-========================= */
+/* ===============================
+   TOTAL (LEFT SIDE)
+================================ */
+.item-total {
+  min-width: 90px;
+}
+
+.item-total span {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.item-total strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+
+/* ===============================
+   BILL ROW (FINAL TOTAL)
+================================ */
 .bill-row {
   display: flex;
   justify-content: space-between;
-  font-size: 18px;
-  font-weight: 700;
-  margin: 16px 0;
-  padding-top: 12px;
-  border-top: 1px dashed #ddd;
+  align-items: center;
+  font-size: 22px;
+  font-weight: 800;
+  color: #1e40af;
+  margin: 28px 0;
+  padding-top: 18px;
+  border-top: 1px dashed #c7d2fe;
 }
 
-/* =========================
-   PAYMENT OPTIONS
-========================= */
-.payment-options {
+
+/* ===============================
+   BILL ROW
+================================ */
+.bill-row {
   display: flex;
-  gap: 12px;
-  margin: 16px 0;
+  justify-content: space-between;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1e3a8a;
+  margin: 22px 0;
+  padding-top: 16px;
+  border-top: 1px dashed #c7d2fe;
+}
+
+/* ===============================
+   PAYMENT OPTIONS
+================================ */
+.payment-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 24px 0;
 }
 
 .payment-options button {
-  flex: 1;
-  padding: 12px 10px;
-  border-radius: 10px;
-  border: 1px solid #ddd;
-  background: #fafafa;
+  padding: 16px;
+  border-radius: 16px;
+  border: none;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #fff;
   font-weight: 600;
+  font-size: 15px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.25s ease;
+  box-shadow: 0 10px 30px rgba(37, 99, 235, 0.3);
 }
 
 .payment-options button:hover {
-  background: #ffefe6;
-  border-color: #ff6b00;
-  color: #ff6b00;
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 18px 45px rgba(37, 99, 235, 0.45);
 }
 
-/* =========================
-   ACTION BUTTONS
-========================= */
-.payment-card button {
+.payment-options .active {
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
+}
+
+/* ===============================
+   PAY BUTTON
+================================ */
+.pay-btn1 {
   width: 100%;
-  padding: 14px;
-  border-radius: 12px;
+  padding: 10px;
+  border-radius: 18px;
   border: none;
-  font-size: 16px;
+  background: linear-gradient(135deg, #2563eb, #1e40af);
+  color: #fff;
+  font-size: 17px;
   font-weight: 700;
   cursor: pointer;
-  margin-top: 10px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  margin-top: 12px;
+  transition: all 0.3s ease;
+  box-shadow: 0 15px 40px rgba(37, 99, 235, 0.45);
 }
 
-/* Razorpay / UPI */
-.payment-card button:not(.cod-btn) {
-  background: linear-gradient(135deg, #ff6b00, #ff8c42);
-  color: #fff;
+.pay-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 25px 55px rgba(37, 99, 235, 0.6);
 }
 
-.payment-card button:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(255, 107, 0, 0.35);
-}
-
-/* COD BUTTON */
-.cod-btn {
-  background: #2ecc71;
-  color: #fff;
-}
-
-.cod-btn:hover {
-  box-shadow: 0 8px 18px rgba(46, 204, 113, 0.4);
-}
-
-/* =========================
-   SECURITY TEXT
-========================= */
+/* ===============================
+   FOOTER TEXT
+================================ */
 .secure-text {
   text-align: center;
-  margin-top: 14px;
-  font-size: 13px;
-  color: #777;
+  margin-top: 16px;
+  color: #475569;
+  font-size: 14px;
 }
 
-/* =========================
-   LOADING
-========================= */
-.center {
-  text-align: center;
-  margin-top: 60px;
-  font-size: 18px;
-  font-weight: 600;
+/* ===============================
+   ANIMATIONS
+================================ */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
+
+@keyframes slideLeft {
+  from { opacity: 0; transform: translateX(-40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideRight {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* ===============================
+   MOBILE RESPONSIVE
+================================ */
+@media (max-width: 900px) {
+  .payment-container {
+    grid-template-columns: 1fr;
+  }
+
+  .product-preview {
+    padding: 20px;
+  }
+
+  .payment-card {
+    padding: 24px;
+  }
+}
+/* LEFT IMAGE CONTAINER */
+/* LEFT IMAGE CONTAINER */
+.product-preview {
+  width: 100%;
+  min-height: 420px;
+  background: #f5f8ff;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* BIG FOOD IMAGE */
+.payment-food-img {
+  width: 85%;
+  max-width: 360px;
+  height: auto;
+  max-height: 360px;
+  object-fit: cover;
+  border-radius: 22px;
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.15);
+}
+
+/* FALLBACK */
+/* .image-placeholder {
+  color: #999;
+  font-size: 16px;
+} */
+
+/* RIGHT SIDE ITEM IMAGE */
+/* .payment-item-img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 10px;
+} */
+/* ORDER ITEMS WRAPPER */
+/* .order-items {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 20px;
+} */
+
+/* SINGLE ITEM ROW */
+/* .order-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f6f9ff;
+  padding: 14px 16px;
+  border-radius: 14px;
+} */
+
+/* LEFT SIDE (IMAGE + DETAILS) */
+/* .order-item > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+} */
+
+/* IMAGE */
+/* .payment-item-img {
+  width: 54px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-right: 14px;
+} */
+
+/* IMAGE + TEXT GROUP */
+/* .order-item {
+  display: flex;
+  gap: 14px;
+}
+
+/* ITEM NAME */
+/* .order-item p {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  color: #0b1f44;
+}
+
+/* QTY + PRICE */
+/* .order-item small {
+  font-size: 13px;
+  color: #6b7280;
+} */
+
+/* RIGHT SIDE TOTAL */
+/* .item-total {
+  margin-left: auto;
+  text-align: right;
+} */
+
+/* .item-total span {
+  display: block;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.item-total strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0b3cff;
+}  */
+

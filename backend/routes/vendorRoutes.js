@@ -103,26 +103,5 @@ router.get("/nearby", async (req, res) => {
   }
 });
 
-/* =======================
-   🚫 DUPLICATE ROUTES (COMMENTED – LOGIC REMOVED NAHI)
-======================= */
-
-// ❌ DUPLICATE – already handled above
-// router.get("/menu", vendorController.getVendorMenu);
-
-// ❌ DUPLICATE – already handled above
-// router.post("/menu", upload.single("image"), vendorController.addMenu);
-
-// ❌ DUPLICATE PROFILE ROUTE
-// router.post(
-//   "/profile",
-//   upload.fields([
-//     { name: "profileImage", maxCount: 1 },
-//     { name: "fssaiCert", maxCount: 1 },
-//     { name: "gstCert", maxCount: 1 },
-//     { name: "shopAct", maxCount: 1 }
-//   ]),
-//   vendorController.saveVendorProfile
-// );
 
 module.exports = router;

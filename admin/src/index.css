@@ -60,3 +60,175 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 }
+:root {
+  --bg-main: #f9fafb;
+  --bg-card: #ffffff;
+  --bg-overlay: rgba(0, 0, 0, 0.55);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+
+  --border-color: #e2e8f0;
+  --input-bg: #ffffff;
+
+  --primary: #6366f1;
+  --primary-hover: #4f46e5;
+}
+
+/* 🌙 DARK MODE */
+.dark {
+  --bg-main: #0b1220;
+  --bg-card: #111827;
+  --bg-overlay: rgba(0, 0, 0, 0.75);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+
+  --border-color: #1f2937;
+  --input-bg: #0f172a;
+
+  --primary: #818cf8;
+  --primary-hover: #6366f1;
+}
+:root {
+  --bg-main: #f9fafb;
+  --bg-card: #ffffff;
+  --bg-overlay: rgba(0, 0, 0, 0.55);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+
+  --border-color: #e2e8f0;
+  --input-bg: #ffffff;
+
+  --primary: #6366f1;
+  --primary-hover: #4f46e5;
+}
+
+/* 🌙 DARK MODE */
+.dark {
+  --bg-main: #0b1220;
+  --bg-card: #111827;
+  --bg-overlay: rgba(0, 0, 0, 0.75);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+
+  --border-color: #1f2937;
+  --input-bg: #0f172a;
+
+  --primary: #818cf8;
+  --primary-hover: #6366f1;
+}
+.menu-page,
+.dashboard-page {
+  background: var(--bg-main);
+  transition: background 0.35s ease;
+}
+
+.menu-small-card,
+.menu-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  transition: 
+    background 0.35s ease,
+    border 0.35s ease,
+    transform 0.25s ease;
+}
+.edit-overlay {
+  background: var(--bg-overlay);
+  animation: overlayFade 0.25s ease forwards;
+}
+
+.edit-modal {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-radius: 18px;
+  box-shadow: 0 25px 80px rgba(0,0,0,0.6);
+
+  animation: modalPop 0.35s cubic-bezier(.25,.8,.25,1);
+}
+input,
+textarea,
+select {
+  background: var(--input-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+
+  transition:
+    background 0.3s ease,
+    border 0.3s ease,
+    color 0.3s ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-secondary);
+}
+.btn-save {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-save:hover {
+  background: var(--primary-hover);
+}
+
+.btn-cancel {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+
+body.dark {
+  background: #0b1220;
+  color: #e5e7eb;
+}
+/* =========================
+   🌞 LIGHT THEME (DEFAULT)
+========================= */
+:root {
+  --bg-main: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-sidebar: #0f172a;
+
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+
+  --border-color: #e5e7eb;
+}
+
+/* =========================
+   🌙 DARK THEME
+========================= */
+body.dark {
+  --bg-main: #0b1220;
+  --bg-card: #111827;
+  --bg-sidebar: #020617;
+
+  --text-main: #e5e7eb;
+  --text-muted: #9ca3af;
+
+  --border-color: #1f2937;
+}
+
+/* =========================
+   GLOBAL APPLY
+========================= */
+body {
+  background: var(--bg-main);
+  color: var(--text-main);
+  transition: all 0.3s ease;
+}
+.sidebar {
+  background: var(--bg-sidebar);
+  color: #fff;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+}

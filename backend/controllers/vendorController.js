@@ -112,46 +112,147 @@ const vendorLogin = async (req, res) => {
 //   console.log(req.body); // yahan allowed hai
 // };
 
+// const db = require("../config/db"); // MySQL pool
+
 const vendorDashboard = async (req, res) => {
   try {
     const vendorId = req.vendor.id;
 
+    /* ======================
+       TOTAL ORDERS
+    ====================== */
+    const [orderRows] = await db.promise().query(
+      "SELECT COUNT(*) AS totalOrders FROM orders WHERE vendor_id = ?",
+      [vendorId]
+    );
+    const totalOrders = orderRows[0]?.totalOrders || 0;
 
-
-    if (!vendorId) {
-      return res.status(401).json({ message: "Vendor not logged in" });
-    }
-
-    const [orders] = await db.promise().query(
-      `SELECT status, total_amount
-       FROM orders
-       WHERE vendor_id = ?
-       AND created_at >= CURDATE()`,
+    /* ======================
+       ORDER STATUS COUNTS
+    ====================== */
+    const [statusRows] = await db.promise().query(
+      `
+      SELECT status, COUNT(*) AS count
+      FROM orders
+      WHERE vendor_id = ?
+      GROUP BY status
+      `,
       [vendorId]
     );
 
     const orderStatus = {};
-    orders.forEach((o) => {
-      orderStatus[o.status] = (orderStatus[o.status] || 0) + 1;
+    let delivered = 0;
+    let pending = 0;
+
+    statusRows.forEach((row) => {
+      orderStatus[row.status] = row.count;
+      if (row.status.toLowerCase() === "delivered") delivered = row.count;
+      if (row.status.toLowerCase() === "pending") pending = row.count;
     });
 
-    return res.json({
-      totalOrders: orders.length,
-      delivered: orders.filter((o) => o.status === "delivered").length,
-      pending: orders.filter((o) => o.status !== "delivered").length,
-      revenue: orders.reduce(
-        (sum, o) => sum + Number(o.total_amount || 0),
-        0
-      ),
-      orderStatus,
-      ordersByTime: {},
-      reviews: [],
+    /* ======================
+       TOTAL REVENUE
+    ====================== */
+    const [revenueRows] = await db.promise().query(
+      `
+      SELECT SUM(total_amount) AS revenue
+      FROM orders
+      WHERE vendor_id = ?
+      AND status = 'delivered'
+      `,
+      [vendorId]
+    );
+    const revenue = revenueRows[0]?.revenue || 0;
+
+    /* ======================
+       ORDERS BY DATE
+    ====================== */
+    const [ordersByDate] = await db.promise().query(
+      `
+      SELECT DATE(created_at) AS day, COUNT(*) AS orders
+      FROM orders
+      WHERE vendor_id = ?
+      GROUP BY DATE(created_at)
+      ORDER BY day ASC
+      LIMIT 7
+      `,
+      [vendorId]
+    );
+
+    const ordersByTime = {};
+    ordersByDate.forEach((row) => {
+      const label = new Date(row.day).toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+      });
+      ordersByTime[label] = row.orders;
     });
-  } catch (err) {
-    console.error("❌ DASHBOARD ERROR:", err);
-    return res.status(500).json({ message: "Failed to load dashboard" });
+
+
+    /* ======================
+   MONTHLY REVENUE (LINE CHART)
+====================== */
+const [monthlyRevenueRows] = await db.promise().query(
+  `
+  SELECT 
+  DATE_FORMAT(created_at, '%Y-%m') AS month_key,
+  DATE_FORMAT(created_at, '%b %Y') AS month,
+  SUM(total_amount) AS revenue
+FROM orders
+WHERE vendor_id = ?
+  AND status = 'delivered'
+  AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+GROUP BY month_key, month
+ORDER BY month_key ASC;
+
+  `,
+  [vendorId]
+);
+
+const monthlyRevenue = monthlyRevenueRows.map(row => ({
+  month: row.month,
+  revenue: Number(row.revenue),
+}));
+
+
+
+    
+
+    /* ======================
+       LATEST REVIEWS
+    ====================== */
+    const [reviews] = await db.promise().query(
+      `
+      SELECT r.rating, r.comment, u.name AS user_name
+      FROM reviews r
+      JOIN users u ON u.id = r.user_id
+      WHERE r.vendor_id = ?
+      ORDER BY r.created_at DESC
+      LIMIT 5
+      `,
+      [vendorId]
+    );
+
+    res.json({
+  totalOrders,
+  delivered,
+  pending,
+  revenue,
+  orderStatus,
+  ordersByTime,
+  monthlyRevenue, // 👈 YE LINE ADD KARO
+  reviews,
+});
+
+  } catch (error) {
+    console.error("Vendor Dashboard Error:", error);
+    res.status(500).json({ message: "Dashboard fetch failed" });
   }
 };
+
+
+
+
 
 
 /* =================================================
@@ -610,6 +711,8 @@ module.exports = {
   saveVendorProfile,
 
 };
+
+
 
 
 
