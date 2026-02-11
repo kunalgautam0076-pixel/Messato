@@ -1,145 +1,151 @@
-import { MapContainer, TileLayer, Marker } from "react-leaflet";
 import { useNavigate } from "react-router-dom";
-import "leaflet/dist/leaflet.css";
 import { useState } from "react";
+import "./location.css";
 
 const SelectLocation = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
 
   const detectLocation = () => {
-  setLoading(true);
+    setLoading(true);
 
-  if (!navigator.geolocation) {
-    alert("Geolocation not supported");
-    setLoading(false);
-    return;
-  }
+    if (!navigator.geolocation) {
+      alert("Geolocation not supported");
+      setLoading(false);
+      return;
+    }
 
-  navigator.geolocation.getCurrentPosition(
-    async (pos) => {
-      try {
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
         const { latitude, longitude } = pos.coords;
 
-        // 🌍 reverse geocode
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`
-        );
-        const data = await res.json();
+        // ✅ ALWAYS VALID BASE LOCATION
+        let address = "Current Location";
 
-        const addr = data.address || {};
-        const address = `${addr.neighbourhood || addr.suburb || addr.village || "Area"}, ${
-          addr.city || addr.town || addr.state || ""
-        }`;
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
+            {
+              headers: {
+                "User-Agent": "TiffinApp/1.0",
+              },
+            }
+          );
 
+          if (res.ok) {
+            const data = await res.json();
+            const addr = data.address || {};
+
+            // 🔥 BETTER PRIORITY ORDER
+            const landmark =
+              addr.amenity ||
+              addr.tourism ||
+              addr.shop ||
+              addr.office ||
+              "";
+
+            const building =
+              addr.building ||
+              addr.house_name ||
+              addr.house ||
+              "";
+
+            const road =
+              addr.road ||
+              addr.residential ||
+              "";
+
+            const area =
+              addr.neighbourhood ||
+              addr.suburb ||
+              addr.village ||
+              "";
+
+            const city =
+              addr.city ||
+              addr.town ||
+              addr.state_district ||
+              addr.state ||
+              "";
+
+            address = [
+              landmark,
+              building,
+              road,
+              area,
+              city
+            ].filter(Boolean).join(", ");
+          }
+        } catch (e) {
+          console.warn("Reverse geocode failed, using GPS only"+e);
+        }
+
+        // ✅ SINGLE SOURCE OF TRUTH
         const locationData = {
           lat: latitude,
           lng: longitude,
           address,
+          isDetected: true, // 🔥 IMPORTANT FLAG
           timestamp: Date.now(),
         };
 
-        // ✅ SAVE ONCE (SINGLE SOURCE)
         localStorage.setItem(
           "USER_LOCATION",
           JSON.stringify(locationData)
         );
 
-        // ✅ SAVE TO DATABASE
+        // Save to DB (non-blocking)
         const token = localStorage.getItem("token");
-        await fetch("http://localhost:5000/api/user/update-location", {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ location: address }),
-        });
+        if (token) {
+          fetch("http://localhost:5000/api/user/update-location", {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ location: address }),
+          });
+        }
 
-        // ✅ GO TO DASHBOARD
         navigate("/user-dashboard", { replace: true });
-
-      } catch (err) {
-        console.error(err);
-        alert("Failed to detect location");
+      },
+      (error) => {
+        console.error("GPS error", error);
+        alert("Unable to access location");
         setLoading(false);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
       }
-    },
-    () => {
-      alert("Location permission denied");
-      setLoading(false);
-    },
-    { enableHighAccuracy: true }
-  );
-};
+    );
+  };
 
   return (
-    <div style={styles.overlay}>
-      <div style={styles.card}>
-        <h2>Select your location</h2>
-        <p>We’ll show nearby tiffin services within 1 km</p>
+    <div className="explore-wrapper">
+      <section className="map-section sl-overlay">
+        <iframe
+          title="google-map"
+          className="dashboard-map"
+          src="https://www.google.com/maps?q=21.1458,79.0882&z=13&output=embed"
+          loading="lazy"
+        />
 
-        <MapContainer
-          center={[21.1458, 79.0882]}
-          zoom={13}
-          style={{ height: "200px", width: "100%", borderRadius: "10px" }}
-        >
-          <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-          <Marker position={[21.1458, 79.0882]} />
-        </MapContainer>
-<button
-  style={styles.button}
-   onClick={detectLocation}
-          disabled={loading}  
-  onMouseEnter={(e) =>
-    (e.currentTarget.style.transform = "translateY(-2px)")
-  }
-  onMouseLeave={(e) =>
-    (e.currentTarget.style.transform = "translateY(0)")
-  }
->
-  📍 Detect Location
-</button>
+        <div className="sl-card floating-location-card">
+          <h2>Select your location</h2>
 
-      </div>
+          <button
+            className="sl-button"
+            onClick={detectLocation}
+            disabled={loading}
+          >
+            {loading ? "Detecting..." : "📍 Detect Location"}
+          </button>
+        </div>
+      </section>
     </div>
   );
-};
-
-const styles = {
- overlay: {
-  height: "100vh",
-  display: "flex",
-  justifyContent: "center",
-  alignItems: "center",
-  background: "linear-gradient(135deg, #e0ecff, #f5f9ff)",
-},
-
-card: {
-  background: "rgba(255, 255, 255, 0.9)",
-  padding: "22px",
-  width: "360px",
-  borderRadius: "18px",
-  boxShadow: "0 20px 45px rgba(37, 99, 235, 0.18)",
-  textAlign: "center",
-  backdropFilter: "blur(10px)",
-},
-
-button: {
-  marginTop: "18px",
-  width: "100%",
-  padding: "12px",
-  background: "linear-gradient(135deg, #2563eb, #1e40af)",
-  border: "none",
-  color: "#fff",
-  borderRadius: "10px",
-  fontSize: "16px",
-  fontWeight: "600",
-  cursor: "pointer",
-  transition: "all 0.3s ease",
-  boxShadow: "0 10px 20px rgba(37, 99, 235, 0.35)",
-},
-
 };
 
 export default SelectLocation;

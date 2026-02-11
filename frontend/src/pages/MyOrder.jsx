@@ -196,7 +196,14 @@ const MyOrders = () => {
                   )}
 
                   {order.status === "Out for Delivery" && (
-                    <span className="info">
+                    <span className="action">
+                      <button
+      className="track-btn"
+      onClick={(e) => {
+        e.stopPropagation();
+        navigate(`/orders/${order.id}?track=true`);
+      }}
+    > Track order</button>
                       🚚 Your order is on the way
                     </span>
                   )}

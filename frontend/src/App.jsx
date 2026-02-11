@@ -107,13 +107,14 @@ import VendorLiveTrackingPage from "./pages/VendorLiveTrackingPage";
 import VendorPaymentsPage from "./pages/VendorPaymentsPage";
 import VendorShopProfilePage from "./pages/VendorShopProfilePage";
 import VendorOtpDeliveryPage from "./pages/VendorOtpDeliveryPage";
-
+// import { LoadScript } from "@react-google-maps/api";
 /* ROUTES */
 import PublicRoute from "./routes/PublicRoute";
 import ProtectedRoute from "./routes/ProtectedRoute"; // ✅ ADD THIS
-
+// const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
 function App() {
   return (
+    
     <CartProvider>
       <Routes>
         {/* ================= USER ROUTES ================= */}
@@ -168,6 +169,7 @@ function App() {
         </Route>
       </Routes>
     </CartProvider>
+
   );
 }
 
