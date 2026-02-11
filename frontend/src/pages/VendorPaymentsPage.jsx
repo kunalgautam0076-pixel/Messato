@@ -64,12 +64,12 @@ const VendorPaymentsPage = () => {
 
         <div className="summary-card green">
           <p>Total Earnings</p>
-          <h3>₹ {totalEarnings}</h3>
+          <h3>₹ {Number(totalEarnings).toFixed(2)}</h3>
         </div>
 
         <div className="summary-card orange">
           <p>Pending Amount</p>
-          <h3>₹ {pendingAmount}</h3>
+          <h3>₹ {Number(pendingAmount).toFixed(2)}</h3>
         </div>
       </div>
 

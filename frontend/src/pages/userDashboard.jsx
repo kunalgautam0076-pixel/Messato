@@ -108,10 +108,10 @@ useEffect(() => {
 
       {MEAL_TABS.includes(activeTab) && <InspirationCarousel />}
 
-      <div className="dashboard-content">
+      <div className="userdashboard-content">
         {activeTab === "breakfast" && (
           <section ref={breakfastRef}>
-            <div className="fade-in">
+            <div className="user-fade-in">
               <BreakfastTab vendors={breakfastVendors} />
             </div>
           </section>
@@ -119,7 +119,7 @@ useEffect(() => {
 
         {activeTab === "lunch" && (
           <section ref={lunchRef}>
-            <div className="fade-in">
+            <div className="user-fade-in">
               <LunchTab vendors={lunchVendors} />
             </div>
           </section>
@@ -127,7 +127,7 @@ useEffect(() => {
 
         {activeTab === "dinner" && (
           <section ref={dinnerRef}>
-            <div className="fade-in">
+            <div className="user-fade-in">
               <DinnerTab vendors={dinnerVendors} />
             </div>
           </section>

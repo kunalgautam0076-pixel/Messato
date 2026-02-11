@@ -61,55 +61,87 @@ const PaymentPage = () => {
      RAZORPAY / UPI PAYMENT
   ========================= */
   const handleOnlinePayment = async (method) => {
-    try {
-      const res = await fetch(
-        "http://localhost:5000/api/payment/create-order",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            order_id: orderId,
-            amount: order.total_amount,
-          }),
-        }
-      );
+  try {
+    // 🔹 Step 1: Create Razorpay Order
+    const res = await fetch(
+      "http://localhost:5000/api/payment/create-order",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order_id: orderId,
+          amount: order.total_amount,
+        }),
+      }
+    );
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message);
+    const data = await res.json();
 
-      const options = {
-        key: data.key,
-        amount: order.total_amount * 100,
-        currency: "INR",
-        name: "Messato",
-        description: "Food Order Payment",
-        order_id: data.razorpayOrderId,
+    if (!res.ok) {
+      alert("Unable to create payment order: " + data.message);
+      return;
+    }
 
-        handler: async (response) => {
-          await fetch("http://localhost:5000/api/payment/verify", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-              order_id: orderId,
-              payment_method: method,
-            }),
-          });
+    // 🔹 Step 2: Razorpay Options
+    const options = {
+      key: data.key,
+      amount: order.total_amount * 100,
+      currency: "INR",
+      name: "Messato",
+      description: "Food Order Payment",
+      order_id: data.razorpayOrderId,
+
+      handler: async (response) => {
+        try {
+          // 🔹 Step 3: Verify Payment on Backend
+          const verifyRes = await fetch(
+            "http://localhost:5000/api/payment/verify",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                order_id: orderId,
+              }),
+            }
+          );
+
+          const verifyData = await verifyRes.json();
+
+          if (!verifyRes.ok) {
+            alert("Payment verification failed: " + verifyData.message);
+            return;
+          }
 
           alert("Payment successful 🎉");
           navigate("/my-orders");
+
+        } catch (err) {
+          console.error("Verification error:", err);
+          alert("Payment verification error");
+        }
+      },
+
+      modal: {
+        ondismiss: function () {
+          alert("Payment popup closed");
         },
+      },
 
-        theme: { color: "#bad4f1" },
-      };
+      theme: { color: "#bad4f1" },
+    };
 
-      new window.Razorpay(options).open();
-    } catch {
-      alert("Payment failed");
-    }
-  };
+    const razor = new window.Razorpay(options);
+    razor.open();
+
+  } catch (err) {
+    console.error("Payment error:", err);
+    alert("Payment failed");
+  }
+};
+
 
   /* =========================
      CASH ON DELIVERY
