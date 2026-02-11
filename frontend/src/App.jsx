@@ -28,10 +28,12 @@ import VendorLiveTrackingPage from "./pages/VendorLiveTrackingPage";
 import VendorPaymentsPage from "./pages/VendorPaymentsPage";
 import VendorShopProfilePage from "./pages/VendorShopProfilePage";
 import VendorOtpDeliveryPage from "./pages/VendorOtpDeliveryPage";
-// import { LoadScript } from "@react-google-maps/api";
+// import { LoadScript } from "@react-google-maps/api";import VendorReports from "./pages/VendorReports";
 /* ================= ROUTES ================= */
 import PublicRoute from "./routes/PublicRoute";
 import ProtectedRoute from "./routes/ProtectedRoute";
+import VendorReports from "./pages/VendorReports";
+
 // const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
 function App() {
   return (
@@ -74,6 +76,8 @@ function App() {
 
         {/* ✅ FIX: ADD THIS ROUTE */}
         <Route path="/payment" element={<Payment />} />
+        <Route path="/vendor/reports" element={<VendorReports />} />
+
 
         {/* EXISTING ROUTES (UNCHANGED) */}
         <Route path="/payment/:orderId" element={<Payment />} />
@@ -99,6 +103,7 @@ function App() {
           <Route path="live-tracking" element={<VendorLiveTrackingPage />} />
           <Route path="payments" element={<VendorPaymentsPage />} />
           <Route path="shop-profile" element={<VendorShopProfilePage />} />
+          <Route path="reports" element={<VendorReports />} />
           <Route path="otp-delivery" element={<VendorOtpDeliveryPage />} />
         </Route>
 
