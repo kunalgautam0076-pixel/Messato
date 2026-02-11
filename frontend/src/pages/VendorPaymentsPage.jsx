@@ -1,53 +1,49 @@
 
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import axios from "axios";
 import "./VendorPaymentsPage.css";
 
-const paymentsData = [
-  {
-    orderId: "ORD101",
-    customer: "Rahul Sharma",
-    amount: 120,
-    paymentMode: "Online",
-    paymentMethod: "UPI",
-    paymentStatus: "Paid",
-    deliveryStatus: "Delivered",
-    paidAt: "18 Jan 2026, 12:45 PM",
-    orderTime: "18 Jan 2026, 12:10 PM",
-    txnId: "TXN98456321",
-    address: "Hinjewadi Phase 2, Pune",
-    items: [
-      { name: "Veg Thali", qty: 1, price: 80 },
-      { name: "Roti", qty: 2, price: 40 },
-    ],
-  },
-  {
-    orderId: "ORD102",
-    customer: "Sneha Patil",
-    amount: 150,
-    paymentMode: "Offline",
-    paymentMethod: "Cash",
-    paymentStatus: "Pending",
-    deliveryStatus: "Delivered",
-    paidAt: "-",
-    orderTime: "18 Jan 2026, 1:20 PM",
-    txnId: "-",
-    address: "Wakad, Pune",
-    items: [{ name: "Special Thali", qty: 1, price: 150 }],
-  },
-];
-
 const VendorPaymentsPage = () => {
+  const [paymentsData, setPaymentsData] = useState([]);
   const [selectedPayment, setSelectedPayment] = useState(null);
 
+  /* ===========================
+     🔹 FETCH PAYMENTS
+  ============================ */
+  useEffect(() => {
+    const fetchPayments = async () => {
+      try {
+        const res = await axios.get(
+          "http://localhost:5000/api/vendor/payments",
+          {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("vendorToken")}`,
+            },
+          }
+        );
+
+        setPaymentsData(res.data);
+      } catch (err) {
+        console.error("FETCH PAYMENTS ERROR:", err);
+      }
+    };
+
+    fetchPayments();
+  }, []);
+
+  /* ===========================
+     🔹 SUMMARY CALCULATION
+  ============================ */
+
   const totalOrders = paymentsData.length;
+
   const totalEarnings = paymentsData
-    .filter((p) => p.paymentStatus === "Paid")
-    .reduce((sum, p) => sum + p.amount, 0);
+    .filter((p) => p.payment_status === "Paid")
+    .reduce((sum, p) => sum + Number(p.amount), 0);
 
   const pendingAmount = paymentsData
-    .filter((p) => p.paymentStatus !== "Paid")
-    .reduce((sum, p) => sum + p.amount, 0);
+    .filter((p) => p.payment_status !== "Paid")
+    .reduce((sum, p) => sum + Number(p.amount), 0);
 
   return (
     <div className="payments-page">
@@ -87,18 +83,18 @@ const VendorPaymentsPage = () => {
 
           <tbody>
             {paymentsData.map((p) => (
-              <tr key={p.orderId}>
-                <td>{p.orderId}</td>
-                <td>{p.customer}</td>
+              <tr key={p.order_id}>
+                <td>{p.order_id}</td>
+                <td>{p.customer_name}</td>
                 <td>₹ {p.amount}</td>
-                <td>{p.paymentMode}</td>
-                <td>{p.paymentMethod}</td>
+                <td>{p.payment_mode}</td>
+                <td>{p.payment_method}</td>
                 <td>
-                  <span className={`status ${p.paymentStatus.toLowerCase()}`}>
-                    {p.paymentStatus}
+                  <span className={`status ${p.payment_status.toLowerCase()}`}>
+                    {p.payment_status}
                   </span>
                 </td>
-                <td>{p.paidAt}</td>
+                <td>{p.paidAt || "-"}</td>
                 <td>
                   <button
                     className="view-btn"
@@ -113,28 +109,19 @@ const VendorPaymentsPage = () => {
         </table>
       </div>
 
-      {/* 🔥 VIEW DETAILS MODAL */}
+      {/* MODAL */}
       {selectedPayment && (
         <div className="modal-overlay" onClick={() => setSelectedPayment(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h3>Payment Details</h3>
 
-            <p><b>Order ID:</b> {selectedPayment.orderId}</p>
-            <p><b>Customer:</b> {selectedPayment.customer}</p>
+            <p><b>Order ID:</b> {selectedPayment.order_id}</p>
+            <p><b>Customer:</b> {selectedPayment.customer_name}</p>
             <p><b>Address:</b> {selectedPayment.address}</p>
-            <p><b>Payment Mode:</b> {selectedPayment.paymentMode}</p>
-            <p><b>Payment Method:</b> {selectedPayment.paymentMethod}</p>
-            <p><b>Transaction ID:</b> {selectedPayment.txnId}</p>
-            <p><b>Paid At:</b> {selectedPayment.paidAt}</p>
-
-            <h4>Items</h4>
-            <ul>
-              {selectedPayment.items.map((item, i) => (
-                <li key={i}>
-                  {item.name} × {item.qty} — ₹ {item.price}
-                </li>
-              ))}
-            </ul>
+            <p><b>Payment Mode:</b> {selectedPayment.payment_mode}</p>
+            <p><b>Payment Method:</b> {selectedPayment.payment_method}</p>
+            <p><b>Transaction ID:</b> {selectedPayment.txn_id}</p>
+            <p><b>Paid At:</b> {selectedPayment.paidAt || "-"}</p>
 
             <h4>Total: ₹ {selectedPayment.amount}</h4>
 
