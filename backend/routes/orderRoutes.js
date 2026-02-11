@@ -686,6 +686,8 @@ router.get("/:id", verifyToken, async (req, res) => {
       [orderId]
     );
 
+    const order = orders[0];   // ✅ FIXED
+
     order.items = items.map(item => ({
       ...item,
       image: item.image
@@ -696,6 +698,7 @@ router.get("/:id", verifyToken, async (req, res) => {
     }));
 
     res.json(order);
+
   } catch (err) {
     console.error("Order fetch error:", err);
     res.status(500).json({ message: "Server error" });
