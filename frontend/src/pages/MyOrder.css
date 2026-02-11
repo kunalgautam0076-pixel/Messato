@@ -259,3 +259,66 @@
   flex-direction: column;
   gap: 4px;
 }
+/* STATUS INFO TEXT */
+.info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  /* color: #92a0e4; /* warm food prep color */
+  /* background: #fff7e6; */ 
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+/* ACTION WRAPPER */
+.action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #2e7d32; /* delivery green */
+}
+
+/* TRACK BUTTON */
+.track-btn {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #fff;
+  border: none;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 18px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 3px 8px rgba(57, 92, 234, 0.082);
+}
+
+/* HOVER EFFECT */
+.track-btn:hover {
+  background: linear-gradient(135deg, #1e40af, #1e3a8a);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(57, 92, 234, 0.082);
+}
+
+/* CLICK EFFECT */
+.track-btn:active {
+  transform: scale(0.96);
+}
+
+/* MOBILE FRIENDLY */
+@media (max-width: 600px) {
+  .action {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .track-btn {
+    width: 100%;
+    text-align: center;
+  }
+}

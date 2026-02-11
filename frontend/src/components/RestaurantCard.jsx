@@ -79,7 +79,7 @@ const RestaurantCard = ({ restaurant }) => {
         )}
       </div>
 
-      {toast && <div className="toast">✅ Added to cart</div>}
+      {toast && <div className="toast-card">✅ Added to cart</div>}
 
       {/* BODY */}
       <div className="card-body">

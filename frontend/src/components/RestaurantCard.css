@@ -60,7 +60,7 @@
   min-width: 88px;
   height: 36px;
 
-  border-radius: 999px;
+  border-radius: 10px;
   border: none;
 
   background: linear-gradient(90deg, #2563eb, #38bdf8);
@@ -73,7 +73,7 @@
   align-items: center;
   justify-content: center;
 
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 6px 16px rgba(91, 136, 231, 0.35);
 }
 
 /* Quantity mode */
@@ -161,7 +161,7 @@
 /* ===============================
    TOAST
 ================================ */
-.toast {
+.toast-card {
   position: fixed;
   bottom: 24px;
   right: 24px;

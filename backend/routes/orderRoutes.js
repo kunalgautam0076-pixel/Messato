@@ -657,7 +657,9 @@ router.get("/:id", verifyToken, async (req, res) => {
       SELECT
         o.id, o.status, o.payment_status,
         o.total_amount, o.meal_time,
-        o.address, v.shop_name AS vendor_name
+        o.address, v.shop_name AS vendor_name,
+        v.latitude AS vendor_latitude,
+        v.longitude AS vendor_longitude
       FROM orders o
       JOIN vendors v ON o.vendor_id = v.vendor_id
       WHERE o.id = ? AND o.user_id = ?
@@ -671,7 +673,12 @@ router.get("/:id", verifyToken, async (req, res) => {
 
     const [items] = await db.query(
       `
-      SELECT oi.menu_id, oi.quantity, oi.price, m.name
+      SELECT
+        oi.menu_id,
+        oi.quantity,
+        oi.price,
+        m.name,
+        m.image
       FROM order_items oi
       JOIN menu m ON oi.menu_id = m.id
       WHERE oi.order_id = ?
@@ -679,21 +686,22 @@ router.get("/:id", verifyToken, async (req, res) => {
       [orderId]
     );
 
-order.items = items.map(item => ({
-  ...item,
-  image: item.image
-    ? item.image.startsWith("http")
-      ? item.image
-      : `http://localhost:5000/${item.image.replace(/^\/+/, "")}`
-    : null
-}));
+    order.items = items.map(item => ({
+      ...item,
+      image: item.image
+        ? item.image.startsWith("http")
+          ? item.image
+          : `http://localhost:5000/${item.image.replace(/^\/+/, "")}`
+        : null
+    }));
 
-    // orders[0].items = items;
-    res.json(orders[0]);
+    res.json(order);
   } catch (err) {
     console.error("Order fetch error:", err);
     res.status(500).json({ message: "Server error" });
   }
 });
+
+
 
 module.exports = router;
