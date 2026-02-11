@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import axios from "axios";
 import "./VendorPaymentsPage.css";
@@ -6,44 +5,57 @@ import "./VendorPaymentsPage.css";
 const VendorPaymentsPage = () => {
   const [paymentsData, setPaymentsData] = useState([]);
   const [selectedPayment, setSelectedPayment] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  /* ===========================
-     🔹 FETCH PAYMENTS
-  ============================ */
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+
+  const [totalOrders, setTotalOrders] = useState(0);
+  const [totalEarnings, setTotalEarnings] = useState(0);
+  const [pendingAmount, setPendingAmount] = useState(0);
+
+  const LIMIT = 10;
+
+  const fetchPayments = async (pageNumber = 1) => {
+    try {
+      setLoading(true);
+
+      const res = await axios.get(
+        `http://localhost:5000/api/vendor/payments?page=${pageNumber}&limit=${LIMIT}`,
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("vendorToken")}`,
+          },
+        }
+      );
+
+      const paymentsArray = Array.isArray(res.data.payments)
+        ? res.data.payments
+        : [];
+
+      setPaymentsData(paymentsArray);
+      setTotalOrders(res.data.totalOrders || 0);
+      setTotalEarnings(res.data.totalEarnings || 0);
+      setPendingAmount(res.data.totalPending || 0);
+      setTotalPages(res.data.totalPages || 1);
+      setPage(pageNumber);
+
+    } catch (err) {
+      console.error("FETCH PAYMENTS ERROR:", err);
+      setPaymentsData([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchPayments = async () => {
-      try {
-        const res = await axios.get(
-          "http://localhost:5000/api/vendor/payments",
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("vendorToken")}`,
-            },
-          }
-        );
+  fetchPayments(page);
+}, [page]);
 
-        setPaymentsData(res.data);
-      } catch (err) {
-        console.error("FETCH PAYMENTS ERROR:", err);
-      }
-    };
 
-    fetchPayments();
-  }, []);
-
-  /* ===========================
-     🔹 SUMMARY CALCULATION
-  ============================ */
-
-  const totalOrders = paymentsData.length;
-
-  const totalEarnings = paymentsData
-    .filter((p) => p.payment_status === "Paid")
-    .reduce((sum, p) => sum + Number(p.amount), 0);
-
-  const pendingAmount = paymentsData
-    .filter((p) => p.payment_status !== "Paid")
-    .reduce((sum, p) => sum + Number(p.amount), 0);
+  if (loading) {
+    return <p style={{ textAlign: "center" }}>Loading payments...</p>;
+  }
 
   return (
     <div className="payments-page">
@@ -55,13 +67,15 @@ const VendorPaymentsPage = () => {
           <p>Total Orders</p>
           <h3>{totalOrders}</h3>
         </div>
+
         <div className="summary-card green">
           <p>Total Earnings</p>
-          <h3>₹ {totalEarnings}</h3>
+          <h3>₹ {Number(totalEarnings).toFixed(2)}</h3>
         </div>
+
         <div className="summary-card orange">
           <p>Pending Amount</p>
-          <h3>₹ {pendingAmount}</h3>
+          <h3>₹ {Number(pendingAmount).toFixed(2)}</h3>
         </div>
       </div>
 
@@ -83,14 +97,14 @@ const VendorPaymentsPage = () => {
 
           <tbody>
             {paymentsData.map((p) => (
-              <tr key={p.order_id}>
+              <tr key={p.payment_id}>
                 <td>{p.order_id}</td>
                 <td>{p.customer_name}</td>
-                <td>₹ {p.amount}</td>
+                <td>₹ {Number(p.amount).toFixed(2)}</td>
                 <td>{p.payment_mode}</td>
                 <td>{p.payment_method}</td>
                 <td>
-                  <span className={`status ${p.payment_status.toLowerCase()}`}>
+                  <span className={`status ${p.payment_status?.toLowerCase()}`}>
                     {p.payment_status}
                   </span>
                 </td>
@@ -100,7 +114,7 @@ const VendorPaymentsPage = () => {
                     className="view-btn"
                     onClick={() => setSelectedPayment(p)}
                   >
-                    View Details
+                    View
                   </button>
                 </td>
               </tr>
@@ -108,6 +122,29 @@ const VendorPaymentsPage = () => {
           </tbody>
         </table>
       </div>
+
+      {/* PAGINATION */}
+      {totalPages > 1 && (
+        <div className="pagination">
+          <button
+            disabled={page === 1}
+            onClick={() => fetchPayments(page - 1)}
+          >
+            Previous
+          </button>
+
+          <span>
+            Page {page} of {totalPages}
+          </span>
+
+          <button
+            disabled={page === totalPages}
+            onClick={() => fetchPayments(page + 1)}
+          >
+            Next
+          </button>
+        </div>
+      )}
 
       {/* MODAL */}
       {selectedPayment && (
@@ -123,7 +160,7 @@ const VendorPaymentsPage = () => {
             <p><b>Transaction ID:</b> {selectedPayment.txn_id}</p>
             <p><b>Paid At:</b> {selectedPayment.paidAt || "-"}</p>
 
-            <h4>Total: ₹ {selectedPayment.amount}</h4>
+            <h4>Total: ₹ {Number(selectedPayment.amount).toFixed(2)}</h4>
 
             <button onClick={() => setSelectedPayment(null)}>Close</button>
           </div>

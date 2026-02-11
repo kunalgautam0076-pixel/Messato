@@ -4,11 +4,7 @@
   font-family: "Inter", sans-serif;
   box-sizing: border-box;
 }
-
-body {
-  background: linear-gradient(180deg, #eef4ff, #f6f9fc);
-}
-
+  
 /* ================= PAGE BG ================= */
 .vendor-profile-bg {
   min-height: 100vh;

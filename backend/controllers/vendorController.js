@@ -868,10 +868,6 @@ const getVendorReports = async (req, res) => {
 
 
 //  jhjhrjhghehehjheh
-
-/* =================================================
-   💰 GET VENDOR PAYMENTS (ACCORDING TO YOUR TABLE)
-================================================= */
 const getVendorPayments = async (req, res) => {
   try {
     const vendorId = req.vendor?.id;
@@ -880,32 +876,72 @@ const getVendorPayments = async (req, res) => {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const offset = (page - 1) * limit;
+
+    // 🔥 Paginated payments
     const [payments] = await db.promise().query(
+  `
+  SELECT
+    p.payment_id,
+    p.order_id,
+    u.name AS customer_name,
+    p.amount,
+    p.payment_method,
+    p.payment_mode,
+    p.payment_status,
+    p.txn_id,
+    p.address,
+    DATE_FORMAT(p.paid_at, '%d %b %Y, %h:%i %p') AS paidAt
+  FROM payments p
+  LEFT JOIN users u ON p.user_id = u.id
+  WHERE p.vendor_id = ?
+  ORDER BY p.created_at DESC
+  LIMIT ? OFFSET ?
+  `,
+  [vendorId, limit, offset]
+);
+
+
+    // 🔥 Total Orders
+    const [[{ totalOrders }]] = await db.promise().query(
+      `SELECT COUNT(*) as totalOrders FROM orders WHERE vendor_id = ?
+`,
+      [vendorId]
+    );
+
+    // 🔥 Total Earnings (Paid only)
+    const [[{ totalEarnings }]] = await db.promise().query(
       `
-      SELECT
-        payment_id,
-        order_id,
-       customer_name,
-        amount,
-        vendor_earning,
-        payment_method,
-        payment_mode,
-        payment_status,
-        delivery_status,
-        txn_id,
-        address,
-        DATE_FORMAT(paid_at, '%d %b %Y, %h:%i %p') AS paidAt,
-        DATE_FORMAT(order_time, '%d %b %Y, %h:%i %p') AS orderTime
+      SELECT SUM(amount) as totalEarnings
       FROM payments
-      WHERE vendor_id = ?
-      ORDER BY created_at DESC
+      WHERE vendor_id = ? AND payment_status = 'Paid'
       `,
       [vendorId]
     );
 
-    res.json(payments);
+    // 🔥 Pending Amount
+    const [[{ totalPending }]] = await db.promise().query(
+      `
+      SELECT SUM(amount) as totalPending
+      FROM payments
+      WHERE vendor_id = ? AND payment_status != 'Paid'
+      `,
+      [vendorId]
+    );
+
+    res.json({
+      payments,
+      totalOrders: totalOrders || 0,
+      totalEarnings: totalEarnings || 0,
+      totalPending: totalPending || 0,
+      currentPage: page,
+      totalPages: Math.ceil(totalOrders / limit),
+    });
+
   } catch (err) {
-    console.error("❌ GET PAYMENTS ERROR:", err);
+    console.error("GET PAYMENTS ERROR:", err);
     res.status(500).json({ message: "Failed to fetch payments" });
   }
 };

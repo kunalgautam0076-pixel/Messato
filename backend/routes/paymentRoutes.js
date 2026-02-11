@@ -120,9 +120,10 @@ router.post("/verify", async (req, res) => {
 
     // Prevent duplicate payment
     const [existingPayment] = await db.query(
-      "SELECT id FROM payments WHERE order_id = ?",
-      [order_id]
-    );
+  "SELECT order_id FROM payments WHERE order_id = ?",
+  [order_id]
+);
+
 
     if (existingPayment.length > 0) {
       return res.json({
