@@ -55,62 +55,102 @@ exports.generateBillAuto = async (orderId) => {
     /* 🔹 GENERATE PDF WITH PROPER STREAM WAIT */
     await new Promise((resolve, reject) => {
   const doc = new PDFDocument({ margin: 40 });
-  const stream = fs.createWriteStream(filePath);
+doc.pipe(fs.createWriteStream(filePath));
 
-  doc.pipe(stream);
+/* ===============================
+   HEADER
+================================= */
+doc
+  .fontSize(22)
+  .text("MESSATO", { align: "center" })
+  .moveDown(0.5);
 
-  /* HEADER BAR */
-  doc
-    .rect(0, 0, doc.page.width, 90)
-    .fill("#4f46e5");
+doc
+  .fontSize(12)
+  .text("Food Delivery Service", { align: "center" })
+  .moveDown(1.5);
 
-  doc
-    .fillColor("white")
-    .fontSize(26)
-    .text("MESSATO", 40, 30);
+/* ===============================
+   BILL INFO BOX
+================================= */
+doc
+  .fontSize(12)
+  .text(`Invoice No: INV-${orderId}`)
+  .text(`Order ID: ${orderId}`)
+  .text(`Date: ${new Date().toLocaleString()}`)
+  .moveDown();
 
-  doc
-    .fontSize(12)
-    .text("Order Invoice", 40, 60);
+/* ===============================
+   CUSTOMER DETAILS
+================================= */
+doc
+  .fontSize(14)
+  .text("Bill To:", { underline: true })
+  .moveDown(0.5);
 
-  doc.fillColor("black");
+doc
+  .fontSize(12)
+  .text(`Customer Name: ${order.name}`)
+  .text(`Phone: ${order.user_number}`)
+  .moveDown(1);
 
-  /* ORDER INFO BOX */
-  doc
-    .roundedRect(40, 110, doc.page.width - 80, 100, 10)
-    .stroke("#e5e7eb");
+/* ===============================
+   TABLE HEADER
+================================= */
+doc
+  .fontSize(13)
+  .text("Description", 50, doc.y, { continued: true })
+  .text("Amount (₹)", 400)
+  .moveDown(0.5);
 
-  doc.fontSize(12).text(`Order ID: ${orderId}`, 60, 130);
-  doc.text(`Customer: ${order.name}`, 60, 150);
-  doc.text(`Phone: ${order.user_number}`, 60, 170);
-  doc.text(`Date: ${new Date().toLocaleString()}`, 60, 190);
+doc
+  .moveTo(40, doc.y)
+  .lineTo(550, doc.y)
+  .stroke();
 
-  /* AMOUNT SECTION */
-  doc
-    .rect(40, 240, doc.page.width - 80, 60)
-    .fill("#f3f4f6");
+/* ===============================
+   TABLE ROW
+================================= */
+doc
+  .moveDown(0.5)
+  .fontSize(12)
+  .text("Food Order Payment", 50, doc.y, { continued: true })
+  .text(`${order.total_amount}`, 400)
+  .moveDown(1);
 
-  doc
-    .fillColor("#111827")
-    .fontSize(16)
-    .text(
-      `Total Amount: ₹${Number(order.total_amount).toLocaleString()}`,
-      60,
-      260
-    );
+/* ===============================
+   TOTAL SECTION
+================================= */
+doc
+  .moveTo(40, doc.y)
+  .lineTo(550, doc.y)
+  .stroke();
 
-  /* FOOTER */
-  doc
-    .fillColor("#6b7280")
-    .fontSize(10)
-    .text(
-      "Thank you for ordering from Messato ❤️",
-      40,
-      doc.page.height - 50,
-      { align: "center" }
-    );
+doc
+  .moveDown(0.5)
+  .fontSize(14)
+  .text("Total Amount:", 300, doc.y, { continued: true })
+  .text(`₹ ${order.total_amount}`, 420)
+  .moveDown(2);
 
-  doc.end();
+/* ===============================
+   FOOTER
+================================= */
+doc
+  .fontSize(12)
+  .text("Thank you for ordering from Messato ❤️", {
+    align: "center",
+  });
+
+doc
+  .moveDown(0.5)
+  .fontSize(10)
+  .text("For support contact: support@messato.com", {
+    align: "center",
+  });
+
+doc.end();
+
 
   stream.on("finish", resolve);
   stream.on("error", reject);
