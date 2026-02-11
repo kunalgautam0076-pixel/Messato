@@ -6,8 +6,12 @@ const session = require("express-session");
 const cookieParser = require("cookie-parser");
 const MySQLStore = require("express-mysql-session")(session);
 const { URL } = require("url");
+const http = require("http");
+const { Server } = require("socket.io");
 
 const app = express();
+const server = http.createServer(app);
+
 
 /* =========================
    🔹 ENV CHECK
@@ -88,6 +92,18 @@ sessionStore
   .catch((err) =>
     console.error("❌ Session store error:", err)
   );
+const io = new Server(server, {
+  cors: {
+    origin: true,          // ✅ allow same origin
+    methods: ["GET", "POST"],
+    credentials: true,
+  },
+  transports: ["websocket", "polling"], // ✅ CRITICAL
+});
+
+
+// 🔥 Initialize socket logic
+require("./socket")(io);
 
 /* =========================
    🔹 SESSION MIDDLEWARE
@@ -148,9 +164,10 @@ app.get("/", (req, res) => {
    🔹 START SERVER
 ========================= */
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
+server.listen(PORT, () => {
+  console.log(`🚀 Server + Socket.IO running on port ${PORT}`);
 });
+
 
 /* =========================
    🔹 CRON JOBS

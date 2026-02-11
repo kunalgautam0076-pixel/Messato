@@ -64,19 +64,25 @@ router.get("/:mealType", async (req, res) => {
 ========================= */
 router.get("/item/:id", async (req, res) => {
   try {
-    const { id } = req.params;
-
     const [rows] = await db.query(
       `
       SELECT
         m.id AS id,
         m.vendor_id AS vendor_id,
+        m.description AS description,
         m.name AS name,
         m.price AS price,
         m.image AS image,
         m.cuisine AS cuisine,
         m.meal_type AS time,
-        v.rating AS rating
+         m.meal_type AS time,
+
+        v.rating AS rating,
+        v.shop_name AS restaurant_name,
+        v.phone AS vendor_phone,
+        v.location,
+        v.area,
+        v.city
       FROM menu m
       JOIN vendors v ON m.vendor_id = v.vendor_id
       WHERE
@@ -85,20 +91,20 @@ router.get("/item/:id", async (req, res) => {
         AND v.status = 'approved'
         AND v.is_active = 1
       `,
-    //   [formattedMeal]
-      [id]
+      [req.params.id]
     );
 
-    if (rows.length === 0) {
+    if (!rows.length) {
       return res.status(404).json({ message: "Item not found" });
     }
 
     res.json(rows[0]);
   } catch (err) {
-    console.error("Menu item fetch error:", err);
-    res.status(500).json({ message: "Server error" });
+    console.error("MENU ITEM ERROR:", err);
+    res.status(500).json({ error: "Server error" });
   }
 });
+
 // router.get("/nearby", async (req, res) => {
 //   try {
 //     const { lat, lng, radius = 1 } = req.query;
@@ -337,6 +343,49 @@ router.get("/dinner/nearby", async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
+
+
+/* =========================
+   GET SUGGESTED ITEMS
+========================= */
+router.get("/suggestions/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const [rows] = await db.query(
+      `
+      SELECT
+        m.id,
+        m.name,
+        m.price,
+        m.image,
+        m.cuisine,
+        m.meal_type,
+        v.shop_name,
+        v.rating
+      FROM menu m
+      JOIN vendors v ON m.vendor_id = v.vendor_id
+      WHERE
+        m.cuisine = (
+          SELECT cuisine FROM menu WHERE id = ?
+        )
+        AND m.id != ?
+        AND m.is_available = 1
+        AND v.status = 'approved'
+        AND v.is_active = 1
+      LIMIT 6
+      `,
+      [id, id]
+    );
+
+    res.json(rows);
+  } catch (err) {
+    console.error("Suggestion fetch error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+
 
 
 module.exports = router;
