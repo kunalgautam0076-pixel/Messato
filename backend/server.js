@@ -27,8 +27,12 @@ const billRoutes = require("./routes/billRoutes"); // 🧾 ADD
 
 
 const { Server } = require("socket.io");
+const http = require("http");
+const { Server } = require("socket.io");
 
 const app = express();
+const server = http.createServer(app);
+
 
 /* =========================
    🔹 ENV CHECK
@@ -109,6 +113,18 @@ sessionStore
   .onReady()
   .then(() => console.log("✅ MySQL session store ready"))
   .catch((err) => console.error("❌ Session store error:", err));
+const io = new Server(server, {
+  cors: {
+    origin: true,          // ✅ allow same origin
+    methods: ["GET", "POST"],
+    credentials: true,
+  },
+  transports: ["websocket", "polling"], // ✅ CRITICAL
+});
+
+
+// 🔥 Initialize socket logic
+require("./socket")(io);
 
 /* =========================
    🔹 SESSION MIDDLEWARE
@@ -245,6 +261,7 @@ app.get("/api/health/db", async (req, res) => {
     res.status(500).json({ status: "FAIL", db: "DOWN" });
   }
 });
+
 
 /* =========================
    🔹 CRON JOBS

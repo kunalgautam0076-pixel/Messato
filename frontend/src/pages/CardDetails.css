@@ -1,215 +1,408 @@
 /* =========================
-   PAGE WRAPPER
+   ROOT THEME
 ========================= */
-.details-page {
-  max-width: 1100px;
-  margin: 32px auto;
-  padding: 0 16px 60px;
-  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont;
-  color: #111827;
+:root {
+  --primary: #16a34a;
+  --primary-dark: #15803d;
+  --text-dark: #111827;
+  --text-muted: #6b7280;
+  --border: #e5e7eb;
+  --bg-soft: #f9fafb;
+  --bg-card: #ffffff;
 }
 
 /* =========================
-   RESTAURANT HEADER
+   PAGE LAYOUT
 ========================= */
-.restaurant-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  background: #ffffff;
-  padding: 20px 24px;
-  border-radius: 14px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
-  margin-bottom: 28px;
-}
-
-.restaurant-header h1 {
-  font-size: 26px;
-  font-weight: 700;
-  margin-bottom: 4px;
-}
-
-.restaurant-header .sub {
-  font-size: 14px;
-  color: #6b7280;
-  margin-bottom: 6px;
-}
-
-.restaurant-header .location {
-  font-size: 13px;
-  color: #9ca3af;
-}
-
-.rating-box {
-  background: #16a34a;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 8px 12px;
-  border-radius: 10px;
-  min-width: 60px;
-  text-align: center;
-}
-
-/* =========================
-   MENU ITEM CARD
-========================= */
-.details-hero {
+.pdp-container {
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 28px;
+  grid-template-columns: 420px minmax(0, 1fr);
+  gap: 48px;
+  padding: 48px 96px;
   background: #ffffff;
-  padding: 24px;
-  border-radius: 16px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
 }
 
-/* IMAGE */
-.details-image img {
-  width: 100%;
-  height: 320px;
-  object-fit: cover;
-  border-radius: 14px;
-}
-
-/* INFO */
-.details-info {
+/* =========================
+   LEFT COLUMN
+========================= */
+.pdp-left {
   display: flex;
   flex-direction: column;
+  gap: 20px;
 }
 
-.details-info h2 {
-  font-size: 22px;
+/* =========================
+   IMAGE SECTION
+========================= */
+.pdp-image-section {
+  position: relative;
+}
+
+.pdp-image-section img {
+  width: 100%;
+  border-radius: 18px;
+  background: #f3f4f6;
+  padding: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
+}
+
+/* ADD TO CART ON IMAGE (DESKTOP) */
+.image-add-btn {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  width: calc(100% - 32px);
+  padding: 14px 0;
+
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 16px;
   font-weight: 600;
-  margin-bottom: 6px;
+
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+  transition: all 0.2s ease;
 }
 
-.details-info .cuisine {
+.image-add-btn:hover {
+  transform: translateX(-50%) translateY(-2px);
+  background: var(--primary-dark);
+}
+
+/* =========================
+   VENDOR CARD
+========================= */
+.vendor-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+}
+
+.vendor-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vendor-info h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.vendor-type {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.vendor-meta {
+  font-size: 12px;
+  color: #374151;
+  margin-top: 4px;
+}
+
+/* =========================
+   RIGHT COLUMN
+========================= */
+.pdp-info-section {
+  max-width: 700px;
+}
+
+/* Breadcrumb */
+.breadcrumb {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+/* Title */
+.product-title {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 8px;
+}
+
+/* Restaurant meta */
+.restaurant-meta {
   font-size: 14px;
-  color: #6b7280;
+  color: var(--text-muted);
+  display: flex;
+  gap: 6px;
   margin-bottom: 14px;
 }
 
-.price-box {
-  font-size: 24px;
-  font-weight: 700;
-  color: #2563eb;
-  margin-bottom: 18px;
+/* Rating */
+.rating-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 26px;
 }
 
-/* =========================
-   SHARED ADD TO CART BUTTON
-   (USED BY RestaurantCard)
-========================= */
-.add-cart-btn {
-  background: linear-gradient(90deg, #2563eb, #38bdf8);
-  /* background: #38bdf8;
-  color: #ffffff; */
-  border: none;
-  padding: 14px 28px;
-  border-radius: 12px;
-  font-size: 15px;
+.rating-badge {
+  background: var(--primary);
+  color: white;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
   font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.add-cart-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
-}
-
-.add-cart-btn.qty-mode {
-  background: #16a34a;
-  cursor: default;
+.time {
+  font-size: 14px;
+  color: #374151;
 }
 
 /* =========================
-   CARD DETAILS BUTTON FIX
-   (SCOPED – SAFE)
+   INFO CARDS
 ========================= */
-/* .details-page .add-cart-btn {
-  position: static !important;
-  right: auto !important;
-  left: auto !important;
-  bottom: auto !important;
-  width: fit-content;
-  max-width: 100%;
-} */
-
-.details-page .action-row {
- display: flex;
-  justify-content: flex-end;   /* 👉 moves button to right */
-  margin-top: auto;           /* 👉 pushes it toward bottom */
-  padding-top: 90px;
-}
-/* Button itself */
-.details-page .add-cart-btn {
-  position: relative;         /* stays in flow */
-  width: fit-content;
+.info-card {
+  margin-bottom: 26px;
+  padding: 22px;
+  background: var(--bg-soft);
+  border-radius: 16px;
+  border: 1px solid var(--border);
 }
 
+.info-card.subtle {
+  background: var(--bg-card);
+}
+
+.info-card h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-dark);
+  margin-bottom: 16px;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  font-size: 14px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.info-row span {
+  color: var(--text-muted);
+}
+
+.info-row strong {
+  color: var(--text-dark);
+  font-weight: 500;
+}
+
+/* WHY ORDER */
+.why-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.why-grid div {
+  background: #f3f4f6;
+  padding: 12px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 14px;
+  color: #374151;
+}
 
 /* =========================
    TOAST
 ========================= */
 .toast {
-  margin-top: 18px;
-  background: #16a34a;
-  color: #ffffff;
-  padding: 10px 18px;
-  border-radius: 10px;
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  background: #111827;
+  color: white;
+  padding: 12px 22px;
+  border-radius: 12px;
   font-size: 14px;
-  font-weight: 500;
-  width: fit-content;
-  animation: fadeIn 0.3s ease-in-out;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  z-index: 999;
 }
 
 /* =========================
    RESPONSIVE
 ========================= */
-@media (max-width: 900px) {
-  .details-hero {
-    grid-template-columns: 1fr;
-  }
-
-  .details-image img {
-    height: 240px;
+@media (max-width: 1200px) {
+  .pdp-container {
+    padding: 40px 48px;
   }
 }
 
-@media (max-width: 480px) {
-  .restaurant-header {
-    flex-direction: column;
-    gap: 12px;
+@media (max-width: 1024px) {
+  .pdp-container {
+    grid-template-columns: 360px 1fr;
+    gap: 32px;
+  }
+}
+
+/* =========================
+   MOBILE VIEW
+========================= */
+@media (max-width: 768px) {
+  .pdp-container {
+    grid-template-columns: 1fr;
+    padding: 20px;
   }
 
-  .restaurant-header h1 {
-    font-size: 22px;
-  }
-
-  .details-info h2 {
-    font-size: 20px;
-  }
-
-  .price-box {
-    font-size: 20px;
-  }
-
-  /* Mobile – ONLY CardDetails */
-  .details-page .add-cart-btn {
+  /* STICKY ADD TO CART (MOBILE ONLY) */
+  .image-add-btn {
+    position: fixed;
+    bottom: 0;
+    left: 0;
     width: 100%;
-    text-align: center;
+    border-radius: 16px 16px 0 0;
+    padding: 16px;
+    z-index: 999;
   }
+
+  /* Prevent overlap */
+  .pdp-info-section {
+    padding-bottom: 110px;
+  }
+}
+/* =========================
+   ADD TO CART BUTTON (PRIMARY)
+========================= */
+.add-cart-btn1 {
+  width: 100%;
+  height: 46px;
+
+  background: linear-gradient(135deg, #16a34a, #22c55e);
+  color: #ffffff;
+
+  border: none;
+  border-radius: 12px;
+
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  box-shadow: 0 10px 22px rgba(34, 197, 94, 0.35);
+  transition: all 0.25s ease;
+}
+
+/* Hover */
+.add-cart-btn1:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(34, 197, 94, 0.45);
+}
+
+/* Active (click feel) */
+.add-cart-btn1:active {
+  transform: scale(0.98);
+}
+
+/* Disabled / Added State */
+.add-cart-btn1.added {
+  background: #e5e7eb;
+  color: #111827;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* =========================
+   IMAGE OVERLAY VARIANT
+========================= */
+.pdp-image-section .add-cart-btn1 {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+}
+
+/* =========================
+   MOBILE STICKY VERSION
+========================= */
+@media (max-width: 768px) {
+  .add-cart-btn1 {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 54px;
+
+    border-radius: 16px 16px 0 0;
+    font-size: 17px;
+
+    z-index: 999;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.18);
+  }
+}
+/* ===== SUGGESTIONS ===== */
+.suggestion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px;
+}
+
+.suggestion-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 12px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.suggestion-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 25px rgba(0,0,0,0.08);
+}
+
+.suggestion-card img {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+.suggestion-card h4 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.suggestion-card p {
+  font-size: 12px;
+  color: #6b7280;
+  margin: 4px 0;
+}
+
+.suggestion-card span {
+  font-weight: 600;
+  color: green;
 }
