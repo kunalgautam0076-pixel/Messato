@@ -315,8 +315,150 @@ router.get("/lunch/nearby", async (req, res) => {
     if (!lat || !lng) {
       return res.status(400).json({ message: "Latitude and longitude required" });
     }
+
+    const r = Number(radius) || 1;
+
+    const [rows] = await db.query(
+      `
+      SELECT
+        m.id,
+        m.vendor_id,
+        m.name,
+        m.price,
+        m.image,
+        m.cuisine,
+        m.meal_type AS time,
+        v.rating,
+        (
+          6371 * ACOS(
+            COS(RADIANS(?)) *
+            COS(RADIANS(m.latitude)) *
+            COS(RADIANS(m.longitude) - RADIANS(?)) +
+            SIN(RADIANS(?)) *
+            SIN(RADIANS(m.latitude))
+          )
+        ) AS distance
+      FROM menu m
+      JOIN vendors v ON m.vendor_id = v.vendor_id
+      WHERE
+        m.is_available = 1
+        AND m.meal_type = 'Lunch'
+        AND v.status = 'approved'
+        AND v.is_active = 1
+        AND m.latitude IS NOT NULL
+        AND m.longitude IS NOT NULL
+      HAVING distance <= ?
+      ORDER BY distance
+      `,
+      [lat, lng, lat, r]
+    );
+
+    res.json(rows);
+  } catch (err) {
+    console.error("Lunch nearby error:", err);
+    res.status(500).json({ message: "Server error" });
   }
-);
+});
+router.get("/lunch/nearby", async (req, res) => {
+  try {
+    const { lat, lng, radius } = req.query;
+    if (!lat || !lng) {
+      return res.status(400).json({ message: "Latitude and longitude required" });
+    }
+
+    const r = Number(radius) || 1;
+
+    const [rows] = await db.query(
+      `
+      SELECT
+        m.id,
+        m.vendor_id,
+        m.name,
+        m.price,
+        m.image,
+        m.cuisine,
+        m.meal_type AS time,
+        v.rating,
+        (
+          6371 * ACOS(
+            COS(RADIANS(?)) *
+            COS(RADIANS(m.latitude)) *
+            COS(RADIANS(m.longitude) - RADIANS(?)) +
+            SIN(RADIANS(?)) *
+            SIN(RADIANS(m.latitude))
+          )
+        ) AS distance
+      FROM menu m
+      JOIN vendors v ON m.vendor_id = v.vendor_id
+      WHERE
+        m.is_available = 1
+        AND m.meal_type = 'Lunch'
+        AND v.status = 'approved'
+        AND v.is_active = 1
+        AND m.latitude IS NOT NULL
+        AND m.longitude IS NOT NULL
+      HAVING distance <= ?
+      ORDER BY distance
+      `,
+      [lat, lng, lat, r]
+    );
+
+    res.json(rows);
+  } catch (err) {
+    console.error("Lunch nearby error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+router.get("/dinner/nearby", async (req, res) => {
+  try {
+    const { lat, lng, radius } = req.query;
+    if (!lat || !lng) {
+      return res.status(400).json({ message: "Latitude and longitude required" });
+    }
+
+    const r = Number(radius) || 1;
+
+    const [rows] = await db.query(
+      `
+      SELECT
+        m.id,
+        m.vendor_id,
+        m.name,
+        m.price,
+        m.image,
+        m.cuisine,
+        m.meal_type AS time,
+        v.rating,
+        (
+          6371 * ACOS(
+            COS(RADIANS(?)) *
+            COS(RADIANS(m.latitude)) *
+            COS(RADIANS(m.longitude) - RADIANS(?)) +
+            SIN(RADIANS(?)) *
+            SIN(RADIANS(m.latitude))
+          )
+        ) AS distance
+      FROM menu m
+      JOIN vendors v ON m.vendor_id = v.vendor_id
+      WHERE
+        m.is_available = 1
+        AND m.meal_type = 'Dinner'
+        AND v.status = 'approved'
+        AND v.is_active = 1
+        AND m.latitude IS NOT NULL
+        AND m.longitude IS NOT NULL
+      HAVING distance <= ?
+      ORDER BY distance
+      `,
+      [lat, lng, lat, r]
+    );
+
+    res.json(rows);
+  } catch (err) {
+    console.error("Dinner nearby error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
 
 
 /* =========================
