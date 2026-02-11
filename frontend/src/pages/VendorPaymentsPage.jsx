@@ -1,71 +1,65 @@
-import { useEffect, useState } from "react";
-import axios from "axios";
+
 import "./VendorPaymentsPage.css";
 
-const VendorPaymentsPage = () => {
-  const [paymentsData, setPaymentsData] = useState([]);
-  const [selectedPayment, setSelectedPayment] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-
-  const [totalOrders, setTotalOrders] = useState(0);
-  const [totalEarnings, setTotalEarnings] = useState(0);
-  const [pendingAmount, setPendingAmount] = useState(0);
-
-  const LIMIT = 10;
-
-  const fetchPayments = async (pageNumber = 1) => {
-    try {
-      setLoading(true);
-
-      const res = await axios.get(
-        `http://localhost:5000/api/vendor/payments?page=${pageNumber}&limit=${LIMIT}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("vendorToken")}`,
-          },
-        }
-      );
-
-      const paymentsArray = Array.isArray(res.data.payments)
-        ? res.data.payments
-        : [];
-
-      setPaymentsData(paymentsArray);
-      setTotalOrders(res.data.totalOrders || 0);
-      setTotalEarnings(res.data.totalEarnings || 0);
-      setPendingAmount(res.data.totalPending || 0);
-      setTotalPages(res.data.totalPages || 1);
-      setPage(pageNumber);
-
-    } catch (err) {
-      console.error("FETCH PAYMENTS ERROR:", err);
-      setPaymentsData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-  fetchPayments(page);
-}, [page]);
-
-
-  if (loading) {
-    return <p style={{ textAlign: "center" }}>Loading payments...</p>;
+const paymentsData = [
+  {
+    id: "ORD101",
+    user: "Rahul Sharma",
+    amount: 120,
+    method: "UPI",
+    paymentStatus: "Paid",
+    deliveryStatus: "Delivered",
+    date: "18 Jan 2026"
+  },
+  {
+    id: "ORD102",
+    user: "Sneha Patil",
+    amount: 150,
+    method: "Cash",
+    paymentStatus: "Pending",
+    deliveryStatus: "Delivered",
+    date: "18 Jan 2026"
+  },
+  {
+    id: "ORD103",
+    user: "Amit Verma",
+    amount: 90,
+    method: "UPI",
+    paymentStatus: "Paid",
+    deliveryStatus: "Delivered",
+    date: "17 Jan 2026"
   }
+];
+
+const VendorPaymentsPage = () => {
+  const totalOrders = paymentsData.length;
+  const deliveredOrders = paymentsData.filter(
+    (p) => p.deliveryStatus === "Delivered"
+  ).length;
+
+  const totalEarnings = paymentsData
+    .filter((p) => p.paymentStatus === "Paid")
+    .reduce((sum, p) => sum + p.amount, 0);
+
+  const pendingAmount = paymentsData
+    .filter((p) => p.paymentStatus === "Pending")
+    .reduce((sum, p) => sum + p.amount, 0);
 
   return (
     <div className="payments-page">
+
       <h2 className="page-title">Payments Overview</h2>
 
-      {/* SUMMARY */}
+      {/* SUMMARY CARDS */}
       <div className="summary-grid">
         <div className="summary-card">
           <p>Total Orders</p>
           <h3>{totalOrders}</h3>
+        </div>
+
+        <div className="summary-card">
+          <p>Delivered Orders</p>
+          <h3>{deliveredOrders}</h3>
         </div>
 
         <div className="summary-card green">
@@ -79,93 +73,49 @@ const VendorPaymentsPage = () => {
         </div>
       </div>
 
-      {/* TABLE */}
+      {/* PAYMENT TABLE */}
       <div className="table-wrapper">
         <table className="payment-table">
           <thead>
             <tr>
               <th>Order ID</th>
-              <th>Customer</th>
+              <th>User</th>
               <th>Amount</th>
-              <th>Mode</th>
               <th>Method</th>
-              <th>Status</th>
-              <th>Paid At</th>
-              <th>Action</th>
+              <th>Payment</th>
+              <th>Delivery</th>
+              <th>Date</th>
             </tr>
           </thead>
 
           <tbody>
-            {paymentsData.map((p) => (
-              <tr key={p.payment_id}>
-                <td>{p.order_id}</td>
-                <td>{p.customer_name}</td>
-                <td>₹ {Number(p.amount).toFixed(2)}</td>
-                <td>{p.payment_mode}</td>
-                <td>{p.payment_method}</td>
+            {paymentsData.map((item) => (
+              <tr key={item.id}>
+                <td>{item.id}</td>
+                <td>{item.user}</td>
+                <td>₹ {item.amount}</td>
+                <td>{item.method}</td>
                 <td>
-                  <span className={`status ${p.payment_status?.toLowerCase()}`}>
-                    {p.payment_status}
+                  <span
+                    className={`status ${
+                      item.paymentStatus === "Paid" ? "paid" : "pending"
+                    }`}
+                  >
+                    {item.paymentStatus}
                   </span>
                 </td>
-                <td>{p.paidAt || "-"}</td>
                 <td>
-                  <button
-                    className="view-btn"
-                    onClick={() => setSelectedPayment(p)}
-                  >
-                    View
-                  </button>
+                  <span className="status delivered">
+                    {item.deliveryStatus}
+                  </span>
                 </td>
+                <td>{item.date}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {/* PAGINATION */}
-      {totalPages > 1 && (
-        <div className="pagination">
-          <button
-            disabled={page === 1}
-            onClick={() => fetchPayments(page - 1)}
-          >
-            Previous
-          </button>
-
-          <span>
-            Page {page} of {totalPages}
-          </span>
-
-          <button
-            disabled={page === totalPages}
-            onClick={() => fetchPayments(page + 1)}
-          >
-            Next
-          </button>
-        </div>
-      )}
-
-      {/* MODAL */}
-      {selectedPayment && (
-        <div className="modal-overlay" onClick={() => setSelectedPayment(null)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3>Payment Details</h3>
-
-            <p><b>Order ID:</b> {selectedPayment.order_id}</p>
-            <p><b>Customer:</b> {selectedPayment.customer_name}</p>
-            <p><b>Address:</b> {selectedPayment.address}</p>
-            <p><b>Payment Mode:</b> {selectedPayment.payment_mode}</p>
-            <p><b>Payment Method:</b> {selectedPayment.payment_method}</p>
-            <p><b>Transaction ID:</b> {selectedPayment.txn_id}</p>
-            <p><b>Paid At:</b> {selectedPayment.paidAt || "-"}</p>
-
-            <h4>Total: ₹ {Number(selectedPayment.amount).toFixed(2)}</h4>
-
-            <button onClick={() => setSelectedPayment(null)}>Close</button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
