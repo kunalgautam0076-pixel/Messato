@@ -32,6 +32,8 @@ import VendorOtpDeliveryPage from "./pages/VendorOtpDeliveryPage";
 /* ================= ROUTES ================= */
 import PublicRoute from "./routes/PublicRoute";
 import ProtectedRoute from "./routes/ProtectedRoute";
+import VendorReports from "./pages/VendorReports";
+
 // const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
 function App() {
   return (
@@ -74,6 +76,8 @@ function App() {
 
         {/* ✅ FIX: ADD THIS ROUTE */}
         <Route path="/payment" element={<Payment />} />
+        <Route path="/vendor/reports" element={<VendorReports />} />
+
 
         {/* EXISTING ROUTES (UNCHANGED) */}
         <Route path="/payment/:orderId" element={<Payment />} />
