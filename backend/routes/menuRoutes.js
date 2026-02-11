@@ -129,6 +129,36 @@ router.put(
   }
 );
 
+
+
+/* =========================
+   ADMIN → DELETE MENU
+========================= */
+router.delete(
+  "/menus/:menuId",
+  verifyUser("admin"),
+  async (req, res) => {
+    try {
+      const { menuId } = req.params;
+
+      const [result] = await db.query(
+        "DELETE FROM menu WHERE id = ?",
+        [menuId]
+      );
+
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ message: "Menu not found" });
+      }
+
+      res.json({ success: true, message: "Menu deleted successfully" });
+    } catch (err) {
+      console.error("❌ DELETE ERROR:", err);
+      res.status(500).json({ message: "Delete failed" });
+    }
+  }
+);
+
+
 /* =========================
    GET MENU BY MEAL TYPE
    breakfast | lunch | dinner
