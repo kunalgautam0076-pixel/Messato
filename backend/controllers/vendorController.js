@@ -766,6 +766,48 @@ const getVendorReports = async (req, res) => {
 };
 
 
+//  jhjhrjhghehehjheh
+
+/* =================================================
+   💰 GET VENDOR PAYMENTS (ACCORDING TO YOUR TABLE)
+================================================= */
+const getVendorPayments = async (req, res) => {
+  try {
+    const vendorId = req.vendor?.id;
+
+    if (!vendorId) {
+      return res.status(401).json({ message: "Vendor not logged in" });
+    }
+
+    const [payments] = await db.promise().query(
+      `
+      SELECT
+        payment_id,
+        order_id,
+       customer_name,
+        amount,
+        vendor_earning,
+        payment_method,
+        payment_mode,
+        payment_status,
+        delivery_status,
+        txn_id,
+        address,
+        DATE_FORMAT(paid_at, '%d %b %Y, %h:%i %p') AS paidAt,
+        DATE_FORMAT(order_time, '%d %b %Y, %h:%i %p') AS orderTime
+      FROM payments
+      WHERE vendor_id = ?
+      ORDER BY created_at DESC
+      `,
+      [vendorId]
+    );
+
+    res.json(payments);
+  } catch (err) {
+    console.error("❌ GET PAYMENTS ERROR:", err);
+    res.status(500).json({ message: "Failed to fetch payments" });
+  }
+};
 
 
 module.exports = {
@@ -783,6 +825,8 @@ module.exports = {
   getVendorReports,
   verifyDeliveryOtp,
   sendDeliveryOtp,
+  getVendorPayments,
+
 };
 
 

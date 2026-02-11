@@ -73,8 +73,9 @@ router.post(
   vendorController.sendDeliveryOtp
 );
 
+// mnmbvnjbvnsdb
+  router.get("/payments", verifyVendor, vendorController.getVendorPayments);
 
-  
 
 
 /* =======================
