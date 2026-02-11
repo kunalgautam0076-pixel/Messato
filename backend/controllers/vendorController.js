@@ -4,10 +4,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const db = require("../config/db");
 const cloudinary = require("../config/cloudinary");
-const { verify } = require("crypto");
 
-const generateOtp = () =>
-  Math.floor(1000 + Math.random() * 9000).toString();
 
 
 /* =================================================
@@ -501,31 +498,19 @@ if (!vendorId) {
 ================================ */
 const updateOrderStatus = async (req, res) => {
   try {
-    console.log("📦 updateOrderStatus called with:", req.body);
     const vendorId = req.vendor.id;
     const orderId = req.params.id;
     const { order_status, reason } = req.body;
 
-    const STATUS_MAP = {
-      pending: "Pending",
-      accepted: "Accepted",
-      preparing: "Preparing",
-      out_for_delivery: "Out for Delivery",
-      delivered: "Delivered",
-      cancelled: "Cancelled",
-    };
+    const nextStatus = order_status.toLowerCase();
 
     const STATUS_FLOW = {
       pending: ["accepted", "cancelled"],
       accepted: ["preparing", "cancelled"],
-      preparing: ["out_for_delivery"],
-      out_for_delivery: ["delivered"],
+      preparing: ["delivered"],
+      delivered: [],
+      cancelled: [],
     };
-
-    const nextStatus = STATUS_MAP[order_status];
-    if (!nextStatus) {
-      return res.status(400).json({ message: "Invalid status" });
-    }
 
     const [[order]] = await db.promise().query(
       `SELECT status FROM orders WHERE id = ? AND vendor_id = ?`,
@@ -536,130 +521,32 @@ const updateOrderStatus = async (req, res) => {
       return res.status(404).json({ message: "Order not found" });
     }
 
-    const currentStatus = order.status
-      .toLowerCase()
-      .replaceAll(" ", "_");
+    const currentStatus = order.status.toLowerCase();
 
-    if (
-      STATUS_FLOW[currentStatus] &&
-      !STATUS_FLOW[currentStatus].includes(order_status)
-    ) {
-      return res.status(400).json({ message: "Invalid status flow" });
+    if (!STATUS_FLOW[currentStatus]?.includes(nextStatus)) {
+      return res.status(400).json({
+        message: `Invalid status change from ${currentStatus} to ${nextStatus}`,
+      });
     }
 
-    if (order_status === "cancelled" && !reason) {
-      return res.status(400).json({ message: "Cancellation reason required" });
-    }
-
-// ✅ OTP GENERATION
-let otp = null;
-if (order_status === "out_for_delivery") {
-  otp = generateOtp();
-  console.log("🔐 DELIVERY OTP:", otp);
-}
-
-    await db.promise().query(
-      `UPDATE orders
-       SET status = ?,
-           delivery_otp = COALESCE(?, delivery_otp),
-           otp_verified = 0
-       WHERE id = ? AND vendor_id = ?`,
-      [nextStatus, otp, orderId, vendorId]
-    );
-
-    res.json({
-      message: "Status updated",
-      otp, // returned for testing (later SMS)
-    });
-
-  } catch (err) {
-    console.error("UPDATE STATUS ERROR:", err);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-
-// 🔹 VERIFY DELIVERY OTP  👈 YAHAN PASTE KARO
-const verifyDeliveryOtp = async (req, res) => {
-  try {
-    const vendorId = req.vendor.id;
-    const orderId = req.params.id;
-    const { otp } = req.body;
-
-    const [[order]] = await db.promise().query(
-      `SELECT delivery_otp FROM orders
-       WHERE id = ? AND vendor_id = ?`,
-      [orderId, vendorId]
-    );
-
-    if (!order) {
-      return res.status(404).json({ message: "Order not found" });
-    }
-
-    if (order.delivery_otp !== otp) {
-      return res.status(400).json({ message: "Invalid OTP" });
+    if (nextStatus === "cancelled" && !reason) {
+      return res
+        .status(400)
+        .json({ message: "Cancellation reason required" });
     }
 
     await db.promise().query(
-      `UPDATE orders
-       SET status = 'Delivered',
-           otp_verified = 1
-       WHERE id = ? AND vendor_id = ?`,
-      [orderId, vendorId]
+      `UPDATE orders SET status = ?, reject_reason = ? WHERE id = ? AND vendor_id = ?`,
+      [nextStatus, reason || null, orderId, vendorId]
     );
 
-    res.json({ message: "Order delivered successfully" });
-
+    res.json({ message: "Order status updated successfully" });
   } catch (err) {
-    console.error("VERIFY OTP ERROR:", err);
-    res.status(500).json({ message: "Server error" });
+    console.error("❌ UPDATE ORDER STATUS ERROR:", err);
+    res.status(500).json({ message: "Failed to update order status" });
   }
 };
 
-
-// nbnb
-
-const sendDeliveryOtp = async (req, res) => {
-  try {
-
-    console.log("🚀 SEND OTP API HIT");
-    
-    const vendorId = req.vendor.id;
-    const orderId = req.params.id;
-
-    const otp = generateOtp();
-
-    await db.promise().query(
-      `UPDATE orders
-       SET delivery_otp = ?, otp_verified = 0
-       WHERE id = ? AND vendor_id = ?`,
-      [otp, orderId, vendorId]
-    );
-
-    // 🔥 PRINT OTP IN TERMINAL (FOR TESTING)
-    console.log("📲 DELIVERY OTP for order", orderId, "=>", otp);
-
-    res.json({ message: "OTP sent successfully" });
-  } catch (err) {
-    console.error("SEND OTP ERROR:", err);
-    res.status(500).json({ message: "Failed to send OTP" });
-  }
-};
-
-
-
-//     res.json({ message: "Order status updated successfully" });
-//   } catch (err) {
-//     console.error("❌ UPDATE ORDER STATUS ERROR:", err);
-//     res.status(500).json({ message: "Failed to update order status" });
-
-//   }
-
-//      const generateOtp = () =>
-//   Math.floor(1000 + Math.random() * 9000).toString();
-
-
-// };
 
 
 
@@ -805,110 +692,8 @@ const saveVendorProfile = async (req, res) => {
     res.status(500).json({ message: "Failed to save vendor profile" });
   }
 };
-/* =================================================
-   📊 GET VENDOR REPORTS
-================================================= */
-const getVendorReports = async (req, res) => {
-  try {
-    if (!req.vendor || !req.vendor.id) {
-      return res.status(401).json({ message: "Vendor not authenticated" });
-    }
-
-    const vendorId = req.vendor.id;
-
-    /* ======================
-       SUMMARY COUNTS
-    ====================== */
-    const [summaryRows] = await db.promise().query(
-      `
-      SELECT
-        COALESCE(SUM(total_amount), 0) AS revenue,
-        COUNT(*) AS totalOrders,
-        SUM(status = 'pending') AS pendingOrders,
-        SUM(status = 'completed') AS completedOrders
-      FROM orders
-      WHERE vendor_id = ?
-      `,
-      [vendorId]
-    );
-
-    const summary = summaryRows[0];
-
-    /* ======================
-       RECENT ORDERS
-    ====================== */
-    const [recentOrders] = await db.promise().query(
-      `
-      SELECT
-        o.id,
-        u.name AS customer,
-        o.status,
-        o.total_amount AS amount
-      FROM orders o
-      LEFT JOIN users u ON u.id = o.user_id
-      WHERE o.vendor_id = ?
-      ORDER BY o.created_at DESC
-      LIMIT 5
-      `,
-      [vendorId]
-    );
-
-    res.json({
-      revenue: summary.revenue || 0,
-      totalOrders: summary.totalOrders || 0,
-      pendingOrders: summary.pendingOrders || 0,
-      completedOrders: summary.completedOrders || 0,
-      recentOrders: recentOrders || [],
-    });
-  } catch (err) {
-    console.error("❌ GET VENDOR REPORTS ERROR:", err);
-    res.status(500).json({ message: "Failed to load vendor reports" });
-  }
-};
 
 
-//  jhjhrjhghehehjheh
-
-/* =================================================
-   💰 GET VENDOR PAYMENTS (ACCORDING TO YOUR TABLE)
-================================================= */
-const getVendorPayments = async (req, res) => {
-  try {
-    const vendorId = req.vendor?.id;
-
-    if (!vendorId) {
-      return res.status(401).json({ message: "Vendor not logged in" });
-    }
-
-    const [payments] = await db.promise().query(
-      `
-      SELECT
-        payment_id,
-        order_id,
-       customer_name,
-        amount,
-        vendor_earning,
-        payment_method,
-        payment_mode,
-        payment_status,
-        delivery_status,
-        txn_id,
-        address,
-        DATE_FORMAT(paid_at, '%d %b %Y, %h:%i %p') AS paidAt,
-        DATE_FORMAT(order_time, '%d %b %Y, %h:%i %p') AS orderTime
-      FROM payments
-      WHERE vendor_id = ?
-      ORDER BY created_at DESC
-      `,
-      [vendorId]
-    );
-
-    res.json(payments);
-  } catch (err) {
-    console.error("❌ GET PAYMENTS ERROR:", err);
-    res.status(500).json({ message: "Failed to fetch payments" });
-  }
-};
 
 
 module.exports = {
@@ -922,16 +707,10 @@ module.exports = {
   updateOrderStatus,
   deleteOrder,
   updateMenu,
+  // 🔥 ADD THIS LINE
   saveVendorProfile,
-  getVendorReports,
-  verifyDeliveryOtp,
-  sendDeliveryOtp,
-  getVendorPayments,
 
 };
-
-
-
 
 
 

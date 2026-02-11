@@ -325,16 +325,12 @@ app.use(
       if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-
-      // 🔥 DO NOT THROW ERROR
-      console.warn("CORS BLOCKED ORIGIN:", origin);
-      return callback(null, false);
+      return callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   })
 );
-
 
 /* =========================
    🔹 GLOBAL MIDDLEWARES
@@ -400,9 +396,7 @@ app.use("/api/user", require("./routes/userRoutes"));
 app.use("/api/payment", paymentRoutes);
 app.use("/api/location", locationRoutes);
 app.use("/api/subscriptions", require("./routes/subscriptionRoutes"));
-app.use("/api/menu", menuRoutes); 
-app.use("/api/admin/menus", menuRoutes); 
-// app.use("/api/admin", menuRoutes);
+app.use("/api/menu", menuRoutes);
 app.use("/api", require("./routes/uploadRoutes"));
 app.use("/uploads", express.static("uploads"));
 app.use("/api", require("./routes/otpRoutes"));

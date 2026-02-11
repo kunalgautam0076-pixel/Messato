@@ -6,28 +6,30 @@ const router = express.Router();
 
 require("dotenv").config();
 
-/* ============================
-   DATABASE CONNECTION
-============================ */
+// ============================
+// DATABASE CONNECTION
+// ============================
 const db = mysql.createPool({
   uri: process.env.MYSQL_SERVICE_URL,
-  ssl: { rejectUnauthorized: false },
+  ssl: {
+    rejectUnauthorized: false,
+  },
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
 });
 
-/* ============================
-   RAZORPAY INSTANCE
-============================ */
+// ============================
+// RAZORPAY INSTANCE
+// ============================
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
   key_secret: process.env.RAZORPAY_KEY_SECRET,
 });
 
-/* ============================
-   CREATE RAZORPAY ORDER
-============================ */
+// ============================
+// CREATE RAZORPAY ORDER
+// ============================
 router.post("/create-order", async (req, res) => {
   try {
     const { amount, order_id } = req.body;
@@ -38,22 +40,25 @@ router.post("/create-order", async (req, res) => {
       });
     }
 
-    // Check order
+    // 🔒 CHECK ORDER & PAYMENT STATUS
     const [rows] = await db.query(
       "SELECT payment_status FROM orders WHERE id = ?",
       [order_id]
     );
 
-    if (!rows.length) {
-      return res.status(404).json({ message: "Order not found" });
+    if (rows.length === 0) {
+      return res.status(404).json({
+        message: "Order not found",
+      });
     }
 
     if (rows[0].payment_status === "Paid") {
       return res.status(400).json({
-        message: "Payment already completed",
+        message: "Payment already completed for this order",
       });
     }
 
+    // 🔒 AMOUNT VALIDATION (₹1 MINIMUM)
     const amountInPaise = Number(amount) * 100;
 
     if (!amountInPaise || amountInPaise < 100) {
@@ -62,6 +67,7 @@ router.post("/create-order", async (req, res) => {
       });
     }
 
+    // ✅ CREATE RAZORPAY ORDER
     const razorpayOrder = await razorpay.orders.create({
       amount: amountInPaise,
       currency: "INR",
@@ -72,7 +78,6 @@ router.post("/create-order", async (req, res) => {
       razorpayOrderId: razorpayOrder.id,
       key: process.env.RAZORPAY_KEY_ID,
     });
-
   } catch (err) {
     console.error("Create Razorpay order error:", err);
     res.status(500).json({
@@ -81,9 +86,9 @@ router.post("/create-order", async (req, res) => {
   }
 });
 
-/* ============================
-   VERIFY PAYMENT
-============================ */
+// ============================
+// VERIFY PAYMENT
+// ============================
 router.post("/verify", async (req, res) => {
   try {
     const {
@@ -104,7 +109,7 @@ router.post("/verify", async (req, res) => {
       });
     }
 
-    // Verify signature
+    // 🔐 VERIFY SIGNATURE
     const body = `${razorpay_order_id}|${razorpay_payment_id}`;
 
     const expectedSignature = crypto
@@ -118,75 +123,7 @@ router.post("/verify", async (req, res) => {
       });
     }
 
-    // Prevent duplicate payment
-    const [existingPayment] = await db.query(
-      "SELECT id FROM payments WHERE order_id = ?",
-      [order_id]
-    );
-
-    if (existingPayment.length > 0) {
-      return res.json({
-        message: "Payment already recorded",
-      });
-    }
-
-    // Get order details
-    const [orderRows] = await db.query(
-      "SELECT * FROM orders WHERE id = ?",
-      [order_id]
-    );
-
-    if (!orderRows.length) {
-      return res.status(404).json({
-        message: "Order not found",
-      });
-    }
-
-    const order = orderRows[0];
-
-    // Platform fee (10%)
-    const platform_fee = order.total_amount * 0.10;
-    const vendor_earning = order.total_amount - platform_fee;
-
-    // Insert into payments table
-    await db.query(
-      `
-      INSERT INTO payments (
-        order_id,
-        vendor_id,
-        user_id,
-        customer_name,
-        amount,
-        platform_fee,
-        vendor_earning,
-        payment_method,
-        payment_status,
-        razorpay_order_id,
-        razorpay_payment_id,
-        razorpay_signature,
-        paid_at,
-        order_time
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)
-      `,
-      [
-        order.id,
-        order.vendor_id,
-        order.user_id,
-        order.customer_name,
-        order.total_amount,
-        platform_fee,
-        vendor_earning,
-        "Razorpay",
-        "Paid",
-        razorpay_order_id,
-        razorpay_payment_id,
-        razorpay_signature,
-        order.created_at,
-      ]
-    );
-
-    // Update order
+    // 🔒 FINAL LOCK: UPDATE ORDER AS PAID
     await db.query(
       `
       UPDATE orders
@@ -200,63 +137,12 @@ router.post("/verify", async (req, res) => {
     );
 
     res.json({
-      message: "Payment verified and stored successfully",
+      message: "Payment verified and order updated successfully",
     });
-
   } catch (err) {
     console.error("Payment verification error:", err);
     res.status(500).json({
       message: "Payment verification error",
-    });
-  }
-});
-
-/* ============================
-   UPDATE PAYMENT METHOD (COD / UPI)
-============================ */
-router.put("/update-method/:orderId", async (req, res) => {
-  try {
-    const { orderId } = req.params;
-    const { payment_method } = req.body;
-
-    if (!["COD", "UPI"].includes(payment_method)) {
-      return res.status(400).json({
-        message: "Invalid payment method",
-      });
-    }
-
-    const payment_status =
-      payment_method === "COD" ? "Pending" : "Paid";
-
-    const status = "Preparing";
-
-    const [result] = await db.query(
-      `
-      UPDATE orders
-      SET 
-        payment_method = ?,
-        payment_status = ?,
-        status = ?
-      WHERE id = ?
-      `,
-      [payment_method, payment_status, status, orderId]
-    );
-
-    if (!result.affectedRows) {
-      return res.status(404).json({
-        message: "Order not found",
-      });
-    }
-
-    res.json({
-      success: true,
-      message: `Order placed successfully with ${payment_method}`,
-    });
-
-  } catch (err) {
-    console.error("Update payment method error:", err);
-    res.status(500).json({
-      message: "Unable to update payment method",
     });
   }
 });
