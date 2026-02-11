@@ -325,12 +325,16 @@ app.use(
       if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error("Not allowed by CORS"));
+
+      // 🔥 DO NOT THROW ERROR
+      console.warn("CORS BLOCKED ORIGIN:", origin);
+      return callback(null, false);
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   })
 );
+
 
 /* =========================
    🔹 GLOBAL MIDDLEWARES
