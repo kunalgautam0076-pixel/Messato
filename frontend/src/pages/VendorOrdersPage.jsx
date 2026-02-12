@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
-import axios from "axios";
+// import axios from "axios";
+import API from "../utils/api";
 import {
   FiFilter,
   FiChevronDown,
@@ -50,15 +51,7 @@ const VendorOrdersPage = () => {
   }, []);
 
   // 🔹 FETCH ORDERS
- useEffect(() => {
-  fetchOrders();
 
-  const interval = setInterval(() => {
-    fetchOrders();
-  }, 5000); // har 5 sec me new orders
-
-  return () => clearInterval(interval);
-}, []);
 
   // const fetchOrders = async () => {
   //   try {
@@ -73,10 +66,11 @@ const VendorOrdersPage = () => {
   // };
 const fetchOrders = async () => {
   try {
-    const token = localStorage.getItem("vendorToken");
+    const token = localStorage.getItem("token");
 
-    const res = await axios.get(
-      "http://localhost:5000/api/vendor/orders",
+
+    const res = await API.get(
+      "/vendor/orders",
       {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -90,6 +84,15 @@ const fetchOrders = async () => {
     console.error("FETCH ORDERS ERROR:", err.response?.data || err);
   }
 };
+ useEffect(() => {
+  // fetchOrders();
+
+  const interval = setInterval(() => {
+    fetchOrders();
+  }, 5000); // har 5 sec me new orders
+
+  return () => clearInterval(interval);
+}, []);
 
 
   // 🔹 UPDATE ORDER STATUS
@@ -107,12 +110,12 @@ const fetchOrders = async () => {
         if (!rejectReason) return;
       }
 
-    await axios.put(
-  `http://localhost:5000/api/vendor/orders/${orderId}`,
+    await API.put(
+  `/vendor/orders/${orderId}`,
   { order_status: nextStatus, reason: rejectReason },
   {
     headers: {
-      Authorization: `Bearer ${localStorage.getItem("vendorToken")}`,
+      Authorization: `Bearer ${localStorage.getItem("token")}`,
     },
   }
 );

@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 
 const UserSignup = () => {
+  const navigate = useNavigate();
+  const [role, setRole] = useState("user");
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -11,47 +15,14 @@ const UserSignup = () => {
   const [otpSent, setOtpSent] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
 
-  const navigate = useNavigate();
+  // vendor fields
+  const [shopName, setShopName] = useState("");
+  const [ownerName, setOwnerName] = useState("");
+  const [location, setLocation] = useState("");
 
-  // ✅ SIGNUP
-  const handleSignup = async (e) => {
-    e.preventDefault();
-
-    if (!otpVerified) {
-      alert("Please verify phone number first");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      alert("Passwords do not match");
-      return;
-    }
-
-    const res = await fetch(
-      "http://localhost:5000/api/auth/signup",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          email,
-          password,
-          user_number: phone
-        })
-      }
-    );
-
-    const data = await res.json();
-
-    if (res.ok) {
-      alert("Signup successful");
-      navigate("/user-login");
-    } else {
-      alert(data.message || "Signup failed");
-    }
-  };
-
-  // ✅ SEND OTP
+  /* =========================
+     ✅ SEND OTP
+  ========================= */
   const sendOtp = async () => {
     if (phone.length !== 10) {
       alert("Enter valid 10-digit phone number");
@@ -77,7 +48,9 @@ const UserSignup = () => {
     }
   };
 
-  // ✅ VERIFY OTP
+  /* =========================
+     ✅ VERIFY OTP
+  ========================= */
   const verifyOtp = async () => {
     const res = await fetch(
       "http://localhost:5000/api/verify-otp",
@@ -98,6 +71,73 @@ const UserSignup = () => {
     }
   };
 
+  /* =========================
+     ✅ SIGNUP
+  ========================= */
+  const handleSignup = async (e) => {
+    e.preventDefault();
+
+    try {
+      if (role === "user") {
+
+        if (!otpVerified) {
+          alert("Please verify phone number first");
+          return;
+        }
+
+        if (password !== confirmPassword) {
+          alert("Passwords do not match");
+          return;
+        }
+
+        const res = await fetch(
+          "http://localhost:5000/api/auth/signup",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name,
+              email,
+              password,
+              user_number: phone
+            })
+          }
+        );
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          alert(data.message || "Signup failed");
+          return;
+        }
+
+        alert("Signup successful");
+      }
+
+      if (role === "vendor") {
+
+        const res = await axios.post(
+          "http://localhost:5000/api/vendor/signup",
+          {
+            shopName,
+            ownerName,
+            email,
+            phone,
+            location,
+            password,
+          }
+        );
+
+        alert(res.data.message);
+      }
+
+      navigate("/user-login");
+
+    } catch (err) {
+      alert(err.response?.data?.message || "Signup failed");
+    }
+  };
+
   return (
     <div className="signup-page">
       <div className="signup-card">
@@ -105,24 +145,112 @@ const UserSignup = () => {
         <div className="signup-left">
           <h1>Messato</h1>
           <p>Create your account and enjoy homemade meals near you</p>
+
+          <div style={{ marginTop: "20px" }}>
+            <button type="button" onClick={() => setRole("user")}>
+              Register as User
+            </button>
+
+            <button type="button" onClick={() => setRole("vendor")}>
+              Register as Vendor
+            </button>
+          </div>
         </div>
 
         <div className="signup-right">
-          
-          <h2>User Signup</h2>
+
+          <h2>{role === "user" ? "User Signup" : "Vendor Signup"}</h2>
 
           <form onSubmit={handleSignup}>
-            <input
-              type="text"
-              placeholder="Full Name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
+
+            {role === "user" && (
+              <>
+                <input
+                  type="text"
+                  placeholder="Full Name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+            
+             
+
+                <input
+                  type="tel"
+                  placeholder="Phone Number"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  required
+                />
+
+                <button type="button" onClick={sendOtp}>
+                  Send OTP
+                </button>
+
+                {otpSent && (
+                  <>
+                    <input
+                      type="text"
+                      placeholder="Enter OTP"
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value)}
+                    />
+
+                    <button type="button" onClick={verifyOtp}>
+                      Verify OTP
+                    </button>
+                  </>
+                )}
+        
+                {otpVerified && (
+                  <p style={{ color: "green" }}>
+                    Phone number verified ✔
+                  </p>
+                  
+                )}
+               
+              </>
+            )}
+
+            {role === "vendor" && (
+              <>
+                <input
+                  type="text"
+                  placeholder="Shop Name"
+                  value={shopName}
+                  onChange={(e) => setShopName(e.target.value)}
+                  required
+                />
+
+                <input
+                  type="text"
+                  placeholder="Owner Name"
+                  value={ownerName}
+                  onChange={(e) => setOwnerName(e.target.value)}
+                  required
+                />
+
+                <input
+                  type="tel"
+                  placeholder="Phone Number"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  required
+                />
+
+                <input
+                  type="text"
+                  placeholder="Business Location"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  required
+                />
+              </>
+            )}
 
             <input
               type="email"
-              placeholder="Email Address"
+              placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -135,55 +263,18 @@ const UserSignup = () => {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-
-            <input
-              type="password"
-              placeholder="Confirm Password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-            />
-
-            <input
-              type="tel"
-              placeholder="Phone Number"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              required
-            />
-
-            <button type="button" onClick={sendOtp} className="otp-btn send">
-              Send OTP
-            </button>
-
-            {otpSent && (
-              <>
-                <input
-                  type="text"
-                  placeholder="Enter OTP"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
+                 <input
+                  type="password"
+                  placeholder="Confirm Password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
                 />
-
-                <button
-                  type="button"
-                  onClick={verifyOtp}
-                  className="otp-btn verify"
-                >
-                  Verify OTP
-                </button>
-              </>
-            )}
-
-            {otpVerified && (
-              <p style={{ color: "green" }}>
-                Phone number verified ✔
-              </p>
-            )}
 
             <button type="submit" className="signup-btn">
               Create Account
             </button>
+
           </form>
 
           <p className="login-link">
@@ -192,6 +283,7 @@ const UserSignup = () => {
               Login
             </span>
           </p>
+
         </div>
       </div>
     </div>

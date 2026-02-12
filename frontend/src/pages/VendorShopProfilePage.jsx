@@ -1,6 +1,6 @@
-
 import { useState } from "react";
 import "./VendorShopProfilePage.css";
+import API from "../utils/api";  // adjust path if needed
 
 const steps = [
     //   "Vendor Profile",
@@ -9,11 +9,46 @@ const steps = [
     "FSSAI & Legal Documents",
     "Bank Details Setup"
 ];
+const UploadBox = ({ label, name, required, form, onChange, uploadStatus }) => {
+    const file = form[name];
+
+    return (
+        <div className="upload-wrapper">
+            <div className={`upload-box ${uploadStatus[name] ? "uploaded" : ""}`}>
+                <span className="upload-text">
+                    {file ? file.name : label}
+                    {required && <span className="req">*</span>}
+                </span>
+
+                <span className="upload-action">
+                    {file ? "Change" : "Upload file"}
+                </span>
+
+                <input type="file" name={name} onChange={onChange} />
+            </div>
+
+            {uploadStatus[name] && (
+                <>
+                    <div className="upload-success">
+                        ✔ Document uploaded successfully
+                    </div>
+                    <div
+                        className="view-doc"
+                        onClick={() => window.open(URL.createObjectURL(file))}
+                    >
+                        View document
+                    </div>
+                </>
+            )}
+        </div>
+    );
+};
+
 
 const VendorProfilePage = () => {
     const [step, setStep] = useState(0);
     const [popup, setPopup] = useState(false);
-    const [editMode, setEditMode] = useState(false);
+    // const [editMode, setEditMode] = useState(false);
     const [uploadStatus, setUploadStatus] = useState({});
     const [errors, setErrors] = useState({});
 
@@ -128,85 +163,35 @@ const submitProfile = async () => {
   try {
     const formData = new FormData();
 
-    // 🔹 form state ke saare fields bhejo
     Object.keys(form).forEach((key) => {
       if (form[key] !== null && form[key] !== "") {
         formData.append(key, form[key]);
       }
     });
 
-    // 🔹 extra states
-    formData.append("location", location);
-    formData.append("town", town);
-    formData.append("radius", radius);
+    formData.append("location", location || "");
+    formData.append("town", town || "");
+    formData.append("radius", radius || "");
 
-    // 🔥 API CALL
-    const res = await fetch("http://localhost:5000/api/vendor/profile", {
-      method: "POST",
-      body: formData,
-      credentials: "include", // 🔥 session ke liye MUST
+    const res = await API.post("/vendor/profile", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
     });
 
-    let data = {};
-try {
-  data = await res.json();
-} catch {
-  data = {};
-}
+    console.log("PROFILE SAVE RESPONSE:", res.data);
 
-    console.log("PROFILE SAVE RESPONSE:", data);
-
-    if (!res.ok) {
-      alert(data.message || "Profile save failed");
-      return;
-    }
-
-    // ✅ SUCCESS
     setPopup(true);
-    setEditMode(false);
+
   } catch (err) {
-    console.error("PROFILE SAVE ERROR:", err);
-    alert("Failed to save vendor profile");
+    console.error("PROFILE SAVE ERROR:", err.response?.data || err.message);
+    alert("Profile save failed");
   }
 };
 
-    const UploadBox = ({ label, name, required }) => {
-        const file = form[name];
-
-        return (
 
 
-            <div className="upload-wrapper">
-                <div className={`upload-box ${uploadStatus[name] ? "uploaded" : ""}`}>
-                    <span className="upload-text">
-                        {file ? file.name : label}
-                        {required && <span className="req">*</span>}
-                    </span>
-
-                    <span className="upload-action">
-                        {file ? "Change" : "Upload file"}
-                    </span>
-
-                    <input type="file" name={name} onChange={onChange} />
-                </div>
-
-                {uploadStatus[name] && (
-                    <>
-                        <div className="upload-success">
-                            ✔ Document uploaded successfully
-                        </div>
-                        <div
-                            className="view-doc"
-                            onClick={() => window.open(URL.createObjectURL(file))}
-                        >
-                            View document
-                        </div>
-                    </>
-                )}
-            </div>
-        );
-    };
-
+    
     return (
         <div className="vendor-profile-bg">
             <div className="vendor-profile-card">
@@ -214,6 +199,9 @@ try {
             
                 {/* HEADER */}
                 <div className="profile-header">
+                    <h4 className="step-indicator">
+    Step {step + 1} of {steps.length} — {steps[step]}
+</h4>
                     <h3 className="profile-title">Vendor Profile</h3>
                     <button className="back-btn right" onClick={back}>‹</button>
                 </div>
@@ -232,7 +220,14 @@ try {
                         <input className={errors.mobile ? "err" : ""} name="mobile" placeholder="Mobile Number*" onChange={onChange} />
                         <input name="experience" placeholder="Years of Experience (optional)" onChange={onChange} />
                         <textarea name="description" placeholder="Mess Description (short)*" onChange={onChange} />
-                        <UploadBox label="Profile Image / Logo" name="profileImage" />
+                        <UploadBox
+    label="Profile Image / Logo"
+    name="profileImage"
+    form={form}
+    onChange={onChange}
+    uploadStatus={uploadStatus}
+/>
+
                     </>
                 )}
 
@@ -258,7 +253,10 @@ try {
                             <span>Hinjewadi, Pune -110045</span>
 
                             <div className="location-icons">
-                                <button title="Detect location">📍</button>
+                                <button title="Detect location" onClick={getLiveLocation}>
+    {loadingLocation ? "..." : "📍"}
+</button>
+
                                 <button title="Edit location">✎</button>
                             </div>
                         </div>
@@ -325,9 +323,55 @@ try {
 
 
                         {/* Upload Inputs */}
-                        <UploadBox label="Documents" name="addressDoc" />
+                       <UploadBox
+    label="Documents"
+    name="addressDoc"
+    form={form}
+    onChange={onChange}
+    uploadStatus={uploadStatus}
+/>
 
-                        <UploadBox label="Owner ID Proof (Aadhaar / PAN)" name="ownerId" />
+<UploadBox
+    label="Owner ID Proof (Aadhaar / PAN)"
+    name="ownerId"
+    form={form}
+    onChange={onChange}
+    uploadStatus={uploadStatus}
+/>
+
+<UploadBox
+    label="FSSAI Certificate"
+    name="fssaiCert"
+    required
+    form={form}
+    onChange={onChange}
+    uploadStatus={uploadStatus}
+/>
+
+<UploadBox
+    label="GST Certificate (if applicable)"
+    name="gstCert"
+    form={form}
+    onChange={onChange}
+    uploadStatus={uploadStatus}
+/>
+
+<UploadBox
+    label="Shop Act License (optional)"
+    name="shopAct"
+    form={form}
+    onChange={onChange}
+    uploadStatus={uploadStatus}
+/>
+
+
+                        <UploadBox
+    label="Owner ID Proof (Aadhaar / PAN)"
+    name="ownerId"
+    form={form}
+    onChange={onChange}
+    uploadStatus={uploadStatus}
+/>
 
                     </div>
                 )}
@@ -400,9 +444,28 @@ try {
                 {step === 3 && (
                     <>
                         <input name="fssaiNumber" placeholder="FSSAI Registration Number" onChange={onChange} />
-                        <UploadBox label="FSSAI Certificate" name="fssaiCert" required />
-                        <UploadBox label="GST Certificate (if applicable)" name="gstCert" />
-                        <UploadBox label="Shop Act License (optional)" name="shopAct" />
+                        <UploadBox
+    label="FSSAI Certificate"
+    name="fssaiCert"
+    required
+    form={form}
+    onChange={onChange}
+    uploadStatus={uploadStatus}
+/>
+                        <UploadBox
+    label="GST Certificate (if applicable)"
+    name="gstCert"
+    form={form}
+    onChange={onChange}
+    uploadStatus={uploadStatus}
+/>
+                        <UploadBox
+    label="Shop Act License (optional)"
+    name="shopAct"
+    form={form}
+    onChange={onChange}
+    uploadStatus={uploadStatus}
+/>
                     </>
                 )}
 

@@ -287,22 +287,18 @@ const handleLogout = () => {
 
         <div className="nav-actions">
           {!isLoggedIn && (
-    <div className="auth-buttons">
-      <button
-        className="login-btn user-login"
-        onClick={() => navigate("/user-login")}
-      >
-        User Login
-      </button>
+  <div className="auth-buttons">
+    <button
+      className="login-btn user-login"
+      onClick={() => navigate("/user-login")}
+    >
+      Login
+    </button>
+  </div>
+)}
 
-      <button
-        className="login-btn vendor-login"
-        onClick={() => navigate("/vendor-auth")}
-      >
-        Vendor Login
-      </button>
-    </div>
-  )}
+
+  
           {isLoggedIn && (
             <>
               <button
