@@ -126,33 +126,41 @@ const VendorProfilePage = () => {
 
 const submitProfile = async () => {
   try {
+    const token = localStorage.getItem("vendorToken"); // ✅ token fetch
+
+    if (!token) {
+      alert("Please login again");
+      return;
+    }
+
     const formData = new FormData();
 
-    // 🔹 form state ke saare fields bhejo
+    // Send all form fields
     Object.keys(form).forEach((key) => {
       if (form[key] !== null && form[key] !== "") {
         formData.append(key, form[key]);
       }
     });
 
-    // 🔹 extra states
-    formData.append("location", location);
-    formData.append("town", town);
-    formData.append("radius", radius);
+    // Extra states
+    formData.append("location", location || "");
+    formData.append("town", town || "");
+    formData.append("radius", radius || "");
 
-    // 🔥 API CALL
     const res = await fetch("http://localhost:5000/api/vendor/profile", {
       method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`, // 🔥 IMPORTANT FIX
+      },
       body: formData,
-      credentials: "include", // 🔥 session ke liye MUST
     });
 
     let data = {};
-try {
-  data = await res.json();
-} catch {
-  data = {};
-}
+    try {
+      data = await res.json();
+    } catch {
+      data = {};
+    }
 
     console.log("PROFILE SAVE RESPONSE:", data);
 
@@ -161,14 +169,15 @@ try {
       return;
     }
 
-    // ✅ SUCCESS
     setPopup(true);
     setEditMode(false);
+
   } catch (err) {
     console.error("PROFILE SAVE ERROR:", err);
     alert("Failed to save vendor profile");
   }
 };
+
 
     const UploadBox = ({ label, name, required }) => {
         const file = form[name];

@@ -1,5 +1,3 @@
-
-
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   FiHome,
@@ -20,7 +18,8 @@ const VendorSideMenu = () => {
   const handleLogout = () => {
     // clear auth data
     localStorage.clear();
-    navigate("/vendor-login");
+    navigate("/vendor-auth");
+
   };
 
   return (
@@ -56,6 +55,10 @@ const VendorSideMenu = () => {
         <NavLink to="/vendor-dashboard/payments" className="menu-link">
           <FiCreditCard /> Payments
         </NavLink>
+              
+              <NavLink to="/vendor-dashboard/reports" className="menu-link">
+          <FiCreditCard /> Report
+                  </NavLink>
 
         <NavLink to="/vendor-dashboard/shop-profile" className="menu-link">
           <FiUser /> Shop Profile
@@ -76,4 +79,6 @@ const VendorSideMenu = () => {
   );
 };
 
+
+// kjghbkjfnknbklerfmblkerm
 export default VendorSideMenu;

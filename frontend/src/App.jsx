@@ -28,6 +28,7 @@ import VendorLiveTrackingPage from "./pages/VendorLiveTrackingPage";
 import VendorPaymentsPage from "./pages/VendorPaymentsPage";
 import VendorShopProfilePage from "./pages/VendorShopProfilePage";
 import VendorOtpDeliveryPage from "./pages/VendorOtpDeliveryPage";
+import VendorReports from "./pages/VendorReports";
 // import { LoadScript } from "@react-google-maps/api";
 /* ================= ROUTES ================= */
 import PublicRoute from "./routes/PublicRoute";
@@ -83,6 +84,8 @@ function App() {
 
         {/* ================= VENDOR ROUTES ================= */}
         <Route path="/vendor-auth" element={<VendorAuth />} />
+       
+
 
         <Route
           path="/vendor-dashboard"
@@ -100,6 +103,7 @@ function App() {
           <Route path="payments" element={<VendorPaymentsPage />} />
           <Route path="shop-profile" element={<VendorShopProfilePage />} />
           <Route path="otp-delivery" element={<VendorOtpDeliveryPage />} />
+          <Route path="reports" element={<VendorReports />} />
         </Route>
 
       </Routes>

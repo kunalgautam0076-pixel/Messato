@@ -1,3 +1,5 @@
+
+
 const express = require("express");
 const router = express.Router();
 const vendorController = require("../controllers/vendorController");
@@ -59,6 +61,34 @@ router.get("/orders", verifyVendor, vendorController.getVendorOrders);
 router.put("/orders/:id", verifyVendor, vendorController.updateOrderStatus);
 router.delete("/orders/:id", verifyVendor, vendorController.deleteOrder);
 
+
+
+router.post(
+  "/orders/:id/verify-otp",
+  verifyVendor,
+  vendorController.verifyDeliveryOtp
+);
+
+router.post(
+  "/orders/:id/send-otp",
+  verifyVendor,
+  vendorController.sendDeliveryOtp
+);
+
+// mnmbvnjbvnsdb
+  router.get("/payments", verifyVendor, vendorController.getVendorPayments);
+
+
+
+/* =======================
+   📊 VENDOR REPORTS
+======================= */
+router.get(
+  "/reports",
+  verifyVendor,
+  vendorController.getVendorReports
+);
+
 /* =================================================
    SAVE / UPDATE VENDOR PROFILE  ✅
 ================================================= */
@@ -102,6 +132,7 @@ router.get("/nearby", async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
+
 
 
 module.exports = router;

@@ -265,9 +265,7 @@ const handleLogout = () => {
   return (
     <>
       <nav className="navbar">
-        <div className="nav-logo" onClick={handleLogoClick}>
-          Messato
-        </div>
+        
 
         <div className="search-wrapper" ref={dropdownRef}>
           <div className="location-box" onClick={() => setShowDropdown(p => !p)}>
