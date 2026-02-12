@@ -54,7 +54,7 @@ router.put("/:id/read", verifyToken, async (req, res) => {
     const userId = req.user.id;
     const { id } = req.params;
 
-    await db.promise().query(
+    await db.query(
       `
       UPDATE user_notifications
       SET is_read = 1

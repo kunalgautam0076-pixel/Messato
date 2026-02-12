@@ -19,7 +19,7 @@ router.get("/stats", async (req, res) => {
   `;
 
   try {
-    const [rows] = await  db.promise().query(sql);
+    const [rows] = await  db.query(sql);
     res.json(rows[0]);
   } catch (err) {
     console.error("Stats error:", err);
@@ -72,7 +72,7 @@ router.get("/", async (req, res) => {
   `;
 
   try {
-    const [users] = await  db.promise().query(usersSql, [
+    const [users] = await  db.query(usersSql, [
       searchQuery,
       searchQuery,
       searchQuery,
@@ -80,7 +80,7 @@ router.get("/", async (req, res) => {
       offset,
     ]);
 
-    const [countResult] = await  db.promise().query(countSql, [
+    const [countResult] = await  db.query(countSql, [
       searchQuery,
       searchQuery,
       searchQuery,
@@ -113,7 +113,7 @@ router.put("/:id/status", async (req, res) => {
       : [status, req.params.id];
 
   try {
-    await db.promise().query(sql, params);
+    await db.query(sql, params);
     res.json({ message: "User status updated" });
   } catch (err) {
     console.error("Status update error:", err);
@@ -126,7 +126,7 @@ router.put("/:id/status", async (req, res) => {
 ============================= */
 router.get("/list/simple", async (req, res) => {
   try {
-    const [rows] = await db.promise().query(
+    const [rows] = await db.query(
       `SELECT id, name FROM users WHERE status='active' ORDER BY name`
     );
     res.json(rows);

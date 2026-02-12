@@ -65,7 +65,7 @@ router.get("/", verifyUser("admin"), async (req, res) => {
 `;
 
 
-    const [rows] = await db.promise().query(sql, [like, like, like]);
+    const [rows] = await db.query(sql, [like, like, like]);
     res.json(rows);
   } catch (err) {
     console.error("❌ Vendor fetch error:", err);
@@ -78,7 +78,7 @@ router.get("/", verifyUser("admin"), async (req, res) => {
 ========================= */
 router.get("/list/simple", verifyUser("admin"), async (req, res) => {
   try {
-    const [rows] = await db.promise().query(
+    const [rows] = await db.query(
       `
       SELECT vendor_id AS id, shop_name
       FROM vendor_profiles
@@ -98,7 +98,7 @@ router.get("/list/simple", verifyUser("admin"), async (req, res) => {
 ========================= */
 router.get("/basic/:id", verifyUser("admin"), async (req, res) => {
   try {
-    const [rows] = await db.promise().query(
+    const [rows] = await db.query(
       "SELECT * FROM vendors WHERE vendor_id=?",
       [req.params.id]
     );
@@ -144,7 +144,7 @@ router.post(
     const vendorId = req.params.id;
 
     try {
-      await db.promise().query(
+      await db.query(
         `
         UPDATE vendors 
         SET status='approved', reject_reason=NULL, resubmitted=0 
@@ -153,7 +153,7 @@ router.post(
         [vendorId]
       );
 
-      await db.promise().query(
+      await db.query(
         `
         INSERT INTO vendor_notifications (vendor_id, title, message)
         VALUES (?, ?, ?)
@@ -193,7 +193,7 @@ router.put(
     }
 
     try {
-      await db.promise().query(
+      await db.query(
         `
         UPDATE vendors
         SET status=?, reject_reason=?
@@ -206,7 +206,7 @@ router.put(
         ]
       );
 
-      await db.promise().query(
+      await db.query(
         `
         INSERT INTO vendor_notifications (vendor_id, title, message)
         VALUES (?, ?, ?)
@@ -244,7 +244,7 @@ router.post(
     }
 
     try {
-      await db.promise().query(
+      await db.query(
         `
         UPDATE vendors 
         SET status='rejected', reject_reason=?, resubmitted=0 
@@ -253,7 +253,7 @@ router.post(
         [reason, req.params.id]
       );
 
-      await db.promise().query(
+      await db.query(
         `
         INSERT INTO vendor_notifications (vendor_id, title, message)
         VALUES (?, ?, ?)
@@ -325,7 +325,7 @@ router.get("/:id", verifyUser("admin"), async (req, res) => {
       LIMIT 1
     `;
 
-    const [rows] = await db.promise().query(sql, [req.params.id]);
+    const [rows] = await db.query(sql, [req.params.id]);
 
     if (!rows.length) {
       return res.status(404).json({ message: "Vendor not found" });

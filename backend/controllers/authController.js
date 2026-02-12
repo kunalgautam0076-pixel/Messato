@@ -13,7 +13,7 @@ exports.signup = async (req, res) => {
       return res.status(400).json({ message: "All fields required" });
     }
 
-    const [existing] = await db.promise().query(
+    const [existing] = await db.query(
       "SELECT id FROM users WHERE email = ?",
       [email]
     );
@@ -25,7 +25,7 @@ exports.signup = async (req, res) => {
     // 🔐 PASSWORD HASH
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const [result] = await db.promise().query(
+    const [result] = await db.query(
       "INSERT INTO users (name, email, password, role, user_number) VALUES (?, ?, ?, ?, ?)",
       [name, email, hashedPassword, "user", user_number]
     );
@@ -46,63 +46,91 @@ exports.signup = async (req, res) => {
 // ============================
 exports.login = async (req, res) => {
   try {
-    console.log("✅ USER LOGIN HIT:", req.body);
-
     const { email, password } = req.body;
 
-    if (!email || !password) {
-      return res.status(400).json({ message: "Email and password required" });
+    console.log("LOGIN TRY:", email);
+
+    /* ===============================
+       CHECK VENDOR FIRST
+    =============================== */
+    const [vendors] = await db.query(
+      "SELECT * FROM vendors WHERE email = ?",
+      [email]
+    );
+
+    if (vendors.length > 0) {
+      const vendor = vendors[0];
+
+      const isMatch = await bcrypt.compare(password, vendor.password);
+      if (!isMatch) {
+        return res.status(401).json({ message: "Wrong password" });
+      }
+
+      console.log("✅ LOGGED AS VENDOR");
+
+      const token = jwt.sign(
+        { id: vendor.vendor_id, role: "vendor" },
+        process.env.JWT_SECRET,
+        { expiresIn: "1d" }
+      );
+
+      return res.json({
+        message: "Login successful",
+        role: "vendor",
+        token,
+        user: {
+          id: vendor.vendor_id,
+          name: vendor.shop_name,
+          email: vendor.email,
+        },
+      });
     }
 
-    if (!process.env.JWT_SECRET) {
-      console.error("❌ JWT_SECRET missing");
-      return res.status(500).json({ message: "Server config error" });
-    }
-
-    const [rows] = await db.promise().query(
+    /* ===============================
+       CHECK USER
+    =============================== */
+    const [users] = await db.query(
       "SELECT * FROM users WHERE email = ?",
       [email]
     );
 
-    if (!rows || rows.length === 0) {
-      return res.status(401).json({ message: "Invalid email or password" });
+    if (users.length === 0) {
+      return res.status(404).json({ message: "Account not found" });
     }
 
-    const user = rows[0];
+    const user = users[0];
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(401).json({ message: "Wrong password" });
     }
 
-    // ✅ SESSION SUPPORT (optional)
-    req.session.user = {
-      id: user.id,
-      role: user.role,
-    };
+    console.log("✅ LOGGED AS USER");
 
-    // 🔐 JWT TOKEN
     const token = jwt.sign(
-      { id: user.id, role: user.role },
+      { id: user.id, role: "user" },
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
 
     return res.json({
       message: "Login successful",
+      role: "user",
       token,
       user: {
         id: user.id,
         name: user.name,
         email: user.email,
-        role: user.role,
       },
     });
+
   } catch (err) {
-    console.error("❌ LOGIN ERROR:", err);
-    return res.status(500).json({ message: "Login failed" });
+    console.error("LOGIN ERROR:", err);
+    res.status(500).json({ message: "Login failed" });
   }
 };
+
+
 
 /* =================================================
    🔹 AUTH CHECK

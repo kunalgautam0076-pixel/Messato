@@ -20,7 +20,7 @@ const adminAuditLogger = (actionName = "access") => {
 
         const description = `${req.method} ${req.originalUrl}`;
 
-        db.promise().query(
+        db.query(
           `INSERT INTO admin_audit_logs
            (admin_id, action, description, ip_address)
            VALUES (?, ?, ?, ?)`,

@@ -6,7 +6,7 @@ const db = require("../config/db");
 router.get("/food-type/:userId", (req, res) => {
   const { userId } = req.params;
 
-  db.promise().query(
+  db.query(
     "SELECT food_type FROM users WHERE id = ?",
     [userId],
     (err, results) => {
@@ -36,7 +36,7 @@ router.post("/food-preference", (req, res) => {
     });
   }
 
-  db.promise().query(
+  db.query(
     "UPDATE users SET food_type = ? WHERE id = ?",
     [foodPreference, userId],
     (err, result) => {

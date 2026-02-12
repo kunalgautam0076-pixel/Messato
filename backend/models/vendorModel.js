@@ -16,7 +16,7 @@ class Vendor {
     } = data;
 
     // 🔹 check if vendor exists
-    const [existing] = await db.promise().query(
+    const [existing] = await db.query(
       "SELECT vendor_id FROM vendors WHERE LOWER(email) = LOWER(?)",
       [email]
     );
@@ -29,7 +29,7 @@ class Vendor {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // 🔹 insert vendor
-    await db.promise().query(
+    await db.query(
       `INSERT INTO vendors 
        (shop_name, owner_name, email, phone, location, password, status)
        VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
@@ -48,7 +48,7 @@ class Vendor {
   // FIND VENDOR BY EMAIL
   // =========================
   static async findVendorByEmail(email) {
-    const [rows] = await db.promise().query(
+    const [rows] = await db.query(
       "SELECT * FROM vendors WHERE LOWER(email) = LOWER(?)",
       [email]
     );

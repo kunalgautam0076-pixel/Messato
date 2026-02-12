@@ -200,7 +200,7 @@ server.listen(PORT, () => {
 ========================= */
 app.get("/api/health/db", async (req, res) => {
   try {
-    await db.promise().query("SELECT 1");
+    await db.query("SELECT 1");
     res.json({ status: "OK", db: "CONNECTED" });
   } catch (err) {
     console.error("DB HEALTH ERROR:", err.message);

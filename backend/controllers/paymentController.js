@@ -92,7 +92,7 @@ exports.verifyPayment = async (req, res) => {
     }
 
     /* 🔥 UPDATE ORDER */
-    await db.promise().query(
+    await db.query(
       `
       UPDATE orders
       SET payment_status = 'Paid',
