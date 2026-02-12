@@ -957,7 +957,8 @@ const vendorLogin = async (req, res) => {
 
 const vendorDashboard = async (req, res) => {
   try {
-    const vendorId = req.vendor.id;
+   const vendorId = req.auth.id;
+
 
     if (!vendorId) {
       return res.status(401).json({ message: "Vendor not logged in" });
@@ -966,7 +967,7 @@ const vendorDashboard = async (req, res) => {
     /* ======================
        TOTAL ORDERS
     ====================== */
-    const [totalRows] = await db.promise().query(
+    const [totalRows] = await db.query(
       `SELECT COUNT(*) as totalOrders
        FROM orders
        WHERE vendor_id = ?`,
@@ -978,7 +979,7 @@ const vendorDashboard = async (req, res) => {
     /* ======================
        STATUS COUNTS
     ====================== */
-    const [statusRows] = await db.promise().query(
+    const [statusRows] = await db.query(
       `SELECT status, COUNT(*) as count
        FROM orders
        WHERE vendor_id = ?
@@ -1003,7 +1004,7 @@ const vendorDashboard = async (req, res) => {
     /* ======================
        TOTAL REVENUE
     ====================== */
-    const [revenueRows] = await db.promise().query(
+    const [revenueRows] = await db.query(
       `SELECT COALESCE(SUM(total_amount),0) as revenue
        FROM orders
        WHERE vendor_id = ?
@@ -1016,7 +1017,7 @@ const vendorDashboard = async (req, res) => {
     /* ======================
        ORDERS BY DATE (LAST 7 DAYS)
     ====================== */
-    const [dateRows] = await db.promise().query(
+    const [dateRows] = await db.query(
       `SELECT DATE(created_at) as day,
               COUNT(*) as orders
        FROM orders
@@ -1038,7 +1039,7 @@ const vendorDashboard = async (req, res) => {
     /* ======================
        MONTHLY REVENUE
     ====================== */
-    const [monthlyRows] = await db.promise().query(
+    const [monthlyRows] = await db.query(
   `
   SELECT 
     DATE_FORMAT(created_at, '%Y-%m') as month_key,
@@ -1053,11 +1054,29 @@ const vendorDashboard = async (req, res) => {
   [vendorId]
 );
 
+const monthlyRevenue = monthlyRevenueRows.map(row => ({
+  month: row.month,
+  revenue: Number(row.revenue),
+}));
 
-    const monthlyRevenue = monthlyRows.map((r) => ({
-      month: r.month,
-      revenue: Number(r.revenue),
-    }));
+
+
+    
+
+    /* ======================
+       LATEST REVIEWS
+    ====================== */
+    const [reviews] = await db.query(
+      `
+      SELECT r.rating, r.comment, u.name AS user_name
+      FROM reviews r
+      JOIN users u ON u.id = r.user_id
+      WHERE r.vendor_id = ?
+      ORDER BY r.created_at DESC
+      LIMIT 5
+      `,
+      [vendorId]
+    );
 
     res.json({
       totalOrders,
@@ -1085,7 +1104,7 @@ const vendorDashboard = async (req, res) => {
 
 const addMenu = async (req, res) => {
   try {
-    const vendorId = req.vendor.id;
+   const vendorId = req.auth.id;
 
     console.log("REQ BODY 👉", req.body);
 console.log("LAT 👉", req.body.latitude);
@@ -1119,7 +1138,7 @@ console.log("LAT:", req.body.latitude);
     const result = await cloudinary.uploader.upload(req.file.path);
 
     // 🔹 Insert menu into DB (latitude & longitude ADD)
-    await db.promise().query(
+    await db.query(
       `INSERT INTO menu 
        (vendor_id, name, price, cuisine, meal_type, food_type, image, latitude, longitude) 
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -1152,14 +1171,14 @@ console.log("LAT:", req.body.latitude);
 ================================================= */
 const getVendorMenu = async (req, res) => {
   try {
-    const vendorId = req.vendor.id;
+   const vendorId = req.auth.id;
 
 
     if (!vendorId) {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    const [menu] = await db.promise().query(
+    const [menu] = await db.query(
       `SELECT * FROM menu WHERE vendor_id = ? ORDER BY created_at DESC`,
       [vendorId]
     );
@@ -1177,7 +1196,7 @@ const getVendorMenu = async (req, res) => {
 
 const updateMenu = async (req, res) => {
   try {
-const vendorId = req.vendor.id;
+const vendorId = req.auth.id;
 
     const { id } = req.params;
 
@@ -1201,7 +1220,7 @@ const vendorId = req.vendor.id;
       imageUrl = result.secure_url;
     }
 
-    const [resultDb] = await db.promise().query(
+    const [resultDb] = await db.query(
       `
       UPDATE menu
       SET 
@@ -1250,7 +1269,7 @@ const vendorId = req.vendor.id;
 ================================================= */
 const deleteMenu = async (req, res) => {
   try {
-    const vendorId = req.vendor.id;
+    const vendorId = req.auth.id;
 
     const { id } = req.params;
 
@@ -1258,7 +1277,7 @@ const deleteMenu = async (req, res) => {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    await db.promise().query(
+    await db.query(
       `DELETE FROM menu WHERE id = ? AND vendor_id = ?`,
       [id, vendorId]
     );
@@ -1274,14 +1293,14 @@ const deleteMenu = async (req, res) => {
 
 const getVendorOrders = async (req, res) => {
   try {
-    const vendorId = req.vendor?.id;
+    const vendorId = req.auth.id;
 
 if (!vendorId) {
   return res.status(401).json({ message: "Vendor not logged in" });
 }
 
 
-    const [orders] = await db.promise().query(
+    const [orders] = await db.query(
       `
       SELECT
         o.id,
@@ -1320,7 +1339,7 @@ if (!vendorId) {
 const updateOrderStatus = async (req, res) => {
   try {
     console.log("📦 updateOrderStatus called with:", req.body);
-    const vendorId = req.vendor.id;
+    const vendorId = req.auth.id;
     const orderId = req.params.id;
     const { order_status, reason } = req.body;
 
@@ -1345,7 +1364,7 @@ const updateOrderStatus = async (req, res) => {
       return res.status(400).json({ message: "Invalid status" });
     }
 
-    const [[order]] = await db.promise().query(
+    const [[order]] = await db.query(
       `SELECT status FROM orders WHERE id = ? AND vendor_id = ?`,
       [orderId, vendorId]
     );
@@ -1418,7 +1437,7 @@ const verifyDeliveryOtp = async (req, res) => {
       return res.status(400).json({ message: "Invalid OTP" });
     }
 
-    await db.promise().query(
+    await db.query(
       `UPDATE orders
        SET status = 'Delivered',
            otp_verified = 1
@@ -1488,7 +1507,7 @@ const sendDeliveryOtp = async (req, res) => {
 const deleteOrder = async (req, res) => {
   const { id } = req.params;
 
-  await db.promise().query("DELETE FROM orders WHERE id = ?", [id]);
+  await db.query("DELETE FROM orders WHERE id = ?", [id]);
 
   res.json({ message: "Order deleted" });
 };
@@ -1502,12 +1521,12 @@ const saveVendorProfile = async (req, res) => {
 
 
   console.log("========== VENDOR PROFILE API HIT ==========");
-  console.log("SESSION USER:", req.vendor.id);
+  console.log("SESSION USER:", req.auth.id);
   console.log("REQ BODY:", req.body);
   console.log("REQ FILES:", req.files);
 
   try {
-    const vendorId = req.vendor.id;
+   const vendorId = req.auth.id;
 
 
     if (!vendorId) {
@@ -1628,25 +1647,44 @@ const saveVendorProfile = async (req, res) => {
 ================================================= */
 const getVendorReports = async (req, res) => {
   try {
-    if (!req.vendor || !req.vendor.id) {
-      return res.status(401).json({ message: "Vendor not authenticated" });
+    const vendorId = req.auth.id;
+
+    if (!vendorId) {
+      return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    const vendorId = req.vendor.id;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const offset = (page - 1) * limit;
 
-    /* ======================
-       SUMMARY COUNTS
-    ====================== */
-    const [summaryRows] = await db.promise().query(
-      `
-      SELECT
-        COALESCE(SUM(total_amount), 0) AS revenue,
-        COUNT(*) AS totalOrders,
-        SUM(status = 'pending') AS pendingOrders,
-        SUM(status = 'completed') AS completedOrders
-      FROM orders
-      WHERE vendor_id = ?
-      `,
+    // 🔥 Paginated payments
+    const [payments] = await db.query(
+  `
+  SELECT
+    p.payment_id,
+    p.order_id,
+    u.name AS customer_name,
+    p.amount,
+    p.payment_method,
+    p.payment_mode,
+    p.payment_status,
+    p.txn_id,
+    p.address,
+    DATE_FORMAT(p.paid_at, '%d %b %Y, %h:%i %p') AS paidAt
+  FROM payments p
+  LEFT JOIN users u ON p.user_id = u.id
+  WHERE p.vendor_id = ?
+  ORDER BY p.created_at DESC
+  LIMIT ? OFFSET ?
+  `,
+  [vendorId, limit, offset]
+);
+
+
+    // 🔥 Total Orders
+    const [[{ totalOrders }]] = await db.query(
+      `SELECT COUNT(*) as totalOrders FROM orders WHERE vendor_id = ?
+`,
       [vendorId]
     );
 
@@ -1655,7 +1693,7 @@ const getVendorReports = async (req, res) => {
     /* ======================
        RECENT ORDERS
     ====================== */
-    const [recentOrders] = await db.promise().query(
+    const [recentOrders] = await db.query(
       `
       SELECT
         o.id,
@@ -1698,7 +1736,7 @@ const getVendorPayments = async (req, res) => {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    const [payments] = await db.promise().query(
+    const [payments] = await db.query(
       `
       SELECT
         payment_id,

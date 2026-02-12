@@ -188,7 +188,7 @@ router.get("/revenue", verifyUser("admin"), async (req, res) => {
   }
 
   try {
-    const [rows] = await db.promise().query(sql);
+    const [rows] = await db.query(sql);
     res.json(rows);
   } catch (err) {
     console.error("Chart revenue error:", err);
@@ -218,7 +218,7 @@ router.get("/orders",  verifyUser("admin"), async (req, res) => {
   `;
 
   try {
-    const [rows] = await  db.promise().query(sql);
+    const [rows] = await  db.query(sql);
     res.json(rows);
   } catch (err) {
     console.error("Chart orders error:", err);

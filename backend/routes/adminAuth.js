@@ -13,7 +13,7 @@ router.post("/login", async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const [rows] = await db.promise().query(
+    const [rows] = await db.query(
       "SELECT * FROM admins WHERE email = ? LIMIT 1",
       [email]
     );
@@ -53,7 +53,7 @@ router.post("/logout", (req, res) => {
     try {
       const decoded = jwt.verify(auth.split(" ")[1], process.env.JWT_SECRET);
 
-      db.promise().query(
+      db.query(
         `INSERT INTO admin_audit_logs
          (admin_id, entity, action, description, ip_address)
          VALUES (?, 'admin', 'logout', 'Admin logged out', ?)`,
@@ -67,7 +67,7 @@ router.post("/logout", (req, res) => {
 
 app.get("/api/health/db", async (req, res) => {
   try {
-    await db.promise().query("SELECT 1");
+    await db.query("SELECT 1");
     res.json({ db: "OK" });
   } catch (err) {
     res.status(500).json({ db: "DOWN" });

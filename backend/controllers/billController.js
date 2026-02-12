@@ -12,7 +12,7 @@ exports.generateBillAuto = async (orderId) => {
     console.log("🔥 Trying to generate bill for:", orderId);
 
     /* 🔹 CHECK IF BILL ALREADY EXISTS */
-    const [existingRows] = await db.promise().query(
+    const [existingRows] = await db.query(
       "SELECT id FROM bills WHERE order_id = ?",
       [orderId]
     );
@@ -23,7 +23,7 @@ exports.generateBillAuto = async (orderId) => {
     }
 
     /* 🔹 FETCH ORDER + USER */
-    const [[order]] = await db.promise().query(
+    const [[order]] = await db.query(
       `
       SELECT 
         o.id,
@@ -160,7 +160,7 @@ doc.end();
     const billUrl = `/bills/${fileName}`;
 
     /* 🔹 INSERT INTO DATABASE */
-    await db.promise().query(
+    await db.query(
       `
       INSERT INTO bills
       (order_id,user_id,phone,total_amount,bill_url)
@@ -209,7 +209,7 @@ exports.sendBillOnWhatsApp = async (req, res) => {
   try {
     const { orderId } = req.params;
 
-    const [[bill]] = await db.promise().query(
+    const [[bill]] = await db.query(
       "SELECT * FROM bills WHERE order_id = ?",
       [orderId]
     );

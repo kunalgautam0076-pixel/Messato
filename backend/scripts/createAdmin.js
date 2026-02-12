@@ -5,7 +5,7 @@ const name = "Super Admin";
 const email = "admin@messato.com";
 const password = bcrypt.hashSync("admin123", 10);
 
-db.promise().query(
+db.query(
   "INSERT INTO admins (name, email, password) VALUES (?, ?, ?)",
   [name, email, password],
   (err) => {

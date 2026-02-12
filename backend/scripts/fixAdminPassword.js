@@ -4,7 +4,7 @@ const db = require("../config/db");
 
 const hash = bcrypt.hashSync("admin123", 10);
 
-db.promise().query(
+db.query(
   "UPDATE admins SET password=? WHERE email=?",
   [hash, "admin@messato.com"],
   (err) => {

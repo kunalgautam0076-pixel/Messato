@@ -7,7 +7,7 @@ const db = require("../config/db");
 
 async function generateOldBills() {
   try {
-    const [orders] = await db.promise().query(`
+    const [orders] = await db.query(`
       SELECT 
         o.id,
         o.user_id,
@@ -27,7 +27,7 @@ async function generateOldBills() {
     for (const order of orders) {
 
       // 🔥 CHECK IF ALREADY EXISTS IN DB
-      const [[exists]] = await db.promise().query(
+      const [[exists]] = await db.query(
         "SELECT id FROM bills WHERE order_id = ?",
         [order.id]
       );
@@ -54,7 +54,7 @@ async function generateOldBills() {
       const billUrl = `/bills/${fileName}`;
 
       // 🔥 INSERT INTO DATABASE (THIS WAS MISSING)
-      await db.promise().query(
+      await db.query(
         `
         INSERT INTO bills
         (order_id, user_id, phone, total_amount, bill_url)

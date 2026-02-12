@@ -5,7 +5,7 @@ import CartProvider from "./components/cartProviser";
 import Landing from "./pages/landing";
 import UserAuth from "./pages/UserAuth";
 import UserLogin from "./pages/userLogin";
-import UserSignup from "./pages/UserSignup";
+import UserSignup from "./pages/userSignup";
 import UserDashboard from "./pages/userDashboard";
 import Profile from "./pages/profile";
 import TiffinDashboard from "./pages/TiffinDashboard";

@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { Outlet } from "react-router-dom";
+
+
 import {
   PieChart,
   Pie,
@@ -23,22 +26,29 @@ const COLORS = ["#22c55e", "#f97316", "#ef4444"];
 const VendorDashboardHome = () => {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+useEffect(() => {
+  const token = localStorage.getItem("token");
+  const role = localStorage.getItem("role");
 
-  useEffect(() => {
-    const token = localStorage.getItem("vendorToken");
+  // 🚨 BLOCK NON-VENDORS
+  if (!token || role !== "vendor") {
+    window.location.href = "/user-login";
+    return;
+  }
 
-    axios
-      .get("http://localhost:5000/api/vendor/dashboard", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-      .then((res) => setData(res.data))
-      .catch((err) => {
-        console.error(err);
-        setError("Failed to load dashboard");
-      });
-  }, []);
+  axios
+    .get("http://localhost:5000/api/vendor/dashboard", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+    .then((res) => setData(res.data))
+    .catch((err) => {
+      console.error(err);
+      setError("Failed to load dashboard");
+    });
+}, []);
+
 
   if (error) return <p className="error">{error}</p>;
   if (!data) return <p className="loading">Loading dashboard...</p>;
@@ -192,7 +202,9 @@ const VendorDashboardHome = () => {
           <p className="nodata">No reviews yet</p>
         )}
       </div>
+      
     </div>
+    
   );
 };
 

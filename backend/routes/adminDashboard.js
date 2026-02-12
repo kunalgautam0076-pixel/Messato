@@ -19,23 +19,23 @@ router.get("/stats", verifyUser("admin"), async (req, res) => {
   console.log("✅ Admin authenticated:", req.user);
 
   try {
-    const [[users]] = await db.promise().query(
+    const [[users]] = await db.query(
   "SELECT COUNT(*) AS total FROM users"
 );
 
     stats.users = users?.total || 0;
 
-    const [[vendors]] = await db.promise().query(
+    const [[vendors]] = await db.query(
       "SELECT COUNT(*) AS total FROM vendors"
     );
     stats.vendors = vendors?.total || 0;
 
-    const [[orders]] = await db.promise().query(
+    const [[orders]] = await db.query(
       "SELECT COUNT(*) AS total FROM orders WHERE payment_status IN ('Paid','paid')"
     );
     stats.orders = orders?.total || 0;
 
-    const [[revenue]] = await db.promise().query(
+    const [[revenue]] = await db.query(
       `
       SELECT COALESCE(SUM(total_amount), 0) AS revenue
       FROM orders
@@ -72,7 +72,7 @@ router.get("/stats", verifyUser("admin"), async (req, res) => {
   `;
 
   try {
-    const [rows] = await db.promise().query(sql);
+    const [rows] = await db.query(sql);
     res.json(rows);
   } catch (err) {
     console.error("❌ Monthly revenue error:", err);

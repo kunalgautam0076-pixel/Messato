@@ -8,7 +8,7 @@ const { verifyUser } = require("../middleware/authMiddleware");
 ========================= */
 router.get("/", verifyUser("admin"), async (req, res) => {
   try {
-    const [rows] = await db.promise().query(
+    const [rows] = await db.query(
       "SELECT * FROM admin_notifications ORDER BY created_at DESC LIMIT 20"
     );
     res.json(rows);
@@ -23,7 +23,7 @@ router.get("/", verifyUser("admin"), async (req, res) => {
 ========================= */
 router.get("/count", verifyUser("admin"), async (req, res) => {
   try {
-    const [[row]] = await db.promise().query(
+    const [[row]] = await db.query(
       "SELECT COUNT(*) AS count FROM admin_notifications WHERE is_read = 0"
     );
     res.json({ count: row.count });
@@ -38,7 +38,7 @@ router.get("/count", verifyUser("admin"), async (req, res) => {
 ========================= */
 router.put("/:id/read", verifyUser("admin"), async (req, res) => {
   try {
-    await db.promise().query(
+    await db.query(
       "UPDATE admin_notifications SET is_read = 1 WHERE id = ?",
       [req.params.id]
     );
