@@ -298,7 +298,7 @@ const isOnline =
                 <td>
                   <div className="user">
                     <b>{o.user_name}</b>
-                    <span>{o.phone || "-"}</span>
+                    <span>{o.phone || ""}</span>
                   </div>
                 </td>
 
@@ -529,8 +529,15 @@ const isOnline =
 
 
 
-                  {(o.order_status === "delivered" ||
-                    o.order_status === "cancelled") && <span>-</span>}
+                  {o.order_status?.toLowerCase() === "delivered" ||
+o.order_status?.toLowerCase() === "cancelled" ? (
+  <span className="no-action">–</span>
+) : (
+  <>
+    {/* existing buttons logic here */}
+  </>
+)}
+
                 </td>
               </tr>
             ))}

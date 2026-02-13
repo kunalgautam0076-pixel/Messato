@@ -668,3 +668,33 @@ tbody tr:hover {
     gap: 8px;
   }
 }
+/* ✅ Sirf table text center */
+.admin-orders table th,
+.admin-orders table td {
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* ✅ USER column ka flex bhi center */
+.admin-orders .user {
+  align-items: center;
+  justify-content: center;
+}
+/* ✅ Action column perfectly center */
+.admin-orders td.action-cell {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+/* ✅ Delivered/Cancelled me dash ko center fix */
+.admin-orders td.action-cell span {
+  width: 100%;
+  text-align: center;
+  font-weight: 600;
+  color: #64748b;
+}
+.admin-orders td {
+  vertical-align: middle;
+}

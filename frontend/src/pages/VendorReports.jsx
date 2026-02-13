@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import "./VendorReports.css";
+import axios from "../utils/api";
 
 const VendorReports = () => {
   const [reports, setReports] = useState({
@@ -18,7 +19,7 @@ const VendorReports = () => {
     : [];
 
   useEffect(() => {
-    const token = localStorage.getItem("vendorToken");
+    const token = localStorage.getItem("token");
 
     fetch("http://localhost:5000/api/vendor/reports", {
       method: "GET",

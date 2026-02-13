@@ -34,6 +34,26 @@ router.put("/orders/:id", verifyToken, vendorController.updateOrderStatus);
 router.delete("/orders/:id", verifyToken, vendorController.deleteOrder);
 
 /* =======================
+   PAYMENTS ROUTE (PROTECTED)
+======================= */
+router.get(
+  "/payments",
+  verifyToken,
+  vendorController.getVendorPayments
+);
+
+/* =======================
+   REPORTS ROUTE (PROTECTED)
+======================= */
+router.get(
+  "/reports",
+  verifyToken,
+  vendorController.getVendorReports
+);
+
+
+
+/* =======================
    PROFILE SAVE (PROTECTED)
 ======================= */
 router.post(
@@ -49,5 +69,7 @@ router.post(
   ]),
   vendorController.saveVendorProfile
 );
+
+
 
 module.exports = router;

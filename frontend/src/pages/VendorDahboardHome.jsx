@@ -1,8 +1,7 @@
-
-
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { Outlet } from "react-router-dom";
+// import { Outlet } from "react-router-dom";
+import API from "../utils/api";
 
 
 import {
@@ -36,7 +35,7 @@ useEffect(() => {
     return;
   }
 
-  axios
+ API
     .get("http://localhost:5000/api/vendor/dashboard", {
       headers: {
         Authorization: `Bearer ${token}`,

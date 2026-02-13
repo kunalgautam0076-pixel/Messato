@@ -16,7 +16,6 @@ router.get(
       const { vendorId } = req.params;
 
       const [menus] = await db
-        .promise()
         .query(
           "SELECT * FROM menu WHERE vendor_id = ?",
           [vendorId]

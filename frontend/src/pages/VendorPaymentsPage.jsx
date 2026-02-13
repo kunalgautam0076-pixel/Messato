@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import axios from "../utils/api";
 import "./VendorPaymentsPage.css";
 
 const VendorPaymentsPage = () => {
   const [paymentsData, setPaymentsData] = useState([]);
   const [selectedPayment, setSelectedPayment] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   /* ===========================
      🔹 FETCH PAYMENTS
@@ -12,18 +13,33 @@ const VendorPaymentsPage = () => {
   useEffect(() => {
     const fetchPayments = async () => {
       try {
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+          console.error("No vendor token found");
+          return;
+        }
+
         const res = await axios.get(
           "http://localhost:5000/api/vendor/payments",
           {
             headers: {
-              Authorization: `Bearer ${localStorage.getItem("vendorToken")}`,
+              Authorization: `Bearer ${token}`,
             },
           }
         );
 
-        setPaymentsData(res.data);
+        setPaymentsData(Array.isArray(res.data) ? res.data : []);
       } catch (err) {
-        console.error("FETCH PAYMENTS ERROR:", err);
+        console.error("FETCH PAYMENTS ERROR:", err.response?.data || err.message);
+
+        if (err.response?.status === 401) {
+          alert("Session expired. Please login again.");
+          localStorage.removeItem("vendorToken");
+          window.location.href = "/vendor/login";
+        }
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -38,11 +54,15 @@ const VendorPaymentsPage = () => {
 
   const totalEarnings = paymentsData
     .filter((p) => p.payment_status === "Paid")
-    .reduce((sum, p) => sum + Number(p.amount), 0);
+    .reduce((sum, p) => sum + Number(p.amount || 0), 0);
 
   const pendingAmount = paymentsData
     .filter((p) => p.payment_status !== "Paid")
-    .reduce((sum, p) => sum + Number(p.amount), 0);
+    .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+  if (loading) {
+    return <div className="payments-page">Loading payments...</div>;
+  }
 
   return (
     <div className="payments-page">
@@ -81,29 +101,41 @@ const VendorPaymentsPage = () => {
           </thead>
 
           <tbody>
-            {paymentsData.map((p) => (
-              <tr key={p.order_id}>
-                <td>{p.order_id}</td>
-                <td>{p.customer_name}</td>
-                <td>₹ {p.amount}</td>
-                <td>{p.payment_mode}</td>
-                <td>{p.payment_method}</td>
-                <td>
-                  <span className={`status ${p.payment_status.toLowerCase()}`}>
-                    {p.payment_status}
-                  </span>
-                </td>
-                <td>{p.paidAt || "-"}</td>
-                <td>
-                  <button
-                    className="view-btn"
-                    onClick={() => setSelectedPayment(p)}
-                  >
-                    View Details
-                  </button>
+            {paymentsData.length === 0 ? (
+              <tr>
+                <td colSpan="8" style={{ textAlign: "center" }}>
+                  No payments found
                 </td>
               </tr>
-            ))}
+            ) : (
+              paymentsData.map((p) => (
+                <tr key={p.payment_id || p.order_id}>
+                  <td>{p.order_id}</td>
+                  <td>{p.customer_name}</td>
+                  <td>₹ {p.amount}</td>
+                  <td>{p.payment_mode}</td>
+                  <td>{p.payment_method}</td>
+                  <td>
+                    <span
+                      className={`status ${
+                        p.payment_status?.toLowerCase() || ""
+                      }`}
+                    >
+                      {p.payment_status}
+                    </span>
+                  </td>
+                  <td>{p.paidAt || "-"}</td>
+                  <td>
+                    <button
+                      className="view-btn"
+                      onClick={() => setSelectedPayment(p)}
+                    >
+                      View Details
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
@@ -133,7 +165,3 @@ const VendorPaymentsPage = () => {
 };
 
 export default VendorPaymentsPage;
-
-
-
-// kljghiruehgkjerhgiurieugiu9
