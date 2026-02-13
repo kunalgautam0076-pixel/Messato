@@ -4,33 +4,43 @@ const verifyToken = (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
-    // ❌ No header
+    /* ===============================
+       CHECK HEADER EXISTS
+    =============================== */
     if (!authHeader) {
       return res.status(401).json({ message: "No token provided" });
     }
 
-    // ❌ Not Bearer format
+    /* ===============================
+       CHECK BEARER FORMAT
+    =============================== */
     if (!authHeader.startsWith("Bearer ")) {
       return res.status(401).json({ message: "Invalid token format" });
     }
 
     const token = authHeader.split(" ")[1];
 
-    // ❌ Token missing after Bearer
     if (!token) {
       return res.status(401).json({ message: "Token missing" });
     }
 
+    /* ===============================
+       VERIFY JWT
+    =============================== */
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // ✅ SAFE NORMALIZATION (supports old + new tokens)
-    req.user = {
-      id: decoded.userId || decoded.id, // ⭐ MOST IMPORTANT FIX
-      role: decoded.role || "user",
+    /* ===============================
+       ATTACH UNIVERSAL AUTH OBJECT
+    =============================== */
+    req.auth = {
+      id: decoded.id,
+      role: decoded.role, // user | vendor | admin
     };
 
-    // ❌ Token payload invalid
-    if (!req.user.id) {
+    /* ===============================
+       SAFETY CHECK
+    =============================== */
+    if (!req.auth.id || !req.auth.role) {
       return res.status(401).json({ message: "Invalid token payload" });
     }
 

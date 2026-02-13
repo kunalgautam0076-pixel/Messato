@@ -9,7 +9,7 @@ const sendWhatsApp = require("../utils/sendWhatsApp");
 ========================= */
 router.get("/", async (req, res) => {
   try {
-    const [rows] = await db.promise().query(`
+    const [rows] = await db.query(`
       SELECT * FROM bills ORDER BY created_at DESC
     `);
 
@@ -33,7 +33,7 @@ router.post("/:billId/send", async (req, res) => {
   try {
     const { billId } = req.params;
 
-    const [[bill]] = await db.promise().query(`
+    const [[bill]] = await db.query(`
   SELECT b.*, u.user_number
   FROM bills b
   JOIN users u ON b.user_id = u.id

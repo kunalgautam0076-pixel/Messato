@@ -1,167 +1,78 @@
-// const express = require("express");
-// const bcrypt = require("bcrypt");
-// const jwt = require("jsonwebtoken");
-// const db = require("../config/db");
-// const logAdminAction = require("../middleware/auditLogger");
+const express = require("express");
+const router = express.Router();
+const db = require("../config/db");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
+const sendEmail = require("../utils/sendEmail");
 
-// const router = express.Router();
+/* =====================
+   ADMIN LOGIN
+===================== */
+router.post("/login", async (req, res) => {
+  const { email, password } = req.body;
 
-// router.post("/login", (req, res) => {
-//   const { email, password } = req.body;
+  try {
+    const [rows] = await db.query(
+      "SELECT * FROM admins WHERE email = ? LIMIT 1",
+      [email]
+    );
 
-//   if (!email || !password)
-//     return res.status(400).json({ message: "Email & password required" });
+    if (rows.length === 0) {
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
 
-//   db.promise().query(
-//     "SELECT * FROM admins WHERE email=?",
-//     [email],
-//     async (err, rows) => {
-//       if (err) return res.status(500).json({ message: "Server error" });
+    const admin = rows[0];
+    const match = await bcrypt.compare(password, admin.password);
 
-//       if (rows.length === 0)
-//         return res.status(401).json({ message: "Invalid credentials" });
+    if (!match) {
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
 
-//       const admin = rows[0];
+    const token = jwt.sign(
+      { id: admin.id, role: "admin" },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
 
-//       const isMatch = await bcrypt.compare(password, admin.password);
-//       if (!isMatch)
-//         return res.status(401).json({ message: "Invalid credentials" });
+    return res.json({ token });
 
-//       const token = jwt.sign(
-//         { id: admin.id, role: "admin" },
-//         process.env.JWT_SECRET,
-//         { expiresIn: "1d" }
-//       );
-
-//       res.json({
-//         token,
-//         admin: {
-//           id: admin.id,
-//           email: admin.email,
-//         },
-//       });
-//     }
-//   );
-// });
-
-
-// router.post("/forgot-password", (req, res) => {
-//   const { email } = req.body;
-
-//   if (!email)
-//     return res.status(400).json({ message: "Email required" });
-
-//   db.promise().query(
-//     "SELECT * FROM admins WHERE email=?",
-//     [email],
-//     (err, result) => {
-//       if (err) return res.status(500).json(err);
-
-//       if (result.length === 0)
-//         return res.status(404).json({ message: "Admin not found" });
-
-//       const token = require("crypto").randomBytes(32).toString("hex");
-//       const expiry = Date.now() + 1000 * 60 * 15; // ⏱ 15 mins
-
-//       db.promise().query(
-//         "UPDATE admins SET reset_token=?, reset_token_expiry=? WHERE email=?",
-//         [token, expiry, email]
-//       );
-
-//       /* 🔗 FRONTEND LINK */
-//       const resetLink = `http://localhost:5173/admin-reset-password/${token}`;
-
-//       console.log("🔗 RESET LINK:", resetLink);
-
-//       // 👉 production me yaha EMAIL bhejna (nodemailer)
-//       res.json({
-//         message: "Password reset link sent",
-//         resetLink // dev only
-//       });
-//     }
-//   );
-// });
+  } catch (err) {
+    console.error("LOGIN ERROR:", err.message);
+    return res.status(500).json({ message: "DB timeout or error" });
+  }
+});
 
 
-// router.post("/reset-password/:token", async (req, res) => {
-//   const { token } = req.params;
-//   const { password } = req.body;
+/* =====================
+   ADMIN LOGOUT
+===================== */
+router.post("/logout", (req, res) => {
+  const auth = req.headers.authorization || "";
+  if (auth.startsWith("Bearer ")) {
+    try {
+      const decoded = jwt.verify(auth.split(" ")[1], process.env.JWT_SECRET);
 
-//   if (!password)
-//     return res.status(400).json({ message: "Password required" });
+      db.query(
+        `INSERT INTO admin_audit_logs
+         (admin_id, entity, action, description, ip_address)
+         VALUES (?, 'admin', 'logout', 'Admin logged out', ?)`,
+        [decoded.id, req.ip]
+      );
+    } catch {}
+  }
 
-//   db.promise().query(
-//     "SELECT * FROM admins WHERE reset_token=? AND reset_token_expiry > ?",
-//     [token, Date.now()],
-//     async (err, result) => {
-//       if (err) return res.status(500).json(err);
+  res.json({ success: true });
+});
 
-//       if (result.length === 0)
-//         return res.status(400).json({ message: "Invalid or expired token" });
-
-//       const hashed = await bcrypt.hash(password, 10);
-
-//       db.promise().query(
-//         `UPDATE admins 
-//          SET password=?, reset_token=NULL, reset_token_expiry=NULL 
-//          WHERE id=?`,
-//         [hashed, result[0].id]
-//       );
-
-//       res.json({ message: "Password reset successful" });
-//     }
-//   );
-// });
-
-
-// router.post("/login", async (req, res) => {
-//   const { email, password } = req.body;
-
-//   db.promise().query(
-//     "SELECT * FROM admins WHERE email=?",
-//     [email],
-//     async (err, result) => {
-//       if (err) return res.status(500).json({ message: "DB error" });
-
-//       if (result.length === 0) {
-//         logAdminAction({
-//           adminId: null,
-//           action: "FAILED_LOGIN",
-//           description: `Invalid email: ${email}`,
-//           req
-//         });
-//         return res.status(401).json({ message: "Invalid credentials" });
-//       }
-
-//       const admin = result[0];
-//       const match = await bcrypt.compare(password, admin.password);
-//       if (!match) {
-//         logAdminAction({
-//           adminId: admin.id,
-//           action: "FAILED_LOGIN",
-//           description: "Wrong password",
-//           req
-//         });
-//         return res.status(401).json({ message: "Invalid credentials" });
-//       }
-
-//       logAdminAction({
-//         adminId: admin.id,
-//         action: "LOGIN",
-//         description: "Admin logged in",
-//         req
-//       });
-
-//       const token = jwt.sign(
-//         { id: admin.id, role: "admin" },
-//         process.env.JWT_SECRET,
-//         { expiresIn: "1d" }
-//       );
-
-//       res.json({ token });
-//     }
-//   );
-// });
+app.get("/api/health/db", async (req, res) => {
+  try {
+    await db.query("SELECT 1");
+    res.json({ db: "OK" });
+  } catch (err) {
+    res.status(500).json({ db: "DOWN" });
+  }
+});
 
 
-// module.exports = router;
+module.exports = router;

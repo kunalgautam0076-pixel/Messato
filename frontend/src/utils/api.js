@@ -1,19 +1,3 @@
-// // src/utils/api.js
-// const BASE_URL = "http://localhost:5000";
-
-// export const fetchNearbyVendors = async (lat, lng) => {
-//   const res = await fetch(
-//     `${BASE_URL}/vendors/nearby?lat=${lat}&lng=${lng}`
-//   );
-
-//   if (!res.ok) {
-//     throw new Error("Failed to fetch vendors");
-//   }
-
-//   return res.json();
-// };
-
-
 import axios from "axios";
 
 const API = axios.create({
@@ -21,26 +5,21 @@ const API = axios.create({
   withCredentials: true,
 });
 
-/* ============================
-   🔐 ATTACH TOKEN AUTOMATICALLY
-============================ */
-API.interceptors.request.use(
-  (config) => {
-    const adminToken = localStorage.getItem("adminToken");
-    const vendorToken = localStorage.getItem("vendorToken");
-    const userToken = localStorage.getItem("token");
+// Attach token automatically
+API.interceptors.request.use((config) => {
+  const adminToken = localStorage.getItem("adminToken");
+  const token = localStorage.getItem("token");
+  const vendorToken = localStorage.getItem("vendorToken"); // ✅ ADD THIS
 
-    if (adminToken) {
-      config.headers.Authorization = `Bearer ${adminToken}`;
-    } else if (vendorToken) {
-      config.headers.Authorization = `Bearer ${vendorToken}`;
-    } else if (userToken) {
-      config.headers.Authorization = `Bearer ${userToken}`;
-    }
+  if (adminToken) {
+    config.headers.Authorization = `Bearer ${adminToken}`;
+  } else if (vendorToken) {  // ✅ ADD THIS BLOCK
+    config.headers.Authorization = `Bearer ${vendorToken}`;
+  } else if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
 
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+  return config;
+});
 
 export default API;

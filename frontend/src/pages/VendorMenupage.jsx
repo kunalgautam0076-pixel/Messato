@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
-import axios from "axios";
+import {  useState } from "react";
+// import axios from "axios";
 import "./VendorMenuPage.css";
+import API from "../utils/api";   // adjust path if needed
+
 
 const VendorMenuPage = () => {
   const [activeTab, setActiveTab] = useState("breakfast");
@@ -60,6 +62,7 @@ const VendorMenuPage = () => {
 
     return `${lat}, ${lng}`;
   } catch (err) {
+    console.error("Error getting location name:", err);
     return `${lat}, ${lng}`;
   }
 };
@@ -69,60 +72,36 @@ const VendorMenuPage = () => {
   /* ================= FETCH MENU ================= */
 
   
- const fetchMenu = async () => {
+const fetchMenu = async () => {
   try {
-    const token = localStorage.getItem("vendorToken");
+    const res = await API.get("/vendor/menu");
 
-    if (!token) {
-      console.warn("Vendor token missing");
-      return;
-    }
-
-    const res = await axios.get(
-      "http://localhost:5000/api/vendor/menu",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    const normalized = (Array.isArray(res.data) ? res.data : []).map(
-      (item) => ({
-        ...item,
-        latitude:
-          item.latitude ??
-          item.lat ??
-          item.vendor_latitude ??
-          "",
-        longitude:
-          item.longitude ??
-          item.lng ??
-          item.vendor_longitude ??
-          "",
-      })
-    );
+    const normalized = (Array.isArray(res.data) ? res.data : []).map((item) => ({
+      ...item,
+      latitude: item.latitude ?? item.lat ?? "",
+      longitude: item.longitude ?? item.lng ?? "",
+    }));
 
     setMenuList(normalized);
 
     const locMap = {};
     for (let item of normalized) {
       if (item.latitude && item.longitude) {
-        locMap[item.id] = await getLocationName(
-          item.latitude,
-          item.longitude
-        );
+        locMap[item.id] = await getLocationName(item.latitude, item.longitude);
       }
     }
     setLocationNames(locMap);
   } catch (err) {
-    console.error("FETCH MENU ERROR:", err.response || err);
+    console.error("FETCH MENU ERROR:", err);
   }
 };
 
-  useEffect(() => {
-    fetchMenu();
-  }, []);
+
+//  useEffect(() => {
+//   fetchMenu();
+// }, []);
+fetchMenu(); // ✅ CALLING DIRECTLY TO AVOID ASYNC ISSUES IN useEffect
+
 
   /* ================= HANDLERS ================= */
   const handleChange = (e) => {
@@ -154,7 +133,8 @@ const VendorMenuPage = () => {
   const saveMenuItem = async () => {
   try {
     // 🔐 TOKEN CHECK (VERY IMPORTANT)
-    const token = localStorage.getItem("vendorToken");
+   const token = localStorage.getItem("token");
+
 
     if (!token) {
       alert("Session expired. Please login again.");
@@ -177,8 +157,8 @@ const VendorMenuPage = () => {
 
     // ✏️ UPDATE MENU
     if (isEditing) {
-      await axios.put(
-        `http://localhost:5000/api/vendor/menu/${editId}`,
+      await API.put(
+        `/vendor/menu/${editId}`,
         formData,
         {
           headers: {
@@ -189,8 +169,8 @@ const VendorMenuPage = () => {
     }
     // ➕ ADD MENU
     else {
-      await axios.post(
-        "http://localhost:5000/api/vendor/menu",
+      await API.post(
+        "/vendor/menu",
         formData,
         {
           headers: {
@@ -232,10 +212,11 @@ const VendorMenuPage = () => {
   /* ================= DELETE ================= */
   const deleteMenu = async (id) => {
     try {
-      const token = localStorage.getItem("vendorToken");
+    const token = localStorage.getItem("token");
 
-await axios.delete(
-  `http://localhost:5000/api/vendor/menu/${id}`,
+
+await API.delete(
+  `/vendor/menu/${id}`,
   {
     headers: {
       Authorization: `Bearer ${token}`,
@@ -265,6 +246,8 @@ await axios.delete(
     setImageFile(null);
     setPreview(null);
   };
+
+  
 
   // ✅ safe filter
   const filteredMenu = menuList.filter(

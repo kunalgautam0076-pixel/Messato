@@ -58,7 +58,7 @@ router.get("/", (req, res) => {
   }
 
   /* 🔢 TOTAL COUNT */
-  db.promise().query(
+  db.query(
     `SELECT COUNT(*) AS total ${baseQuery}`,
     values,
     (err, countResult) => {
@@ -71,7 +71,7 @@ router.get("/", (req, res) => {
       const totalPages = Math.ceil(total / limit);
 
       /* 📦 DATA */
-      db.promise().query(
+      db.query(
         `
         SELECT
           o.id,
@@ -112,7 +112,7 @@ router.get("/", (req, res) => {
    ✅ VENDOR ACCEPT ORDER
 =============================== */
 router.put("/:id/accept", (req, res) => {
-  db.promise().query(
+  db.query(
     `UPDATE orders SET status='Accepted' WHERE id=? AND payment_status='Paid'`,
     [req.params.id],
     (err) => {
@@ -127,7 +127,7 @@ router.put("/:id/accept", (req, res) => {
    🚚 DELIVER ORDER
 =============================== */
 router.put("/:id/deliver", (req, res) => {
-  db.promise().query(
+  db.query(
     `UPDATE orders SET status='Delivered' WHERE id=?`,
     [req.params.id],
     (err) => {
@@ -150,7 +150,7 @@ router.put("/:id/cancel", (req, res) => {
     });
   }
 
-  db.promise().query(
+  db.query(
     `UPDATE orders SET status='Cancelled', cancel_reason=? WHERE id=?`,
     [reason.trim(), req.params.id],
     (err) => {

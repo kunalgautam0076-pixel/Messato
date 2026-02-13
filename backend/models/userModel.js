@@ -4,7 +4,7 @@ const db = require("../config/db");
 exports.findUserByEmail = (email, callback) => {
   const sql = "SELECT * FROM users WHERE email = ?";
 
-  db.promise().query(sql, [email], (err, results) => {
+  db.query(sql, [email], (err, results) => {
     if (err) return callback(err, null);
 
     // MySQL returns array
@@ -19,7 +19,7 @@ exports.createUser = (data, callback) => {
     VALUES (?, ?, ?, ?)
   `;
 
-  db.promise().query(sql, data, (err, result) => {
+  db.query(sql, data, (err, result) => {
     if (err) return callback(err, null);
 
     callback(null, {

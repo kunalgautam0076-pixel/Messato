@@ -5,7 +5,7 @@ import CartProvider from "./components/cartProviser";
 import Landing from "./pages/landing";
 import UserAuth from "./pages/UserAuth";
 import UserLogin from "./pages/userLogin";
-import UserSignup from "./pages/UserSignup";
+import UserSignup from "./pages/userSignup";
 import UserDashboard from "./pages/userDashboard";
 import Profile from "./pages/profile";
 import TiffinDashboard from "./pages/TiffinDashboard";
@@ -28,6 +28,7 @@ import VendorLiveTrackingPage from "./pages/VendorLiveTrackingPage";
 import VendorPaymentsPage from "./pages/VendorPaymentsPage";
 import VendorShopProfilePage from "./pages/VendorShopProfilePage";
 import VendorOtpDeliveryPage from "./pages/VendorOtpDeliveryPage";
+import VendorReports from "./pages/VendorReports";
 // import { LoadScript } from "@react-google-maps/api";
 /* ================= ROUTES ================= */
 import PublicRoute from "./routes/PublicRoute";
@@ -83,6 +84,8 @@ function App() {
 
         {/* ================= VENDOR ROUTES ================= */}
         <Route path="/vendor-auth" element={<VendorAuth />} />
+       
+
 
         <Route
           path="/vendor-dashboard"
@@ -100,6 +103,7 @@ function App() {
           <Route path="payments" element={<VendorPaymentsPage />} />
           <Route path="shop-profile" element={<VendorShopProfilePage />} />
           <Route path="otp-delivery" element={<VendorOtpDeliveryPage />} />
+          <Route path="reports" element={<VendorReports />} />
         </Route>
 
       </Routes>

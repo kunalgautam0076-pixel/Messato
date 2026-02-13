@@ -1,9 +1,11 @@
+
+
 const express = require("express");
 const router = express.Router();
+
 const vendorController = require("../controllers/vendorController");
 const upload = require("../middleware/upload");
-const verifyVendor = require("../middleware/verifyVendor");
-
+const verifyToken = require("../middleware/verifytoken"); // ✅ universal middleware
 
 /* =======================
    AUTH ROUTES
@@ -11,60 +13,52 @@ const verifyVendor = require("../middleware/verifyVendor");
 router.post("/signup", vendorController.vendorSignup);
 router.post("/login", vendorController.vendorLogin);
 
-// dashboard should be protected
-router.get("/dashboard", verifyVendor, vendorController.vendorDashboard);
+/* =======================
+   DASHBOARD (PROTECTED)
+======================= */
+router.get("/dashboard", verifyToken, vendorController.vendorDashboard);
 
 /* =======================
-   MENU ROUTES  ✅ FIXED
+   MENU ROUTES (PROTECTED)
 ======================= */
+router.post("/menu", verifyToken, upload.single("image"), vendorController.addMenu);
+router.get("/menu", verifyToken, vendorController.getVendorMenu);
+router.put("/menu/:id", verifyToken, upload.single("image"), vendorController.updateMenu);
+router.delete("/menu/:id", verifyToken, vendorController.deleteMenu);
 
+/* =======================
+   ORDER ROUTES (PROTECTED)
+======================= */
+router.get("/orders", verifyToken, vendorController.getVendorOrders);
+router.put("/orders/:id", verifyToken, vendorController.updateOrderStatus);
+router.delete("/orders/:id", verifyToken, vendorController.deleteOrder);
 
-// MENU ROUTES (JWT PROTECTED)
-router.post("/menu", verifyVendor, upload.single("image"), vendorController.addMenu);
-router.get("/menu", verifyVendor, vendorController.getVendorMenu);
-router.put("/menu/:id", verifyVendor, upload.single("image"), vendorController.updateMenu);
-router.delete("/menu/:id", verifyVendor, vendorController.deleteMenu);
-
-
-// 🔐 GET vendor menu (PROTECTED)
-router.get("/menu", verifyVendor, vendorController.getVendorMenu);
-
-// 🔐 ADD menu
-router.post(
-  "/menu",
-  verifyVendor,
-  upload.single("image"),
-  vendorController.addMenu
-);
-
-// 🔐 UPDATE menu
-router.put(
-  "/menu/:id",
-  verifyVendor,
-  upload.single("image"),
-  vendorController.updateMenu
-);
-
-// 🔐 DELETE menu
-router.delete(
-  "/menu/:id",
-  verifyVendor,
-  vendorController.deleteMenu
+/* =======================
+   PAYMENTS ROUTE (PROTECTED)
+======================= */
+router.get(
+  "/payments",
+  verifyToken,
+  vendorController.getVendorPayments
 );
 
 /* =======================
-   VENDOR ORDER ROUTES
+   REPORTS ROUTE (PROTECTED)
 ======================= */
-router.get("/orders", verifyVendor, vendorController.getVendorOrders);
-router.put("/orders/:id", verifyVendor, vendorController.updateOrderStatus);
-router.delete("/orders/:id", verifyVendor, vendorController.deleteOrder);
+router.get(
+  "/reports",
+  verifyToken,
+  vendorController.getVendorReports
+);
 
-/* =================================================
-   SAVE / UPDATE VENDOR PROFILE  ✅
-================================================= */
+
+
+/* =======================
+   PROFILE SAVE (PROTECTED)
+======================= */
 router.post(
   "/profile",
-  verifyVendor,
+  verifyToken,
   upload.fields([
     { name: "profileImage", maxCount: 1 },
     { name: "fssaiCert", maxCount: 1 },
@@ -76,32 +70,6 @@ router.post(
   vendorController.saveVendorProfile
 );
 
-/* =======================
-   NEARBY VENDORS
-======================= */
-router.get("/nearby", async (req, res) => {
-  try {
-    const { lat, lng } = req.query;
-
-    const [rows] = await db.execute(`
-      SELECT *,
-      (6371 * acos(
-        cos(radians(${lat})) *
-        cos(radians(latitude)) *
-        cos(radians(longitude) - radians(${lng})) +
-        sin(radians(${lat})) *
-        sin(radians(latitude))
-      )) AS distance
-      FROM vendors
-      HAVING distance <= 1
-    `);
-
-    res.json(rows);
-  } catch (err) {
-    console.error("Nearby vendors error:", err);
-    res.status(500).json({ message: "Server error" });
-  }
-});
 
 
 module.exports = router;

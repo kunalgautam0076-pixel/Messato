@@ -26,6 +26,7 @@ const locationRoutes = require("./routes/locationRoutes");
 const menuRoutes = require("./routes/menuRoutes");
 const adminVendors = require("./routes/adminVendors");
 const billRoutes = require("./routes/billRoutes");
+const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 
@@ -133,6 +134,9 @@ app.use("/uploads", express.static("uploads"));
 app.use("/api", require("./routes/otpRoutes"));
 app.use("/api/notifications", require("./routes/notificationRoutes"));
 app.use("/api/map", require("./routes/mapRoutes"));
+app.use("/api", authRoutes);
+app.use("/api", require("./routes/authRoutes"));
+
 
 /* ===== ADMIN ROUTES ===== */
 app.use("/api/admin/auth", require("./routes/adminAuth.routes"));
@@ -200,7 +204,7 @@ server.listen(PORT, () => {
 ========================= */
 app.get("/api/health/db", async (req, res) => {
   try {
-    await db.promise().query("SELECT 1");
+    await db.query("SELECT 1");
     res.json({ status: "OK", db: "CONNECTED" });
   } catch (err) {
     console.error("DB HEALTH ERROR:", err.message);

@@ -24,7 +24,7 @@ const allItems = [
 
 (async () => {
   for (const item of allItems) {
-    await db.promise().query(
+    await db.query(
       `INSERT INTO vendor_items
        (vendor_id, name, price, image, cuisine, rating, time)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
