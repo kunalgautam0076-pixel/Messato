@@ -1,11 +1,11 @@
-
-
 const express = require("express");
 const router = express.Router();
 
+const db = require("../config/db"); // ✅ THIS WAS MISSING
 const vendorController = require("../controllers/vendorController");
 const upload = require("../middleware/upload");
-const verifyToken = require("../middleware/verifytoken"); // ✅ universal middleware
+const verifyToken = require("../middleware/verifytoken");
+const checkVendorApproved = require("../middleware/checkVendorApproved");
 
 /* =======================
    AUTH ROUTES
@@ -13,48 +13,123 @@ const verifyToken = require("../middleware/verifytoken"); // ✅ universal middl
 router.post("/signup", vendorController.vendorSignup);
 router.post("/login", vendorController.vendorLogin);
 
+
+/* =======================
+   STATUS CHECK (IMPORTANT)
+======================= */
+router.get("/status", verifyToken, async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      "SELECT status, reject_reason FROM vendors WHERE vendor_id = ?",
+      [req.auth.id]
+    );
+
+    if (!rows.length) {
+      return res.status(404).json({ message: "Vendor not found" });
+    }
+
+    res.json(rows[0]);
+  } catch (err) {
+    console.error("STATUS ERROR:", err);
+    res.status(500).json({ message: "Failed to fetch status" });
+  }
+});
+
+
 /* =======================
    DASHBOARD (PROTECTED)
 ======================= */
-router.get("/dashboard", verifyToken, vendorController.vendorDashboard);
+router.get(
+  "/dashboard",
+  verifyToken,
+  checkVendorApproved,
+  vendorController.vendorDashboard
+);
+
 
 /* =======================
-   MENU ROUTES (PROTECTED)
+   MENU ROUTES (APPROVED ONLY)
 ======================= */
-router.post("/menu", verifyToken, upload.single("image"), vendorController.addMenu);
-router.get("/menu", verifyToken, vendorController.getVendorMenu);
-router.put("/menu/:id", verifyToken, upload.single("image"), vendorController.updateMenu);
-router.delete("/menu/:id", verifyToken, vendorController.deleteMenu);
+router.post(
+  "/menu",
+  verifyToken,
+  checkVendorApproved,
+  upload.single("image"),
+  vendorController.addMenu
+);
+
+router.get(
+  "/menu",
+  verifyToken,
+  checkVendorApproved,
+  vendorController.getVendorMenu
+);
+
+router.put(
+  "/menu/:id",
+  verifyToken,
+  checkVendorApproved,
+  upload.single("image"),
+  vendorController.updateMenu
+);
+
+router.delete(
+  "/menu/:id",
+  verifyToken,
+  checkVendorApproved,
+  vendorController.deleteMenu
+);
+
 
 /* =======================
-   ORDER ROUTES (PROTECTED)
+   ORDER ROUTES (APPROVED ONLY)
 ======================= */
-router.get("/orders", verifyToken, vendorController.getVendorOrders);
-router.put("/orders/:id", verifyToken, vendorController.updateOrderStatus);
-router.delete("/orders/:id", verifyToken, vendorController.deleteOrder);
+router.get(
+  "/orders",
+  verifyToken,
+  checkVendorApproved,
+  vendorController.getVendorOrders
+);
+
+router.put(
+  "/orders/:id",
+  verifyToken,
+  checkVendorApproved,
+  vendorController.updateOrderStatus
+);
+
+router.delete(
+  "/orders/:id",
+  verifyToken,
+  checkVendorApproved,
+  vendorController.deleteOrder
+);
+
 
 /* =======================
-   PAYMENTS ROUTE (PROTECTED)
+   PAYMENTS
 ======================= */
 router.get(
   "/payments",
   verifyToken,
+  checkVendorApproved,
   vendorController.getVendorPayments
 );
 
+
 /* =======================
-   REPORTS ROUTE (PROTECTED)
+   REPORTS
 ======================= */
 router.get(
   "/reports",
   verifyToken,
+  checkVendorApproved,
   vendorController.getVendorReports
 );
 
 
-
 /* =======================
-   PROFILE SAVE (PROTECTED)
+   PROFILE SAVE
 ======================= */
 router.post(
   "/profile",
@@ -69,6 +144,7 @@ router.post(
   ]),
   vendorController.saveVendorProfile
 );
+
 
 
 

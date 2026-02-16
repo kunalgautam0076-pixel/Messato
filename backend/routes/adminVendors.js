@@ -41,27 +41,32 @@ router.get("/", verifyUser("admin"), async (req, res) => {
     const like = `%${q}%`;
 
     const sql = `
-  SELECT 
-    v.vendor_id AS id,
-    vp.shop_name,
-    vp.owner_name,
-    vp.mobile AS phone,
-    vp.location,
-    v.status,
-    v.reject_reason,
-    COUNT(m.id) AS menu_count
-  FROM vendors v
-  LEFT JOIN vendor_profiles vp 
-    ON vp.vendor_id = v.vendor_id
-  LEFT JOIN menu m
-    ON m.vendor_id = v.vendor_id
-  WHERE 
-    vp.shop_name LIKE ?
-    OR vp.owner_name LIKE ?
-    OR vp.location LIKE ?
-  GROUP BY v.vendor_id
-  ORDER BY v.vendor_id DESC
+SELECT 
+  v.vendor_id AS id,
+  vp.shop_name,
+  vp.owner_name,
+  vp.mobile AS phone,
+  vp.location,
+  v.status,
+  v.reject_reason,
+  COUNT(DISTINCT m.id) AS menu_count,
+  COUNT(DISTINCT o.id) AS paid_orders
+FROM vendors v
+LEFT JOIN vendor_profiles vp 
+  ON vp.vendor_id = v.vendor_id
+LEFT JOIN menu m
+  ON m.vendor_id = v.vendor_id
+LEFT JOIN orders o
+  ON o.vendor_id = v.vendor_id 
+     AND o.payment_status = 'paid'
+WHERE 
+  vp.shop_name LIKE ?
+  OR vp.owner_name LIKE ?
+  OR vp.location LIKE ?
+GROUP BY v.vendor_id
+ORDER BY v.vendor_id DESC
 `;
+
 
 
     const [rows] = await db.query(sql, [like, like, like]);
@@ -171,6 +176,28 @@ router.post(
     }
   }
 );
+
+
+
+router.put("/:vendorId/documents/:docId/status", verifyUser("admin"), async (req, res) => {
+  const { status, reason } = req.body;
+
+  try {
+    await db.query(
+      `UPDATE vendor_documents 
+       SET status=?, reject_reason=?, verified_by=?, verified_at=NOW()
+       WHERE id=?`,
+      [status, status === "rejected" ? reason : null, req.user.id, req.params.docId]
+    );
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Update failed" });
+  }
+});
+
+
 
 /* =========================
    ✅ REAL STATUS UPDATE
@@ -372,6 +399,47 @@ router.get(
     }
   }
 );
+
+
+/* =========================
+   VENDOR REVENUE STATS
+========================= */
+router.get("/:id/stats", verifyUser("admin"), async (req, res) => {
+  try {
+    const vendorId = req.params.id;
+
+    const [rows] = await db.query(
+      `
+      SELECT 
+        COUNT(*) AS total_orders,
+        COALESCE(SUM(total_amount), 0) AS total_revenue
+      FROM orders
+      WHERE vendor_id = ?
+        AND payment_status = 'paid'
+      `,
+      [vendorId]
+    );
+
+    res.json(rows[0]);
+  } catch (err) {
+    console.error("❌ Vendor stats error:", err);
+    res.status(500).json({ message: "Failed to fetch vendor stats" });
+  }
+});
+
+router.get("/:id/documents", verifyUser("admin"), async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      "SELECT * FROM vendor_documents WHERE vendor_id=?",
+      [req.params.id]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json([]);
+  }
+});
+
 
 
 

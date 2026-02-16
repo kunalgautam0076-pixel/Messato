@@ -38,45 +38,51 @@ const VendorAuth = () => {
           phone,
           location,
           password,
-        },
-        { withCredentials: true }
+        }
       );
 
       alert(res.data.message);
       resetForm();
-      setIsSignup(false); // move to login
+      setIsSignup(false);
     } catch (err) {
       alert(err.response?.data?.message || "Signup failed");
     }
   };
 
   /* =========================
-     🔹 VENDOR LOGIN
+     🔹 VENDOR LOGIN (FIXED)
   ========================= */
- const handleVendorLogin = async () => {
-  try {
-    const res = await axios.post(
-      "http://localhost:5000/api/vendor/login",
-      { email, password },
-      { withCredentials: true }
-    );
+  const handleVendorLogin = async () => {
+    try {
+      const res = await axios.post(
+        "http://localhost:5000/api/vendor/login",
+        { email, password }
+      );
 
-    // ✅ ADD THIS (MAIN FIX)
-    if (res.data.token) {
-      localStorage.setItem("vendorToken", res.data.token);
+      if (res.data.success) {
+        // ✅ SAVE TOKEN
+        localStorage.setItem("vendorToken", res.data.token);
+
+        // ✅ SAVE FULL VENDOR OBJECT (IMPORTANT)
+        localStorage.setItem(
+          "vendor",
+          JSON.stringify(res.data.vendor)
+        );
+
+        // 🔥 Redirect directly to dashboard root
+        navigate("/vendor-dashboard");
+      }
+
+    } catch (err) {
+      console.error(err);
+      alert(err.response?.data?.message || "Login failed");
     }
-
-    alert(res.data.message);
-    navigate("/vendor-dashboard/home");
-  } catch (err) {
-    console.error(err);
-    alert(err.response?.data?.message || "Login failed");
-  }
-};
+  };
 
   return (
     <div className="vendor-auth-page">
       <div className={`vendor-container ${isSignup ? "slide" : ""}`}>
+
         {/* LEFT PANEL */}
         <div className="vendor-left">
           <h1>Messato</h1>

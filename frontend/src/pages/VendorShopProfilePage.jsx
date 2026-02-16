@@ -161,7 +161,7 @@ const VendorProfilePage = () => {
 
 const submitProfile = async () => {
   try {
-    const token = localStorage.getItem("vendorToken"); // ✅ token fetch
+    const token = localStorage.getItem("vendorToken");
 
     if (!token) {
       alert("Please login again");
@@ -188,14 +188,27 @@ const submitProfile = async () => {
 
     console.log("PROFILE SAVE RESPONSE:", res.data);
 
-    setPopup(true);
+    // 🔥 UPDATE LOCAL STORAGE STATUS
+    const vendor = JSON.parse(localStorage.getItem("vendor"));
 
+    localStorage.setItem(
+      "vendor",
+      JSON.stringify({
+        ...vendor,
+        status: "pending"
+      })
+    );
+
+    // 🔥 REDIRECT TO DASHBOARD ROOT
+    window.location.href = "/vendor-dashboard";
 
   } catch (err) {
     console.error("PROFILE SAVE ERROR:", err.response?.data || err.message);
     alert("Profile save failed");
   }
 };
+
+
 
 
 

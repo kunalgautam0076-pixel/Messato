@@ -21,14 +21,23 @@ const vendorSignup = async (req, res) => {
       password,
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Vendor registered successfully",
     });
 
   } catch (err) {
+
+    // ✅ HANDLE CUSTOM ERROR
+    if (err.code === "VENDOR_EXISTS") {
+      return res.status(400).json({
+        success: false,
+        message: "Vendor already exists with this email",
+      });
+    }
+
     console.error("❌ VENDOR SIGNUP ERROR:", err);
-    res.status(500).json({ message: "Signup failed" });
+    return res.status(500).json({ message: "Signup failed" });
   }
 };
 
@@ -63,6 +72,8 @@ const vendorLogin = async (req, res) => {
       vendor: {
         id: vendor.vendor_id,
         shopName: vendor.shop_name,
+        status: vendor.status,                // ✅ IMPORTANT
+        reject_reason: vendor.reject_reason,  // ✅ IMPORTANT
       },
     });
 
@@ -621,17 +632,8 @@ const deleteOrder = async (req, res) => {
    🔹 SAVE / UPDATE VENDOR SHOP PROFILE  ✅ NEW
 ================================================= */
 const saveVendorProfile = async (req, res) => {
-
-
-  console.log("========== VENDOR PROFILE API HIT ==========");
-  console.log("SESSION USER:", req.auth.id);
-  console.log("REQ BODY:", req.body);
-  console.log("REQ FILES:", req.files);
-
   try {
-   const vendorId = req.auth.id;
-
-
+    const vendorId = req.auth.id;
 
     if (!vendorId) {
       return res.status(401).json({ message: "Unauthorized" });
@@ -740,12 +742,25 @@ const saveVendorProfile = async (req, res) => {
 
     await db.query(sql, values);
 
-    res.json({ success: true, message: "Vendor profile saved successfully" });
+    // 🔥 IMPORTANT: Now make vendor pending
+    await db.query(
+      `UPDATE vendors 
+       SET status='pending', reject_reason=NULL 
+       WHERE vendor_id=?`,
+      [vendorId]
+    );
+
+    res.json({
+      success: true,
+      message: "Profile submitted successfully. Waiting for admin approval.",
+    });
+
   } catch (err) {
     console.error("❌ SAVE VENDOR PROFILE ERROR:", err);
     res.status(500).json({ message: "Failed to save vendor profile" });
   }
 };
+
 /* =================================================
    📊 GET VENDOR REPORTS
 ================================================= */
