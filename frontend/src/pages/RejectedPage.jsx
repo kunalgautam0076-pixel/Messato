@@ -1,14 +1,39 @@
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import "./RejectedPage.css";
+import Navbar from "../components/navbar";
+
 
 const RejectedPage = ({ reason }) => {
-  return (
-    <div className="status-page rejected">
-      <h2>❌ Profile Rejected</h2>
-      <p><strong>Reason:</strong> {reason}</p>
+  const navigate = useNavigate();
 
-      <Link to="/vendor-dashboard/shop-profile">
-        <button className="reapply-btn">Fix & Reapply</button>
-      </Link>
+  const handleReapply = () => {
+    navigate("/vendor-dashboard/shop-profile");
+  };
+
+  return (
+    <div>
+      <Navbar />
+    <div className="rejected-wrapper">
+      <div className="rejected-card">
+
+        <div className="rejected-icon">✖</div>
+
+        <h2>Profile Rejected</h2>
+
+        <p className="rejected-subtitle">
+          Unfortunately your profile did not meet our verification criteria.
+        </p>
+
+        <div className="rejected-reason">
+          <strong>Reason:</strong>
+          <p>{reason || "No reason provided by admin."}</p>
+        </div>
+
+        <button className="reapply-btn" onClick={handleReapply}>
+          Fix & Reapply
+        </button>
+        </div>
+      </div>
     </div>
   );
 };

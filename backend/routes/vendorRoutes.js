@@ -145,6 +145,62 @@ router.post(
   vendorController.saveVendorProfile
 );
 
+/* =======================
+   GET VENDOR PROFILE
+======================= */
+router.get(
+  "/profile",
+  verifyToken,
+  async (req, res) => {
+    try {
+      const [rows] = await db.query(
+        `SELECT * FROM vendor_profiles WHERE vendor_id=? LIMIT 1`,
+        [req.auth.id]
+      );
+
+      if (!rows.length) {
+        return res.json(null);
+      }
+
+      res.json(rows[0]);
+    } catch (err) {
+      console.error("PROFILE FETCH ERROR:", err);
+      res.status(500).json({ message: "Failed to fetch profile" });
+    }
+  }
+);
+
+
+const axios = require("axios");
+
+router.get("/reverse-geocode", async (req, res) => {
+  try {
+    const { lat, lng } = req.query;
+
+    const response = await axios.get(
+      `https://nominatim.openstreetmap.org/reverse`,
+      {
+        params: {
+          format: "json",
+          lat,
+          lon: lng,
+          "accept-language": "en",
+        },
+        headers: {
+          "User-Agent": "mess-app"
+        }
+      }
+    );
+
+    res.json(response.data);
+
+  } catch (error) {
+    console.error("Reverse geocode error:", error.message);
+    res.status(500).json({ message: "Failed to fetch location" });
+  }
+});
+
+
 
 
 

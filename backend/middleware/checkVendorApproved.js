@@ -4,7 +4,7 @@ const checkVendorApproved = async (req, res, next) => {
   try {
     const [rows] = await db.query(
       "SELECT status FROM vendors WHERE vendor_id=?",
-      [req.user.id]
+      [req.auth.id]
     );
 
     if (!rows.length) {

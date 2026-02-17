@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import Navbar from "../components/navbar";
 import VendorSideMenu from "./VendorSideMenu";
 import VendorShopProfilePage from "./VendorShopProfilePage";
 import UnderReviewPage from "./UnderReviewPage";
 import RejectedPage from "./RejectedPage";
-import { Outlet } from "react-router-dom";
 import API from "../utils/api";
 
 const VendorDashboard = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+
   const [vendor, setVendor] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -27,7 +28,6 @@ const VendorDashboard = () => {
     const parsedVendor = JSON.parse(storedVendor);
     setVendor(parsedVendor);
 
-    // 🔥 Always fetch latest status from backend
     const fetchStatus = async () => {
       try {
         const res = await API.get("/vendor/status");
@@ -41,7 +41,6 @@ const VendorDashboard = () => {
         localStorage.setItem("vendor", JSON.stringify(updatedVendor));
         setVendor(updatedVendor);
 
-        // 🔥 If newly approved → show notification
         if (
           parsedVendor.status !== "approved" &&
           res.data.status === "approved"
@@ -58,14 +57,13 @@ const VendorDashboard = () => {
 
     fetchStatus();
 
-    // 🔥 Auto check every 5 seconds (real-time feel)
     const interval = setInterval(fetchStatus, 5000);
-
     return () => clearInterval(interval);
 
   }, [navigate]);
 
-  if (loading || !vendor) return <div style={{ padding: 50 }}>Loading...</div>;
+  if (loading || !vendor)
+    return <div style={{ padding: 50 }}>Loading...</div>;
 
   /* ================================
      🔥 CORE LOGIC
@@ -83,6 +81,12 @@ const VendorDashboard = () => {
 
   // 3️⃣ REJECTED
   if (vendor.status === "rejected") {
+
+    // 🔥 If user clicks Reapply → allow shop profile route
+    if (location.pathname.includes("shop-profile")) {
+      return <VendorShopProfilePage />;
+    }
+
     return <RejectedPage reason={vendor.reject_reason} />;
   }
 

@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import API from "../utils/api";
+import "./UnderReviewPage.css";
+import Navbar from "../components/navbar";
 
 const UnderReviewPage = () => {
 
@@ -9,8 +11,6 @@ const UnderReviewPage = () => {
         const res = await API.get("/vendor/status");
 
         if (res.data.status === "approved") {
-
-          // 🔥 Update localStorage
           const vendor = JSON.parse(localStorage.getItem("vendor"));
 
           localStorage.setItem(
@@ -21,7 +21,6 @@ const UnderReviewPage = () => {
             })
           );
 
-          alert("🎉 Your profile has been approved!");
           window.location.reload();
         }
 
@@ -30,17 +29,32 @@ const UnderReviewPage = () => {
       }
     };
 
-    // Check every 5 seconds
     const interval = setInterval(checkStatus, 5000);
-
     return () => clearInterval(interval);
 
   }, []);
 
   return (
-    <div className="status-page">
-      <h2>⏳ Your profile is under review</h2>
-      <p>Please wait for admin approval.</p>
+    <div>
+    <Navbar /> 
+    <div className="status-wrapper">
+         
+      <div className="status-card glass">
+        <div className="loader-ring"></div>
+
+        <h2>Profile Under Review</h2>
+        <p>
+          Our team is reviewing your shop details and documents.
+          <br />
+          This usually takes 24–48 hours.
+        </p>
+
+        <div className="status-footer">
+          <span className="pulse-dot"></span>
+          Checking approval status automatically...
+        </div>
+      </div>
+    </div>
     </div>
   );
 };
