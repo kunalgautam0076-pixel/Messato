@@ -1,234 +1,255 @@
 import { useNavigate } from "react-router-dom";
-import "./CartPage.css";
 import { useCart } from "../components/useCart";
 import Navbar from "../components/navbar";
+import "./CartPage.css";
+import { useState, useEffect, useMemo } from "react";
 
 const CartPage = () => {
   const navigate = useNavigate();
-  const { cart, updateQty, clearCart } = useCart();
+  const { cart, updateQty } = useCart();
 
+  const [details, setDetails] = useState([]);
+  const [loadingDetails, setLoadingDetails] = useState(false);
+  const [bill, setBill] = useState(null);
+
+  const token = localStorage.getItem("token");
   const location = JSON.parse(localStorage.getItem("USER_LOCATION") || "{}");
 
-  /* ✅ SAFE MEAL TIMES (FILTER UNDEFINED) */
-  const mealTimes = [
-    ...new Set(
-      cart
-        .map(item => item.meal_time)
-        .filter(Boolean) // 🔥 remove undefined/null
-    ),
-  ];
+  const meal_time = (cart[0]?.meal_time || "breakfast").toLowerCase();
 
-  const total = cart.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0
-  );
+  /* ================= SAFE FETCH HELPER ================= */
 
-// const handleContinue = async () => {
-//   if (!cart.length) return;
+  const safeFetch = async (url, options) => {
+    try {
+      const res = await fetch(url, options);
 
-//   const token = localStorage.getItem("token");
-//   const location = JSON.parse(localStorage.getItem("USER_LOCATION") || "{}");
+      if (!res.ok) {
+        const text = await res.text();
+        console.error("API ERROR:", text);
+        return null;
+      }
 
-//   try {
-//     const res = await fetch("http://localhost:5000/api/orders", {
-//       method: "POST",
-//       headers: {
-//         "Content-Type": "application/json",
-//         Authorization: `Bearer ${token}`,
-//       },
-//       body: JSON.stringify({
-//         items: cart,
-//         delivery_address: location.address,
-//         total_amount: total,
-//       }),
-//     });
-
-//     if (!res.ok) throw new Error("Order failed");
-
-//     await res.json(); // just consume response
-
-//     clearCart();
-//     navigate("/my-orders");
-
-//   } catch (err) {
-//     alert("Failed to place order");
-//     console.error(err);
-//   }
-// };
-const handleContinue = async () => {
-  if (!cart.length) {
-    alert("Cart is empty");
-    return;
-  }
-
-  // derive meal_time safely from cart
-  const meal_time = cart[0]?.meal_time;
-
-  if (!meal_time) {
-    alert("Meal time missing");
-    return;
-  }
-
-  try {
-    const res = await fetch("http://localhost:5000/api/orders/place", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-      },
-      body: JSON.stringify({
-        cart: cart,                         // ✅ REQUIRED
-        total_amount: total,               // ✅ REQUIRED
-        meal_time: meal_time,              // ✅ REQUIRED
-        address: location.address,          // ✅ REQUIRED
-        payment_method: "COD",
-        order_type: "One-Time"
-      }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      alert(data.message);
-      return;
+      return await res.json();
+    } catch (err) {
+      console.error("FETCH ERROR:", err);
+      return null;
     }
+  };
 
-    clearCart();
-    navigate("/my-orders");
+  /* ================= FETCH ITEM DETAILS ================= */
 
-  } catch (err) {
-    console.error("Order error:", err);
-    alert("Something went wrong");
+  useEffect(() => {
+    if (!cart.length) return;
+
+    const fetchDetails = async () => {
+      setLoadingDetails(true);
+
+      const data = await safeFetch(
+        "http://localhost:5000/api/menu/cart-details",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids: cart.map((i) => i.id) }),
+        }
+      );
+
+      if (data) setDetails(data);
+      setLoadingDetails(false);
+    };
+
+    fetchDetails();
+  }, [cart]);
+
+  /* ================= BILL PREVIEW ================= */
+
+  useEffect(() => {
+    if (!cart.length || !token) return;
+
+    const getBill = async () => {
+      const data = await safeFetch(
+        "http://localhost:5000/api/orders/bill-preview",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ cart }),
+        }
+      );
+      
+console.log("BILL DATA =", data);
+
+      if (data) setBill(data);
+    };
+
+    getBill();
+  }, [cart, token]);
+
+  /* ================= MERGE CART + DB ================= */
+
+  const mergedCart = useMemo(() => {
+    return cart.map((cartItem) => {
+      const dbItem = details.find((d) => d.id === cartItem.id);
+      return { ...cartItem, ...(dbItem || {}) };
+    });
+  }, [cart, details]);
+
+  const grandTotal = bill?.grandTotal || 0;
+
+  /* ================= EMPTY ================= */
+
+  if (!cart.length) {
+    return (
+      <>
+        <Navbar />
+        <div className="empty-cart-page">Your cart is empty 🛒</div>
+      </>
+    );
   }
-};
-  
 
-
+  /* ================= UI ================= */
 
   return (
     <>
       <Navbar />
 
-      <div className="cart-page">
-        <h1 className="cart-title">Your Cart</h1>
+      <div className="checkout-container">
 
-        {/* 🟡 EMPTY CART */}
-        {cart.length === 0 ? (
-          <div className="empty-cart">
-            <h2>Your cart is empty 🛒</h2>
-            <p>Add items from Breakfast, Lunch or Dinner</p>
-          </div>
-        ) : (
-          <>
-            <div className="cart-wrapper">
-              {/* 🛒 CART ITEMS */}
-              <div className="cart-list">
-                {cart.map((item, index) => {
-                  const meal = item.meal_time || "Unknown";
+        {/* LEFT */}
+        <div className="checkout-left">
 
-                  return (
-                    <div
-                      key={item.id}
-                      className="cart-item animate-in"
-                      style={{ animationDelay: `${index * 0.08}s` }}
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="cart-img"
-                      />
-
-                      <div className="cart-info">
-                        <h4 className="item-name">{item.name}</h4>
-
-                        {/* ✅ MEAL BADGE (SAFE) */}
-                        <span
-                          className={`meal-pill ${meal.toLowerCase()}`}
-                        >
-                          {meal}
-                        </span>
-
-                        <strong className="price">₹{item.price}</strong>
-                      </div>
-
-                      <div className="qty">
-                        <button onClick={() => updateQty(item.id, "dec")}>
-                          −
-                        </button>
-                        <span>{item.quantity}</span>
-                        <button onClick={() => updateQty(item.id, "inc")}>
-                          +
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* 📦 ORDER SUMMARY */}
-              <div className="summary-card animate-in">
-                <h3>Order Summary</h3>
-
-                <div className="summary-row">
-                  <span>Total items</span>
-                  <span>{cart.length}</span>
-                </div>
-
-                <div className="summary-row">
-                  <span>Subtotal</span>
-                  <span>₹{total}</span>
-                </div>
-
-                <p className="summary-note">
-                  Taxes & charges will be calculated at checkout
-                </p>
-              </div>
-
-              {/* 📍 DELIVERY DETAILS */}
-              <div className="delivery-card animate-in">
-                <h3>Delivery Details</h3>
-
-                <div className="delivery-row">
-                  <span>📍 Address</span>
-                  <p>{location.address || "Location not set"}</p>
-                </div>
-
-                <div className="delivery-row">
-                  <span>🍽 Meal time</span>
-
-                  {mealTimes.length === 0 ? (
-                    <p className="muted">Not specified</p>
-                  ) : mealTimes.length === 1 ? (
-                    <p>{mealTimes[0]}</p>
-                  ) : (
-                    <div className="meal-tags">
-                      {mealTimes.map(mt => (
-                        <span
-                          key={mt}
-                          className={`meal-tag ${mt.toLowerCase()}`}
-                        >
-                          {mt}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* 🔵 STICKY CHECKOUT BAR */}
-            <div className="checkout-bar">
-              <div className="checkout-total">
-                <span>Total</span>
-                <strong>₹{total}</strong>
-              </div>
-
-              <button className="checkout-btn" onClick={handleContinue}>
-                Continue
+          {/* ADDRESS */}
+          <div className="section-card address-card">
+            <div className="address-top">
+              <h3>Deliver to</h3>
+              <button onClick={() => navigate("/select-location")}>
+                Change
               </button>
             </div>
-          </>
+            <p>{location?.address || "No address selected"}</p>
+          </div>
+
+          {/* ITEMS */}
+          <div className="section-card">
+            <h3>Your Items</h3>
+
+            {loadingDetails ? (
+              <p>Loading items...</p>
+            ) : (
+              mergedCart.map((item) => (
+                <div key={item.id} className="cart-item-row">
+
+                  <img
+                    src={item.image || "/placeholder.png"}
+                    alt={item.name}
+                  />
+
+                  <div className="item-info">
+                    <h4>{item.name}</h4>
+                    <p className="vendor">{item.vendor_name}</p>
+
+  <div className="rating1">
+  <span className="rating-box">
+    {item.rating ?? 0} ★
+  </span>
+</div>
+
+
+
+                    <span className="price">₹{item.price}</span>
+                  </div>
+
+                  <div className="qty">
+                    <button onClick={() => updateQty(item.id, "dec")}>−</button>
+                    <span>{item.quantity}</span>
+                    <button onClick={() => updateQty(item.id, "inc")}>+</button>
+                  </div>
+
+                </div>
+              ))
+            )}
+          </div>
+
+        </div>
+
+        {/* RIGHT */}
+       <div className="checkout-right">
+
+  <div className="section-card bill-card">
+    <h3>Bill details</h3>
+
+    {/* ITEMS TOTAL */}
+    <div className="bill-row">
+      <div className="bill-left">
+        <span>Items total</span>
+        <span className="saved-badge">Saved ₹{bill?.saved || 0}</span>
+      </div>
+
+      <div className="bill-right">
+        {bill?.originalTotal && (
+          <span className="old-price">₹{bill.originalTotal}</span>
         )}
+        <span className="new-price">₹{bill?.itemTotal || 0}</span>
+      </div>
+    </div>
+
+    {/* DELIVERY */}
+    <div className="bill-row">
+      <div className="bill-left">
+        <span>🚚 Delivery charge</span>
+        <span className="info">i</span>
+      </div>
+      <span>₹{bill?.deliveryCharge ?? 0}</span>
+    </div>
+
+    {/* HANDLING */}
+    <div className="bill-row">
+      <div className="bill-left">
+        <span>🛍 Handling charge</span>
+        <span className="info">i</span>
+      </div>
+      <span>₹{bill?.handlingCharge ?? 0}</span>
+    </div>
+
+    {/* GST */}
+    <div className="bill-row">
+      <div className="bill-left">
+        <span>GST (5%)</span>
+      </div>
+      <span>₹{bill?.gst?.toFixed(2) || 0}</span>
+    </div>
+
+    <div className="bill-divider"></div>
+
+    {/* GRAND TOTAL */}
+    <div className="bill-total">
+      <span>Grand total</span>
+      <span>₹{grandTotal}</span>
+    </div>
+
+  </div>
+
+  <button
+    className="continue-btn"
+    disabled={!bill}
+    onClick={() =>
+      navigate("/payment", {
+        state: {
+          bill,
+          mergedCart,
+          address: location?.address,
+          meal_time
+        },
+      })
+    }
+  >
+    Proceed to Pay
+  </button>
+
+</div>
+
+
       </div>
     </>
   );

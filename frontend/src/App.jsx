@@ -1,5 +1,7 @@
 import { Routes, Route } from "react-router-dom";
-import CartProvider from "./components/cartProviser";
+// import { useLoadScript } from "@react-google-maps/api";
+import "leaflet/dist/leaflet.css";
+
 
 /* ================= USER PAGES ================= */
 import Landing from "./pages/landing";
@@ -28,83 +30,72 @@ import VendorLiveTrackingPage from "./pages/VendorLiveTrackingPage";
 import VendorPaymentsPage from "./pages/VendorPaymentsPage";
 import VendorShopProfilePage from "./pages/VendorShopProfilePage";
 import VendorOtpDeliveryPage from "./pages/VendorOtpDeliveryPage";
-// import { LoadScript } from "@react-google-maps/api";
+
 /* ================= ROUTES ================= */
 import PublicRoute from "./routes/PublicRoute";
 import ProtectedRoute from "./routes/ProtectedRoute";
-// const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
+
+
+
 function App() {
+ 
+
   return (
-    
-    <CartProvider>
-      <Routes>
+    <Routes>
 
-        {/* ================= USER ROUTES ================= */}
-        <Route path="/" element={<Landing />} />
-        <Route path="/landing" element={<Landing />} />
-        <Route path="/select-location" element={<SelectLocation />} />
-        <Route path="/user-auth" element={<UserAuth />} />
+      {/* USER ROUTES */}
+      <Route path="/" element={<Landing />} />
+      <Route path="/landing" element={<Landing />} />
+      <Route path="/select-location" element={<SelectLocation />} />
+      <Route path="/user-auth" element={<UserAuth />} />
 
-        <Route
-          path="/user-login"
-          element={
-            <PublicRoute>
-              <UserLogin />
-            </PublicRoute>
-          }
-        />
+      <Route
+        path="/user-login"
+        element={
+          <PublicRoute>
+            <UserLogin />
+          </PublicRoute>
+        }
+      />
 
-        <Route path="/user-signup" element={<UserSignup />} />
+      <Route path="/user-signup" element={<UserSignup />} />
 
-        <Route
-          path="/user-dashboard"
-          element={
-            <ProtectedRoute>
-              <UserDashboard />
-            </ProtectedRoute>
-          }
-        />
+      <Route
+        path="/user-dashboard"
+        element={
+          <ProtectedRoute>
+            <UserDashboard />
+          </ProtectedRoute>
+        }
+      />
 
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/find-tiffin" element={<TiffinDashboard />} />
-        <Route path="/my-orders" element={<MyOrders />} />
-        <Route path="/cart" element={<CartPage />} />
-        <Route path="/card-details/:id" element={<CardDetails />} />
-        <Route path="/payment" element={<Payment />} />
+      <Route path="/profile" element={<Profile />} />
+      <Route path="/find-tiffin" element={<TiffinDashboard />} />
+      <Route path="/my-orders" element={<MyOrders />} />
+      <Route path="/cart" element={<CartPage />} />
+      <Route path="/card-details/:id" element={<CardDetails />} />
 
-        {/* ✅ FIX: ADD THIS ROUTE */}
-        <Route path="/payment" element={<Payment />} />
+      <Route path="/payment" element={<Payment />} />
+      <Route path="/payment/:orderId" element={<Payment />} />
+      <Route path="/orders/:orderId" element={<OrderDetails />} />
 
-        {/* EXISTING ROUTES (UNCHANGED) */}
-        <Route path="/payment/:orderId" element={<Payment />} />
-        <Route path="/orders/:orderId" element={<OrderDetails />} />
+      <Route path="/logout" element={<Logout />} />
 
-        <Route path="/logout" element={<Logout />} />
+      {/* VENDOR ROUTES */}
+      <Route path="/vendor-auth" element={<VendorAuth />} />
 
-        {/* ================= VENDOR ROUTES ================= */}
-        <Route path="/vendor-auth" element={<VendorAuth />} />
+      <Route path="/vendor-dashboard" element={<VendorDashboard />}>
+        <Route path="home" element={<VendorDashboardHome />} />
+        <Route path="menu" element={<VendorMenuPage />} />
+        <Route path="orders" element={<VendorOrdersPage />} />
+        <Route path="subscriptions" element={<VendorSubscriptionsPage />} />
+        <Route path="live-tracking" element={<VendorLiveTrackingPage />} />
+        <Route path="payments" element={<VendorPaymentsPage />} />
+        <Route path="shop-profile" element={<VendorShopProfilePage />} />
+        <Route path="otp-delivery" element={<VendorOtpDeliveryPage />} />
+      </Route>
 
-        <Route
-          path="/vendor-dashboard"
-          element={
-              <VendorDashboard /> 
-          }
-        >
-          {/* ✅ DEFAULT DASHBOARD */}
-          <Route path="home" element={<VendorDashboardHome />} />
-
-          <Route path="menu" element={<VendorMenuPage />} />
-          <Route path="orders" element={<VendorOrdersPage />} />
-          <Route path="subscriptions" element={<VendorSubscriptionsPage />} />
-          <Route path="live-tracking" element={<VendorLiveTrackingPage />} />
-          <Route path="payments" element={<VendorPaymentsPage />} />
-          <Route path="shop-profile" element={<VendorShopProfilePage />} />
-          <Route path="otp-delivery" element={<VendorOtpDeliveryPage />} />
-        </Route>
-
-      </Routes>
-    </CartProvider>
-
+    </Routes>
   );
 }
 

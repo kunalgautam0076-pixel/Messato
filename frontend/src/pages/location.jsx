@@ -2,6 +2,8 @@ import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import "./location.css";
 
+const API = "http://localhost:5000";
+
 const SelectLocation = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
@@ -19,45 +21,21 @@ const SelectLocation = () => {
       async (pos) => {
         const { latitude, longitude } = pos.coords;
 
-        // ✅ ALWAYS VALID BASE LOCATION
         let address = "Current Location";
 
         try {
+          // ✅ USE YOUR BACKEND (not public nominatim)
           const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
-            {
-              headers: {
-                "User-Agent": "TiffinApp/1.0",
-              },
-            }
+            `${API}/api/location/reverse-geocode?lat=${latitude}&lng=${longitude}`
           );
 
           if (res.ok) {
             const data = await res.json();
             const addr = data.address || {};
 
-            // 🔥 BETTER PRIORITY ORDER
-            const landmark =
-              addr.amenity ||
-              addr.tourism ||
-              addr.shop ||
-              addr.office ||
-              "";
-
-            const building =
-              addr.building ||
-              addr.house_name ||
-              addr.house ||
-              "";
-
-            const road =
-              addr.road ||
-              addr.residential ||
-              "";
-
             const area =
-              addr.neighbourhood ||
               addr.suburb ||
+              addr.neighbourhood ||
               addr.village ||
               "";
 
@@ -68,44 +46,41 @@ const SelectLocation = () => {
               addr.state ||
               "";
 
-            address = [
-              landmark,
-              building,
-              road,
-              area,
-              city
-            ].filter(Boolean).join(", ");
+            address = [area, city].filter(Boolean).join(", ");
           }
         } catch (e) {
-          console.warn("Reverse geocode failed, using GPS only"+e);
+          console.warn("Reverse geocode failed → using GPS only", e);
         }
 
-        // ✅ SINGLE SOURCE OF TRUTH
         const locationData = {
           lat: latitude,
           lng: longitude,
           address,
-          isDetected: true, // 🔥 IMPORTANT FLAG
+          isDetected: true,
           timestamp: Date.now(),
         };
 
-        localStorage.setItem(
-          "USER_LOCATION",
-          JSON.stringify(locationData)
-        );
+        // ✅ SINGLE SOURCE OF TRUTH
+        localStorage.setItem("USER_LOCATION", JSON.stringify(locationData));
 
-        // Save to DB (non-blocking)
+        // ✅ UPDATE DB (non-blocking)
         const token = localStorage.getItem("token");
+
         if (token) {
-          fetch("http://localhost:5000/api/user/update-location", {
+          fetch(`${API}/api/user/update-location`, {
             method: "PUT",
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${token}`,
             },
             body: JSON.stringify({ location: address }),
-          });
+          }).catch(() => {});
         }
+
+        // ✅ notify whole app
+        window.dispatchEvent(
+          new CustomEvent("locationChanged", { detail: locationData })
+        );
 
         navigate("/user-dashboard", { replace: true });
       },
@@ -125,10 +100,12 @@ const SelectLocation = () => {
   return (
     <div className="explore-wrapper">
       <section className="map-section sl-overlay">
+
+        {/* ✅ OSM MAP PREVIEW (instead of Google iframe) */}
         <iframe
-          title="google-map"
+          title="map"
           className="dashboard-map"
-          src="https://www.google.com/maps?q=21.1458,79.0882&z=13&output=embed"
+          src="https://www.openstreetmap.org/export/embed.html?bbox=79.07,21.13,79.10,21.16&layer=mapnik"
           loading="lazy"
         />
 

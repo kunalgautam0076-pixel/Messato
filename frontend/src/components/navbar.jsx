@@ -2,8 +2,11 @@ import "./Navbar.css";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { FaBoxOpen, FaShoppingCart } from "react-icons/fa";
-import { CiBellOn } from "react-icons/ci";
-import { useCart } from "./useCart";
+import { CiBellOn ,CiLocationOn} from "react-icons/ci";
+ import { useCart } from "./useCart";
+ import CartDrawer from "./CartDrawer";
+
+
 // import { io } from "socket.io-client";
 
 // const socket = io("http://localhost:5000", {
@@ -20,6 +23,7 @@ const Navbar = () => {
   const user = JSON.parse(localStorage.getItem("user"));
   const token = localStorage.getItem("token");
   const isLoggedIn = Boolean(user);
+
   
 
   //vendor
@@ -51,6 +55,8 @@ const Navbar = () => {
   ===================== */
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
+const { cartOpen, setCartOpen } = useCart();
+// const [cartOpen, setCartOpen] = useState(false);
 
   const unreadCount = useMemo(() => {
     if (!Array.isArray(notifications)) return 0;
@@ -60,8 +66,12 @@ const Navbar = () => {
   /* =====================
      UI STATES
   ===================== */
-  
-  const [showDropdown, setShowDropdown] = useState(false);
+  const [showLocationModal, setShowLocationModal] = useState(false);
+const [searchQuery, setSearchQuery] = useState("");
+const [suggestions, setSuggestions] = useState([]);
+
+//  const [ setShowDropdown] = useState(false);
+
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -82,7 +92,7 @@ const Navbar = () => {
 });
 
 
-  const dropdownRef = useRef(null);
+  // const dropdownRef = useRef(null);
   const userMenuRef = useRef(null);
   const notificationRef = useRef(null);
 
@@ -189,56 +199,138 @@ const handleLogoClick = () => {
   /* =====================
      STEP 2️⃣ DETECT LOCATION
   ===================== */
-  const detectLocation = () => {
-    if (!navigator.geolocation) {
-      alert("Geolocation not supported");
-      return;
-    }
+const detectLocation = () => {
+  if (!navigator.geolocation) {
+    alert("Geolocation not supported");
+    return;
+  }
 
-    navigator.geolocation.getCurrentPosition(
-      async ({ coords }) => {
-        try {
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?lat=${coords.latitude}&lon=${coords.longitude}&format=json`
-          );
-          const data = await res.json();
+  navigator.geolocation.getCurrentPosition(
+    async ({ coords }) => {
+      const lat = coords.latitude;
+      const lng = coords.longitude;
 
-          const addr = data.address || {};
-          const formattedLocation = `${addr.neighbourhood || addr.suburb || addr.village || "Area"}, ${
-            addr.city || addr.town || addr.state || ""
-          }`;
+      try {
+        // 🔥 Call your backend reverse-geocode API
+        const res = await fetch(
+         `http://localhost:5000/api/location/reverse-geocode?lat=${lat}&lng=${lng}`
+        );
 
-          // Update UI
-          setLocation(formattedLocation);
-          setShowDropdown(false);
+        const data = await res.json();
 
-          // Save locally
-          localStorage.setItem(
-            "USER_LOCATION",
-            JSON.stringify({
-              address: formattedLocation,
-              lat: coords.latitude,
-              lng: coords.longitude,
-            })
-          );
-
-          // Save in DB
-          await fetch("http://localhost:5000/api/user/update-location", {
-            method: "PUT",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ location: formattedLocation }),
-          });
-        } catch (err) {
-          alert("Unable to detect location"+err.message);
+        if (!data || !data.address) {
+          alert("Unable to fetch address");
+          return;
         }
-      },
-      () => alert("Location permission denied"),
-      { enableHighAccuracy: true }
+
+        // ✅ Extract area + city (Swiggy/Zomato style)
+        const area =
+          data.address.suburb ||
+          data.address.neighbourhood ||
+          data.address.village ||
+          data.address.town ||
+          "";
+
+        const city =
+          data.address.city ||
+          data.address.town ||
+          data.address.state_district ||
+          "";
+
+        const address = `${area || "Area"}, ${city}`;
+
+        setLocation(address);
+
+        const locationData = {
+          address,
+          lat,
+          lng,
+        };
+
+        // ✅ Save in localStorage
+        localStorage.setItem("USER_LOCATION", JSON.stringify(locationData));
+
+        // ✅ Notify whole app
+        window.dispatchEvent(
+          new CustomEvent("locationChanged", { detail: locationData })
+        );
+
+        setShowLocationModal(false);
+
+      } catch (err) {
+        console.error(err);
+        alert("Location fetch failed");
+      }
+    },
+    () => alert("Location permission denied"),
+    { enableHighAccuracy: true }
+  );
+};
+
+
+
+
+
+const searchAddress = async (query) => {
+  if (!query.trim()) {
+    setSuggestions([]);
+    return;
+  }
+
+  try {
+    const res = await fetch(
+      `http://localhost:5000/api/location/search-location?q=${encodeURIComponent(query)}`
     );
+
+    const data = await res.json();
+
+    const formatted = data.map((item) => ({
+      display_name: item.display_name,
+      lat: item.lat,
+      lng: item.lon,
+    }));
+
+    setSuggestions(formatted);
+
+  } catch (err) {
+    console.error("Search failed", err);
+    setSuggestions([]);
+  }
+};
+
+const handleSelectAddress = (place) => {
+  const locationData = {
+    address: place.display_name,
+    lat: Number(place.lat),
+    lng: Number(place.lng),
   };
+
+  // ✅ update UI
+  setLocation(place.display_name);
+  setSuggestions([]);
+
+  // ✅ store in localStorage
+  localStorage.setItem("USER_LOCATION", JSON.stringify(locationData));
+
+  // ✅ notify whole app (important for Messato nearby reload)
+  window.dispatchEvent(
+    new CustomEvent("locationChanged", { detail: locationData })
+  );
+
+  setShowLocationModal(false);
+};
+
+
+
+useEffect(() => {
+  const delay = setTimeout(() => {
+    if (searchQuery) {
+      searchAddress(searchQuery);
+    }
+  }, 400);
+
+  return () => clearTimeout(delay);
+}, [searchQuery]);
 
   /* =====================
      LOGOUT
@@ -257,74 +349,105 @@ const handleLogout = () => {
     navigate("/", { replace: true });
   }, 1200);
 };
+// useEffect(() => {
+//   const handler = () => setCartOpen(true);
+
+//   window.addEventListener("cart-updated", handler);
+//   return () => window.removeEventListener("cart-updated", handler);
+// }, []);
 
 
   /* =====================
      RENDER
   ===================== */
-  return (
-    <>
-      <nav className="navbar">
+return (
+  <>
+    <nav className="navbar">
+
+      {/* ================= LEFT ================= */}
+      <div className="nav-left">
+
         <div className="nav-logo" onClick={handleLogoClick}>
           Messato
         </div>
 
-        <div className="search-wrapper" ref={dropdownRef}>
-          <div className="location-box" onClick={() => setShowDropdown(p => !p)}>
-            📍 <span>{location}</span> ▼
+        <div
+          className="delivery-section"
+          onClick={() => setShowLocationModal(true)}
+        >
+          <span className="delivery-label">Delivery to</span>
+          <div className="delivery-address">
+            <span className="location-text">{location}</span>
+            <span className="arrow">▼</span>
           </div>
-
-          {showDropdown && (
-            <div className="location-dropdown">
-              <div className="detect-location" onClick={detectLocation}>
-                🎯 <strong>Detect current location</strong>
-              </div>
-            </div>
-          )}
-
-          <input className="search-input" placeholder="Search for Tiffins" />
         </div>
 
-        <div className="nav-actions">
-          {!isLoggedIn && (
-  <div className="auth-buttons">
-    <button
-      className="login-btn user-login"
-      onClick={() => navigate("/user-login")}
-    >
-      Login
-    </button>
-  </div>
-)}
+      </div>
 
 
-  
-          {isLoggedIn && (
-            <>
-              <button
-                className="nav-icon"
-                onClick={() => {
-                  setShowNotifications(p => !p);
-                  markAllAsRead();
-                }}
-              >
-                <CiBellOn />
-                {unreadCount > 0 && <span className="badge">{unreadCount}</span>}
-              </button>
+      {/* ================= CENTER ================= */}
+      <div className="nav-center">
+        <div className="search-bar">
+          <input
+            className="search-input-main"
+            placeholder="Search for Tiffins"
+          />
+        </div>
+      </div>
 
-              <button className="nav-icon" onClick={() => navigate("/my-orders")}>
-                <FaBoxOpen />
-                {ordersCount > 0 && <span className="badge">{ordersCount}</span>}
-              </button>
 
-              <button className="nav-icon" onClick={() => navigate("/cart")}>
-                <FaShoppingCart />
-                {cartCount > 0 && <span className="badge">{cartCount}</span>}
-              </button>
-            </>
-          )}
+      {/* ================= RIGHT ================= */}
+      <div className="nav-right">
 
-          {isLoggedIn && (
+        {!isLoggedIn && (
+          <button
+            className="login-btn user-login"
+            onClick={() => navigate("/user-login")}
+          >
+            Login
+          </button>
+        )}
+
+        {isLoggedIn && (
+          <div className="nav-icons-wrapper">
+
+            <button
+              className={`nav-icon ${showNotifications ? "active" : ""}`}
+              onClick={() => {
+                setShowNotifications(p => !p);
+                markAllAsRead();
+              }}
+            >
+              <CiBellOn />
+              {unreadCount > 0 && (
+                <span className="badge">{unreadCount}</span>
+              )}
+            </button>
+
+            <button
+              className="nav-icon"
+              onClick={() => navigate("/my-orders")}
+            >
+              <FaBoxOpen />
+              {ordersCount > 0 && (
+                <span className="badge">{ordersCount}</span>
+              )}
+            </button>
+
+            <button
+              className="nav-icon"
+              onClick={() => setCartOpen(true)}
+               
+            >
+              <FaShoppingCart />
+              
+              
+              {cartCount > 0 && (
+                <span className="badge">{cartCount}</span>
+              )}
+            </button>
+         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
+
             <div className="user-menu" ref={userMenuRef}>
               <button
                 className="user-initial-btn"
@@ -335,7 +458,7 @@ const handleLogout = () => {
 
               {showUserMenu && (
                 <div className="user-dropdown">
-                  <div onClick={() => navigate("/Profile")}>PROFILE</div>
+                  <div onClick={() => navigate("/Profile")}>Profile</div>
                   <div onClick={() => navigate("/user-dashboard")}>
                     Dashboard
                   </div>
@@ -345,37 +468,103 @@ const handleLogout = () => {
                 </div>
               )}
             </div>
-          )}
-        </div>
-      </nav>
-{loggingOut && (
-  <div className="logout-overlay">
-    <div className="logout-box">
-      <div className="spinner"></div>
-      <p>Logging out…</p>
+
+          </div>
+        )}
+
+      </div>
+    </nav>
+
+
+    {/* ================= LOCATION MODAL ================= */}
+    {showLocationModal && (
+      <div className="location-overlay">
+        <div className="location-modal">
+
+          <div className="modal-header">
+            <h3>Change Location</h3>
+            <span onClick={() => setShowLocationModal(false)}>✕</span>
+          </div>
+
+          <div className="location-top">
+            <button className="detect-btn" onClick={detectLocation}>
+              Detect my location
+            </button>
+
+            <div className="or-divider">OR</div>
+
+            <input
+              type="text"
+              placeholder="Search area..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="search-input"
+            />
+          </div>
+
+          {suggestions.length > 0 && (
+            <div className="suggestion-list">
+              {suggestions.map((item) => (
+  <div
+    key={`${item.lat}-${item.lng}`}
+    className="suggestion-item"
+    onClick={() => handleSelectAddress(item)}
+  >
+    <div className="location-icon">
+      <CiLocationOn />
+    </div>
+
+    <div>
+      <strong>
+        {item.display_name.split(",")[0]}
+      </strong>
+      <p>{item.display_name}</p>
     </div>
   </div>
-)}
+))}
 
-      {showNotifications && (
-        <div className="notification-float" ref={notificationRef}>
-          <div className="notification-header">Notifications</div>
-          {!notifications.length ? (
-            <p className="empty">No notifications</p>
-          ) : (
-            notifications.map(n => (
-              <div
-                key={n.id}
-                className={`notification-item ${n.is_read ? "" : "unread"}`}
-              >
-                <p>{n.message}</p>
-              </div>
-            ))
+            </div>
           )}
+
         </div>
-      )}
-    </>
-  );
+      </div>
+    )}
+
+
+    {/* ================= LOGOUT LOADER ================= */}
+    {loggingOut && (
+      <div className="logout-overlay">
+        <div className="logout-box">
+          <div className="spinner"></div>
+          <p>Logging out…</p>
+        </div>
+      </div>
+    )}
+
+
+    {/* ================= NOTIFICATIONS ================= */}
+    {showNotifications && (
+      <div className="notification-float" ref={notificationRef}>
+        <div className="notification-header">Notifications</div>
+
+        {!notifications.length ? (
+          <p className="empty">No notifications</p>
+        ) : (
+          notifications.map(n => (
+            <div
+              key={n.id}
+              className={`notification-item ${n.is_read ? "" : "unread"}`}
+            >
+              <p>{n.message}</p>
+            </div>
+          ))
+        )}
+      </div>
+    )}
+  </>
+);
+
+
 };
 
 export default Navbar;

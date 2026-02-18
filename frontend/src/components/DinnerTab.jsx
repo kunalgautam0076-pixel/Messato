@@ -8,45 +8,61 @@ const DinnerTab = () => {
   const [data, setData] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
 
+  const [userLocation, setUserLocation] = useState(() => {
+    const stored = localStorage.getItem("USER_LOCATION");
+    return stored ? JSON.parse(stored) : null;
+  });
+
   /* =========================
-     FETCH DINNER DATA
+     LISTEN FOR LOCATION CHANGE
   ========================== */
   useEffect(() => {
-    const stored = localStorage.getItem("USER_LOCATION");
-    if (!stored) return;
+    const handleLocationChange = (e) => {
+      setUserLocation(e.detail);
+    };
 
-    const { lat, lng } = JSON.parse(stored);
+    window.addEventListener("locationChanged", handleLocationChange);
 
-    axios
-      .get(
-        `http://localhost:5000/api/menu/dinner/nearby?lat=${lat}&lng=${lng}&radius=1`
-      )
-      .then((res) => {
+    return () =>
+      window.removeEventListener("locationChanged", handleLocationChange);
+  }, []);
+
+  /* =========================
+     FETCH DINNER NEARBY
+  ========================== */
+  useEffect(() => {
+    if (!userLocation?.lat || !userLocation?.lng) return;
+
+    const fetchDinner = async () => {
+      try {
+        const res = await axios.get(
+          "http://localhost:5000/api/menu/nearby",
+          {
+            params: {
+              mealType: "Dinner",
+              lat: userLocation.lat,
+              lng: userLocation.lng,
+              radius: 1,
+            },
+          }
+        );
+
         setData(res.data || []);
         setFilteredData(res.data || []);
-      })
-      .catch((err) => console.error("Dinner nearby error:", err));
-  }, []);
+      } catch (err) {
+        console.error("Dinner nearby error:", err);
+      }
+    };
+
+    fetchDinner();
+  }, [userLocation]);
 
   /* =========================
      APPLY FILTERS
   ========================== */
   const applyFilters = (filters) => {
-    const hasAnyFilter =
-      filters.foodType !== "all" ||
-      filters.rating > 0 ||
-      (filters.cuisines && filters.cuisines.length > 0) ||
-      filters.priceOrder;
-
-    // ✅ No filters → show all
-    if (!hasAnyFilter) {
-      setFilteredData(data);
-      return;
-    }
-
     let filtered = [...data];
 
-    // Veg / Non-Veg
     if (filters.foodType !== "all") {
       filtered = filtered.filter(
         (item) =>
@@ -56,15 +72,13 @@ const DinnerTab = () => {
       );
     }
 
-    // Rating
     if (filters.rating > 0) {
       filtered = filtered.filter(
         (item) => Number(item.rating || 0) >= filters.rating
       );
     }
 
-    // Cuisines (case-insensitive)
-    if (filters.cuisines.length > 0) {
+    if (filters.cuisines?.length > 0) {
       filtered = filtered.filter(
         (item) =>
           item.cuisine &&
@@ -74,7 +88,6 @@ const DinnerTab = () => {
       );
     }
 
-    // Price sort
     if (filters.priceOrder === "asc") {
       filtered.sort((a, b) => a.price - b.price);
     }
@@ -98,7 +111,18 @@ const DinnerTab = () => {
 
       <div className="restaurant-grid">
         {filteredData.length === 0 ? (
-          <p>No dinner options found</p>
+          <div className="empty-wrapper">
+            <div className="empty-state">
+              <div className="empty-icon">🍽️</div>
+              <h3>No Dinner Available Here</h3>
+              <p>
+                Looks like there are no dinner tiffins within 1km of this location.
+              </p>
+              <span className="empty-tip">
+                Try increasing the radius or change your delivery location.
+              </span>
+            </div>
+          </div>
         ) : (
           filteredData.map((item) => (
             <RestaurantCard

@@ -1,49 +1,160 @@
-/* PAGE WRAPPER */
-.breakfast-page {
-  padding: 24px 40px;
+/* ===============================
+   PAGE CONTAINER
+================================= */
+.lunch-container {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 40px 60px;
+  box-sizing: border-box;
 }
 
-/* TITLE */
-.breakfast-title {
-  font-size: 24px;
+/* ===============================
+   SECTION TITLE
+================================= */
+.section-title {
+  font-size: 26px;
   font-weight: 700;
   color: #0f172a;
-  margin-bottom: 18px;
-}
-
-/* SUBTITLE */
-.breakfast-subtitle {
-  font-size: 14px;
-  color: #64748b;
   margin-bottom: 28px;
 }
 
-/* GRID (4 items on large screens) */
-.breakfast-grid {
+/* ===============================
+   RESTAURANT GRID
+================================= */
+.restaurant-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 28px;
+  width: 100%;
 }
 
-/* RESPONSIVE */
+/* ===============================
+   EMPTY STATE WRAPPER
+================================= */
+.empty-wrapper {
+  grid-column: 1 / -1; /* 🔥 Makes empty state full width */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 80px 20px;
+}
+
+/* ===============================
+   EMPTY STATE CARD
+================================= */
+.empty-state {
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  padding: 50px 35px;
+
+  background: linear-gradient(145deg, #f8fbff, #eaf2ff);
+  border-radius: 24px;
+
+  border: 1px solid rgba(59, 130, 246, 0.15);
+
+  box-shadow:
+    0 25px 60px rgba(59, 130, 246, 0.15),
+    inset 0 0 0 1px rgba(255,255,255,0.4);
+
+  animation: fadeUp 0.4s ease forwards;
+}
+
+/* ===============================
+   ICON
+================================= */
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 20px;
+}
+
+/* ===============================
+   HEADING
+================================= */
+.empty-state h3 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 14px;
+}
+
+/* ===============================
+   DESCRIPTION
+================================= */
+.empty-state p {
+  font-size: 15px;
+  color: #64748b;
+  line-height: 1.6;
+  margin-bottom: 18px;
+}
+
+/* ===============================
+   TIP TEXT
+================================= */
+.empty-tip {
+  font-size: 14px;
+  font-weight: 500;
+  color: #2563eb;
+  display: inline-block;
+}
+
+/* ===============================
+   RESPONSIVE
+================================= */
+
 @media (max-width: 1200px) {
-  .breakfast-grid {
-    grid-template-columns: repeat(3, 1fr);
+  .lunch-container {
+    padding: 30px 40px;
   }
 }
 
 @media (max-width: 900px) {
-  .breakfast-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .lunch-container {
+    padding: 24px 28px;
+  }
+
+  .restaurant-grid {
+    gap: 22px;
   }
 }
 
-@media (max-width: 520px) {
-  .breakfast-page {
-    padding: 16px;
+@media (max-width: 600px) {
+  .lunch-container {
+    padding: 20px 16px;
   }
 
-  .breakfast-grid {
-    grid-template-columns: 1fr;
+  .section-title {
+    font-size: 20px;
+  }
+
+  .empty-state {
+    padding: 40px 25px;
+  }
+
+  .empty-icon {
+    font-size: 40px;
+  }
+
+  .empty-state h3 {
+    font-size: 18px;
+  }
+
+  .empty-state p {
+    font-size: 14px;
+  }
+}
+
+/* ===============================
+   ANIMATION
+================================= */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
