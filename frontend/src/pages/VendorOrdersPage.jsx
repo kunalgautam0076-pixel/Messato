@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 // import axios from "axios";
 import API from "../utils/api";
@@ -18,28 +17,41 @@ const VendorOrdersPage = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-    const ITEMS_PER_PAGE = 10;
+  const ITEMS_PER_PAGE = 10;
+  // hgugughuhjh
+  const [showDeliveryModal, setShowDeliveryModal] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [deliveryOtp, setDeliveryOtp] = useState("");
+  const [cashReceived, setCashReceived] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+     const isCOD =
+  selectedOrder?.payment_method?.toLowerCase() === "cod";
+
+const isOnline =
+  selectedOrder?.payment_method?.toLowerCase() !== "cod";
+0
 
 
   // 🔽 dropdown state
   const [open, setOpen] = useState(false);
 
-{["all", "pending", "accepted", "preparing", "delivered", "cancelled"].map(
-  (s) => (
-    <div
-      key={s}
-      className={`status-option ${
-        statusFilter === s ? "active" : ""
-      }`}
-      onClick={() => {
-        setStatusFilter(s);
-        setOpen(false);
-      }}
-    >
-      {capitalize(s)}
-    </div>
-  )
-)}
+  {
+    ["all", "pending", "accepted", "preparing", "out_for_delivery", "delivered", "cancelled"].map(
+      (s) => (
+        <div
+          key={s}
+          className={`status-option ${statusFilter === s ? "active" : ""
+            }`}
+          onClick={() => {
+            setStatusFilter(s);
+            setOpen(false);
+          }}
+        >
+          {capitalize(s)}
+        </div>
+      )
+    )
+  }
 
 
 
@@ -64,26 +76,26 @@ const VendorOrdersPage = () => {
   //     console.error("FETCH ORDERS ERROR:", fetchError);
   //   }
   // };
-const fetchOrders = async () => {
-  try {
-    const token = localStorage.getItem("token");
+  const fetchOrders = async () => {
+    try {
+      const token = localStorage.getItem("token");
 
 
-    const res = await API.get(
-      "/vendor/orders",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
+      const res = await API.get(
+        "/vendor/orders",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
-    console.log("ORDERS:", res.data);
-    setOrders(res.data || []);
-  } catch (err) {
-    console.error("FETCH ORDERS ERROR:", err.response?.data || err);
-  }
-};
+      console.log("ORDERS:", res.data);
+      setOrders(res.data || []);
+    } catch (err) {
+      console.error("FETCH ORDERS ERROR:", err.response?.data || err);
+    }
+  };
  useEffect(() => {
   // fetchOrders();
 
@@ -110,15 +122,15 @@ const fetchOrders = async () => {
         if (!rejectReason) return;
       }
 
-    await API.put(
-  `/vendor/orders/${orderId}`,
-  { order_status: nextStatus, reason: rejectReason },
-  {
-    headers: {
-      Authorization: `Bearer ${localStorage.getItem("token")}`,
-    },
-  }
-);
+      await API.put(
+        `/vendor/orders/${orderId}`,
+        { order_status: nextStatus, reason: rejectReason },
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        }
+      );
 
 
       alert("✅ Order status updated");
@@ -131,20 +143,20 @@ const fetchOrders = async () => {
 
   // 🔹 FILTER ORDERS
   const filteredOrders = orders.filter((o) => {
-  const orderStatus = o.order_status?.toLowerCase();
-  const filterStatus = statusFilter.toLowerCase();
+    const orderStatus = o.order_status?.toLowerCase();
+    const filterStatus = statusFilter.toLowerCase();
 
-  const statusOk =
-    filterStatus === "all" || orderStatus === filterStatus;
+    const statusOk =
+      filterStatus === "all" || orderStatus === filterStatus;
 
-  const searchOk =
-    o.user_name?.toLowerCase().includes(search.toLowerCase()) ||
-    String(o.id).includes(search);
+    const searchOk =
+      o.user_name?.toLowerCase().includes(search.toLowerCase()) ||
+      String(o.id).includes(search);
 
-  return statusOk && searchOk;
-});
+    return statusOk && searchOk;
+  });
 
-         
+
   // 🔹 PAGINATION LOGIC
   const totalPages = Math.ceil(
     filteredOrders.length / ITEMS_PER_PAGE
@@ -164,9 +176,9 @@ const fetchOrders = async () => {
           Manage customer orders, approvals and delivery status
         </p>
       </div>
-            
 
-            
+
+
       {/* CONTROLS */}
       <div className="orders-controls">
         <input
@@ -197,9 +209,8 @@ const fetchOrders = async () => {
           {open && (
             <div className="status-popover">
               <div
-                className={`status-option ${
-                  statusFilter === "all" ? "active" : ""
-                }`}
+                className={`status-option ${statusFilter === "all" ? "active" : ""
+                  }`}
                 onClick={() => {
                   setStatusFilter("all");
                   setOpen(false);
@@ -209,9 +220,8 @@ const fetchOrders = async () => {
               </div>
 
               <div
-                className={`status-option ${
-                  statusFilter === "Pending" ? "active" : ""
-                }`}
+                className={`status-option ${statusFilter === "Pending" ? "active" : ""
+                  }`}
                 onClick={() => {
                   setStatusFilter("Pending");
                   setOpen(false);
@@ -221,9 +231,8 @@ const fetchOrders = async () => {
               </div>
 
               <div
-                className={`status-option ${
-                  statusFilter === "Accepted" ? "active" : ""
-                }`}
+                className={`status-option ${statusFilter === "Accepted" ? "active" : ""
+                  }`}
                 onClick={() => {
                   setStatusFilter("Accepted");
                   setOpen(false);
@@ -233,9 +242,8 @@ const fetchOrders = async () => {
               </div>
 
               <div
-                className={`status-option ${
-                  statusFilter === "Delivered" ? "active" : ""
-                }`}
+                className={`status-option ${statusFilter === "Delivered" ? "active" : ""
+                  }`}
                 onClick={() => {
                   setStatusFilter("Delivered");
                   setOpen(false);
@@ -245,9 +253,8 @@ const fetchOrders = async () => {
               </div>
 
               <div
-                className={`status-option ${
-                  statusFilter === "Cancelled" ? "active" : ""
-                }`}
+                className={`status-option ${statusFilter === "Cancelled" ? "active" : ""
+                  }`}
                 onClick={() => {
                   setStatusFilter("Cancelled");
                   setOpen(false);
@@ -259,6 +266,7 @@ const fetchOrders = async () => {
           )}
         </div>
       </div>
+
 
       {/* TABLE */}
       <div className="table-card">
@@ -290,7 +298,7 @@ const fetchOrders = async () => {
                 <td>
                   <div className="user">
                     <b>{o.user_name}</b>
-                    <span>{o.phone || "-"}</span>
+                    <span>{o.phone || ""}</span>
                   </div>
                 </td>
 
@@ -305,75 +313,262 @@ const fetchOrders = async () => {
 
                 <td className="action-cell">
                   {o.order_status?.toLowerCase() === "pending" && (
-  <>
-    <button
-      className="accept-btn"
-      onClick={() => updateOrderStatus(o.id, "accepted")}
-    >
-      Accept
-    </button>
+                    <>
+                      <button
+                        className="accept-btn"
+                        onClick={() => updateOrderStatus(o.id, "accepted")}
+                      >
+                        Accept
+                      </button>
 
-    <button
-      className="reject-btn"
-      onClick={() => updateOrderStatus(o.id, "cancelled")}
-    >
-      Reject
-    </button>
+                      <button
+                        className="reject-btn"
+                        onClick={() => updateOrderStatus(o.id, "cancelled")}
+                      >
+                        Reject
+                      </button>
+                    </>
+                  )}
+
+                  {o.order_status?.toLowerCase() === "accepted" && (
+                    <button
+                      className="prepare-btn"
+                      onClick={() => updateOrderStatus(o.id, "preparing")}
+                    >
+                      Mark Preparing
+                    </button>
+                  )}
+
+
+                  {/* Preparing → Out for Delivery */}
+                  {o.order_status?.toLowerCase() === "preparing" && (
+                    <button
+                      className="out-btn"
+                      onClick={() =>
+                        updateOrderStatus(o.id, "out_for_delivery")
+                      }
+                    >
+                      Out for Delivery
+                    </button>
+                  )}
+
+
+                  {o.order_status?.toLowerCase() === "out for delivery" && (
+                    <button
+                      className="deliver-btn"
+                      onClick={() => {
+                        setSelectedOrder(o);
+                        setShowDeliveryModal(true);
+                      }}
+                    >
+                      Mark Delivered
+                    </button>
+                  )}
+
+
+
+
+
+                  {/*  */}
+
+                  {/* ✅ PASTE DELIVERY MODAL CODE HERE */}
+                  {showDeliveryModal && selectedOrder && (
+
+                    <div className="modal-overlay">
+
+
+                      <div className="delivery-modal">
+                        <h3>Confirm Delivery</h3>
+
+
+
+                        <div className="detail-row">
+                          <span>Order ID:</span>
+                          <b>#{selectedOrder.id}</b>
+                        </div>
+
+                        <div className="detail-row">
+                          <span>Customer:</span>
+                          <b>{selectedOrder.user_name}</b>
+                        </div>
+
+                        <div className="detail-row">
+                          <span>Phone:</span>
+                          <b>{selectedOrder.phone || "-"}</b>
+                        </div>
+
+                        <div className="detail-row">
+                          <span>Address:</span>
+                          <b>{selectedOrder.address}</b>
+                        </div>
+
+                        <div className="detail-row">
+                          <span>Meal:</span>
+                          <b>{selectedOrder.meal_type}</b>
+                        </div>
+
+                        <div className="detail-row">
+                          <span>Total Amount:</span>
+                          <b>₹{selectedOrder.amount}</b>
+                        </div>
+
+                        <div className="detail-row">
+                          <span>Payment:</span>
+                          <b>{selectedOrder.payment_status}</b>
+                        </div>
+
+                        <div className="detail-row">
+                          <span>Status:</span>
+                          <b>{selectedOrder.order_status}</b>
+                        </div>
+
+
+                        {/*  */}
+                        {/* 🔹 ONLINE PAYMENT */}
+                        {selectedOrder.payment_method !== "COD" && (
+                          <>
+                            <div className="qr-box">
+                              <p>Scan QR to Pay</p>
+                              <img
+                                src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=PAY ₹${selectedOrder.amount}`}
+                                alt="QR Code"
+                              />
+                            </div>
+                          </>
+                        )}
+
+                        {/* mdbnjbjbj */}
+                        <button
+                          className="send-otp-btn"
+                          onClick={async () => {
+                            await axios.post(
+                              `http://localhost:5000/api/vendor/orders/${selectedOrder.id}/send-otp`,
+                              {},
+                              {
+                                headers: {
+                                  Authorization: `Bearer ${localStorage.getItem("vendorToken")}`,
+                                },
+                              }
+                            );
+
+                            alert("OTP sent to customer");
+                          }}
+                        >
+                          Send OTP
+                        </button>
+                        {/*  */}
+
+                      
+
+
+                        {/*  */}
+
+                        {/* 🔹 CASH ON DELIVERY */}
+                        {selectedOrder.payment_method === "COD" && (
+                          <label className="cash-check">
+                            <input
+                              type="checkbox"
+                              checked={cashReceived}
+                              onChange={(e) => setCashReceived(e.target.checked)}
+                            />
+                            I have received cash payment
+                          </label>
+                        )}
+
+                        {/* 🔹 OTP SECTION (FOR BOTH) */}
+                        <div className="otp-section">
+                          <label>Enter Delivery OTP</label>
+                          <input
+                            type="text"
+                            value={deliveryOtp}
+                            onChange={(e) => setDeliveryOtp(e.target.value)}
+                            placeholder="Enter OTP"
+                          />
+                        </div>
+
+                        <div className="modal-actions">
+                          <button
+                            className="cancel-btn"
+                            onClick={() => {
+                              setShowDeliveryModal(false);
+                              setSelectedOrder(null);
+                              setDeliveryOtp("");
+                              setCashReceived(false);
+                            }}
+                          >
+                            Cancel
+                          </button>
+
+                          <button
+                            className="confirm-btn"
+                            onClick={() => {
+                              updateOrderStatus(selectedOrder.id, "delivered");
+                              setShowDeliveryModal(false);
+                              setSelectedOrder(null);
+                              // 
+                              setShowSuccess(true);
+                              setDeliveryOtp("");
+                              setCashReceived(false);
+                            }}
+                          >
+                            Confirm Delivered
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+
+                  )}
+
+                  {/* </div> admin-orders ends */}
+
+
+
+
+                  {/*  */}
+
+
+
+                  {o.order_status?.toLowerCase() === "delivered" ||
+o.order_status?.toLowerCase() === "cancelled" ? (
+  <span className="no-action">–</span>
+) : (
+  <>
+    {/* existing buttons logic here */}
   </>
 )}
 
-{o.order_status?.toLowerCase() === "accepted" && (
-  <button
-    className="prepare-btn"
-    onClick={() => updateOrderStatus(o.id, "preparing")}
-  >
-    Mark Preparing
-  </button>
-)}
-
-{o.order_status?.toLowerCase() === "preparing" && (
-  <button
-    className="deliver-btn"
-    onClick={() => updateOrderStatus(o.id, "delivered")}
-  >
-    Mark Delivered
-  </button>
-)}
-
-
-                  {(o.order_status === "delivered" ||
-                    o.order_status === "cancelled") && <span>-</span>}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-           
-          {totalPages > 1 && (
-  <div className="pagination">
-    <button
-      disabled={currentPage === 1}
-      onClick={() => setCurrentPage((p) => p - 1)}
-    >
-      ← Previous
-    </button>
 
-    <span>
-      Page {currentPage} of {totalPages}
-    </span>
+        {totalPages > 1 && (
+          <div className="pagination">
+            <button
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage((p) => p - 1)}
+            >
+              ← Previous
+            </button>
 
-    <button
-      disabled={currentPage === totalPages}
-      onClick={() => setCurrentPage((p) => p + 1)}
-    >
-      Next →
-    </button>
-  </div>
-)}
+            <span>
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <button
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage((p) => p + 1)}
+            >
+              Next →
+            </button>
+          </div>
+        )}
 
       </div>
 
-      
+
     </div>
   );
 };

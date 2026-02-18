@@ -34,7 +34,17 @@ const verifyToken = (req, res, next) => {
     =============================== */
     req.auth = {
       id: decoded.id,
-      role: decoded.role, // user | vendor | admin
+      role: decoded.role,
+    };
+
+    /* ===============================
+       🔥 COMPATIBILITY FIX
+       (So old controllers using req.vendor
+        will not crash)
+    =============================== */
+    req.vendor = {
+      id: decoded.id,
+      role: decoded.role,
     };
 
     /* ===============================

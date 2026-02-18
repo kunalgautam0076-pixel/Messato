@@ -1,5 +1,8 @@
 const mysql = require("mysql2/promise"); // ✅ USE PROMISE VERSION
 
+// const mysql = require("mysql2/promise");
+
+
 if (!process.env.MYSQL_SERVICE_URL) {
   throw new Error("❌ MYSQL_SERVICE_URL missing in .env");
 }

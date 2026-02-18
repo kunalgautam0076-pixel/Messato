@@ -21,6 +21,8 @@ import AdminRegister from "./pages/AdminRegister";
 import AdminForgotPassword from "./pages/AdminForgotPassword";
 import AdminResetPassword from "./pages/AdminResetPassword";
 import VendorMenus from "./pages/VendorMenus";
+import VendorProfile from "./pages/VendorProfile";
+
 
 
 /* ===== Route Guards ===== */
@@ -97,6 +99,9 @@ function App() {
           <Route path="audit" element={<AdminAuditLogs />} />
           <Route path="vendors/:vendorId/menus" element={<VendorMenus />} />
           <Route path="bills" element={<AdminBills />} />
+          <Route path="vendors/:id" element={<VendorProfile />} />
+
+
 
 
 
