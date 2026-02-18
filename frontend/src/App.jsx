@@ -20,7 +20,7 @@ import OrderDetails from "./pages/orderDetails";
 import SelectLocation from "./pages/location";
 
 /* ================= VENDOR PAGES ================= */
-import VendorAuth from "./pages/VendorAuth";
+// import VendorAuth from "./pages/VendorAuth";
 import VendorDashboard from "./pages/vendorDashboard";
 import VendorDashboardHome from "./pages/VendorDahboardHome";
 import VendorOrdersPage from "./pages/VendorOrdersPage";
@@ -82,7 +82,7 @@ function App() {
         <Route path="/logout" element={<Logout />} />
 
       {/* VENDOR ROUTES */}
-      <Route path="/vendor-auth" element={<VendorAuth />} />
+      {/* <Route path="/vendor-auth" element={<VendorAuth />} /> */}
 
         <Route
           path="/vendor-dashboard"

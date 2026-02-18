@@ -12,7 +12,7 @@ function UserLogin() {
 
  const handleLogin = async (e) => {
   e.preventDefault();
-  console.log("🔐 Login clicked");
+  // console.log("🔐 Login clicked");
 
   try {
     const res = await axios.post(
