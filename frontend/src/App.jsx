@@ -31,6 +31,8 @@ import VendorPaymentsPage from "./pages/VendorPaymentsPage";
 import VendorShopProfilePage from "./pages/VendorShopProfilePage";
 import VendorOtpDeliveryPage from "./pages/VendorOtpDeliveryPage";
 import VendorReports from "./pages/VendorReports";
+import CartProvider from "./components/cartProviser";
+
 
 /* ================= ROUTES ================= */
 import PublicRoute from "./routes/PublicRoute";
