@@ -24,6 +24,8 @@ const VendorSideMenu = () => {
 
   navigate("/user-login", { replace: true });
 
+    localStorage.clear();
+    navigate("/user-login");
   };
 
   return (
