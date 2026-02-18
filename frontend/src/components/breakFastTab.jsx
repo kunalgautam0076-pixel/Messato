@@ -8,87 +8,138 @@ const BreakfastTab = () => {
   const [data, setData] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
 
+  const [userLocation, setUserLocation] = useState(() => {
+    const stored = localStorage.getItem("USER_LOCATION");
+    return stored ? JSON.parse(stored) : null;
+  });
+
+  /* =========================
+     LOAD LOCATION ON MOUNT
+  ========================== */
+  // useEffect(() => {
+  //   const stored = localStorage.getItem("USER_LOCATION");
+  //   if (stored) {
+  //     setUserLocation(JSON.parse(stored));
+  //   }
+  // }, []);
+
+  /* =========================
+     LISTEN FOR LOCATION CHANGE
+  ========================== */
   useEffect(() => {
-    axios
-      .get("http://localhost:5000/api/menu/breakfast")
-      .then((res) => {
-        setData(res.data);
-        setFilteredData(res.data);
-      })
-      .catch((err) => {
-        console.error("Breakfast nearby error:", err);
-      });        
+    const handleLocationChange = (e) => {
+      setUserLocation(e.detail);
+    };
+
+    window.addEventListener("locationChanged", handleLocationChange);
+
+    return () =>
+      window.removeEventListener("locationChanged", handleLocationChange);
   }, []);
-const applyFilters = (filters) => {
-  const hasAnyFilter =
-    filters.foodType !== "all" ||
-    filters.rating > 0 ||
-    (filters.cuisines && filters.cuisines.length > 0) ||
-    filters.priceOrder;
 
-  // ✅ No filters → show all data
-  if (!hasAnyFilter) {
-    setFilteredData(data);
-    return;
-  }
+  /* =========================
+     FETCH BREAKFAST
+  ========================== */
+  useEffect(() => {
+    if (!userLocation?.lat || !userLocation?.lng) return;
 
-  let filtered = [...data];
+    const fetchBreakfast = async () => {
+      try {
+        const res = await axios.get(
+          "http://localhost:5000/api/menu/nearby",
+          {
+            params: {
+              mealType: "Breakfast",
+              lat: userLocation.lat,
+              lng: userLocation.lng,
+              radius: 1,
+            },
+          }
+        );
 
-  // Veg / Non-Veg
-  if (filters.foodType !== "all") {
-    filtered = filtered.filter(
-      (item) =>
-        item.food_type &&
-        item.food_type.toLowerCase() ===
-          (filters.foodType === "nonveg" ? "non-veg" : "veg")
-    );
-  }
+        setData(res.data || []);
+        setFilteredData(res.data || []);
+      } catch (err) {
+        console.error("Breakfast fetch error:", err);
+      }
+    };
 
-  // Rating
-  if (filters.rating > 0) {
-    filtered = filtered.filter(
-      (item) => Number(item.rating || 0) >= filters.rating
-    );
-  }
+    fetchBreakfast();
+  }, [userLocation]); // ✅ refetch on location change
 
-  // Cuisines
-  if (filters.cuisines.length > 0) {
-    filtered = filtered.filter(
-      (item) => item.cuisine && filters.cuisines.includes(item.cuisine)
-    );
-  }
+  /* =========================
+     APPLY FILTERS
+  ========================== */
+  const applyFilters = (filters) => {
+    let filtered = [...data];
 
-  // Price sort
-  if (filters.priceOrder === "asc") {
-    filtered.sort((a, b) => a.price - b.price);
-  }
+    if (filters.foodType !== "all") {
+      filtered = filtered.filter(
+        (item) =>
+          item.food_type &&
+          item.food_type.toLowerCase() ===
+            (filters.foodType === "nonveg" ? "non-veg" : "veg")
+      );
+    }
 
-  if (filters.priceOrder === "desc") {
-    filtered.sort((a, b) => b.price - a.price);
-  }
+    if (filters.rating > 0) {
+      filtered = filtered.filter(
+        (item) => Number(item.rating || 0) >= filters.rating
+      );
+    }
 
-  setFilteredData(filtered);
-};
+    if (filters.cuisines?.length > 0) {
+      filtered = filtered.filter(
+        (item) =>
+          item.cuisine &&
+          filters.cuisines.some(
+            (c) => c.toLowerCase() === item.cuisine.toLowerCase()
+          )
+      );
+    }
 
+    if (filters.priceOrder === "asc") {
+      filtered.sort((a, b) => a.price - b.price);
+    }
 
+    if (filters.priceOrder === "desc") {
+      filtered.sort((a, b) => b.price - a.price);
+    }
 
+    setFilteredData(filtered);
+  };
 
   return (
     <div className="lunch-container">
       <h2 className="section-title">ORDER BREAKFAST</h2>
 
-      <FilterBar data={data} setFilteredData={setFilteredData} onApply={applyFilters} />
+      <FilterBar
+        data={data}
+        setFilteredData={setFilteredData}
+        onApply={applyFilters}
+      />
 
       <div className="restaurant-grid">
         {filteredData.length === 0 ? (
-          <p>No breakfast options available</p>
+          <div className="empty-wrapper">
+            <div className="empty-state">
+              <div className="empty-icon">🍳</div>
+              <h3>No Breakfast Available Here</h3>
+              <p>
+                Looks like there are no breakfast tiffins within 1km of this
+                location.
+              </p>
+              <span className="empty-tip">
+                Try increasing the radius or change your delivery location.
+              </span>
+            </div>
+          </div>
         ) : (
           filteredData.map((item) => (
-           <RestaurantCard
-  key={item.id}
-  restaurant={{ ...item, meal_time: "Breakfast" }}
-/>
-
+            <RestaurantCard
+              key={item.id}
+              restaurant={{ ...item, meal_time: "Breakfast" }}
+            />
           ))
         )}
       </div>

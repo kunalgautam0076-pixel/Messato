@@ -6,43 +6,45 @@ class Vendor {
   // CREATE VENDOR
   // =========================
   static async createVendor(data) {
-    const {
+  const {
+    shopName,
+    ownerName,
+    email,
+    phone,
+    location,
+    password,
+  } = data;
+
+  // 🔹 check if vendor exists
+  const [existing] = await db.query(
+    "SELECT vendor_id FROM vendors WHERE LOWER(email) = LOWER(?)",
+    [email]
+  );
+
+  if (existing.length > 0) {
+    const error = new Error("Vendor already exists");
+    error.code = "VENDOR_EXISTS";
+    throw error;
+  }
+
+  // 🔹 hash password
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  // 🔥 IMPORTANT CHANGE HERE
+  await db.query(
+    `INSERT INTO vendors 
+     (shop_name, owner_name, email, phone, location, password, status)
+     VALUES (?, ?, ?, ?, ?, ?, 'incomplete')`,
+    [
       shopName,
       ownerName,
-      email,
+      email.toLowerCase(),
       phone,
       location,
-      password,
-    } = data;
-
-    // 🔹 check if vendor exists
-    const [existing] = await db.query(
-      "SELECT vendor_id FROM vendors WHERE LOWER(email) = LOWER(?)",
-      [email]
-    );
-
-    if (existing.length > 0) {
-      throw new Error("VENDOR_EXISTS");
-    }
-
-    // 🔹 hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    // 🔹 insert vendor
-    await db.query(
-      `INSERT INTO vendors 
-       (shop_name, owner_name, email, phone, location, password, status)
-       VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
-      [
-        shopName,
-        ownerName,
-        email.toLowerCase(),
-        phone,
-        location,
-        hashedPassword,
-      ]
-    );
-  }
+      hashedPassword,
+    ]
+  );
+}
 
   // =========================
   // FIND VENDOR BY EMAIL

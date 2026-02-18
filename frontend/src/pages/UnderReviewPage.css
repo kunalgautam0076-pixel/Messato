@@ -1,0 +1,188 @@
+/* ===============================
+   MAIN WRAPPER
+================================= */
+
+.status-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Soft glowing background */
+.status-wrapper::before {
+  content: "";
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgba(56,189,248,0.25), transparent 70%);
+  top: -120px;
+  right: -120px;
+  filter: blur(80px);
+}
+
+.status-wrapper::after {
+  content: "";
+  position: absolute;
+  width: 350px;
+  height: 350px;
+  background: radial-gradient(circle, rgba(99,102,241,0.25), transparent 70%);
+  bottom: -120px;
+  left: -120px;
+  filter: blur(80px);
+}
+
+/* ===============================
+   CARD
+================================= */
+
+.status-card {
+  width: 100%;
+  max-width: 520px;
+  padding: 45px 40px;
+  border-radius: 22px;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+  animation: fadeUp 0.7s ease;
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+}
+
+/* ===============================
+   TYPOGRAPHY
+================================= */
+
+.status-card h2 {
+  font-size: 28px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 16px;
+  letter-spacing: 0.3px;
+}
+
+.status-card p {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #cbd5e1;
+}
+
+/* ===============================
+   LOADER RING
+================================= */
+
+.loader-ring {
+  width: 75px;
+  height: 75px;
+  margin: 0 auto 30px auto;
+  border-radius: 50%;
+  border: 6px solid rgba(255,255,255,0.2);
+  border-top: 6px solid #38bdf8;
+  border-right: 6px solid #6366f1;
+  animation: spin 1.2s linear infinite;
+}
+
+/* ===============================
+   FOOTER STATUS
+================================= */
+
+.status-footer {
+  margin-top: 28px;
+  font-size: 13px;
+  color: #94a3b8;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  background: #38bdf8;
+  border-radius: 50%;
+  animation: pulse 1.5s infinite;
+}
+
+/* ===============================
+   ANIMATIONS
+================================= */
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0.5; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(35px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===============================
+   RESPONSIVE DESIGN
+================================= */
+
+@media (max-width: 992px) {
+  .status-card {
+    padding: 40px 30px;
+  }
+}
+
+@media (max-width: 768px) {
+  .status-card {
+    padding: 35px 25px;
+  }
+
+  .status-card h2 {
+    font-size: 22px;
+  }
+
+  .loader-ring {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+@media (max-width: 480px) {
+  .status-card {
+    padding: 30px 20px;
+    border-radius: 18px;
+  }
+
+  .status-card h2 {
+    font-size: 20px;
+  }
+
+  .status-card p {
+    font-size: 14px;
+  }
+
+  .loader-ring {
+    width: 55px;
+    height: 55px;
+  }
+
+  .status-footer {
+    font-size: 12px;
+  }
+}

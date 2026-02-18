@@ -1,5 +1,7 @@
 import {  useState } from "react";
 // import axios from "axios";
+import { useEffect } from "react";
+
 import "./VendorMenuPage.css";
 import API from "../utils/api";   // adjust path if needed
 
@@ -25,7 +27,7 @@ const VendorMenuPage = () => {
   const [preview, setPreview] = useState(null);
 
   // 🔥 ADD: location names map (menuId → address)
-  const [locationNames, setLocationNames] = useState({});
+  
 
 
 
@@ -34,38 +36,38 @@ const VendorMenuPage = () => {
   /* =================================================
      🔹 REVERSE GEOCODING (LAT/LONG → PLACE NAME)
   ================================================= */
-  const getLocationName = async (lat, lng) => {
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=en`
-    );
-    const data = await res.json();
+//   const getLocationName = async (lat, lng) => {
+//   try {
+//     const res = await fetch(
+//       `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=en`
+//     );
+//     const data = await res.json();
 
-    const address = data.address || {};
+//     const address = data.address || {};
 
-    const area =
-      address.suburb ||
-      address.neighbourhood ||
-      address.village ||
-      address.hamlet ||
-      "";
+//     const area =
+//       address.suburb ||
+//       address.neighbourhood ||
+//       address.village ||
+//       address.hamlet ||
+//       "";
 
-    const city =
-      address.city ||
-      address.town ||
-      address.municipality ||
-      address.county ||
-      "";
+//     const city =
+//       address.city ||
+//       address.town ||
+//       address.municipality ||
+//       address.county ||
+//       "";
 
-    if (area && city) return `${area}, ${city}`;
-    if (city) return city;
+//     if (area && city) return `${area}, ${city}`;
+//     if (city) return city;
 
-    return `${lat}, ${lng}`;
-  } catch (err) {
-    console.error("Error getting location name:", err);
-    return `${lat}, ${lng}`;
-  }
-};
+//     return `${lat}, ${lng}`;
+//   } catch (err) {
+//     console.error("Error getting location name:", err);
+//     return `${lat}, ${lng}`;
+//   }
+// };
 
 
 
@@ -74,33 +76,30 @@ const VendorMenuPage = () => {
   
 const fetchMenu = async () => {
   try {
-    const res = await API.get("/vendor/menu");
+    const token = localStorage.getItem("token");
 
-    const normalized = (Array.isArray(res.data) ? res.data : []).map((item) => ({
-      ...item,
-      latitude: item.latitude ?? item.lat ?? "",
-      longitude: item.longitude ?? item.lng ?? "",
-    }));
+    const res = await API.get("/vendor/menu", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
 
-    setMenuList(normalized);
+    setMenuList(Array.isArray(res.data) ? res.data : []);
 
-    const locMap = {};
-    for (let item of normalized) {
-      if (item.latitude && item.longitude) {
-        locMap[item.id] = await getLocationName(item.latitude, item.longitude);
-      }
-    }
-    setLocationNames(locMap);
   } catch (err) {
     console.error("FETCH MENU ERROR:", err);
   }
 };
 
 
+
 //  useEffect(() => {
 //   fetchMenu();
 // }, []);
-fetchMenu(); // ✅ CALLING DIRECTLY TO AVOID ASYNC ISSUES IN useEffect
+useEffect(() => {
+  fetchMenu();
+}, []);
+ // ✅ CALLING DIRECTLY TO AVOID ASYNC ISSUES IN useEffect
 
 
   /* ================= HANDLERS ================= */
@@ -247,8 +246,6 @@ await API.delete(
     setPreview(null);
   };
 
-  
-
   // ✅ safe filter
   const filteredMenu = menuList.filter(
     (item) =>
@@ -291,20 +288,18 @@ await API.delete(
 
     <div className="food-type">{item.food_type}</div>
 
-    {locationNames[item.id] && (
-      <div className="food-location">
-        📍 {locationNames[item.id]}
-      </div>
-    )}
 
-    <a
-      href={`https://www.google.com/maps?q=${item.latitude},${item.longitude}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="map-link"
-    >
-      View on Map
-    </a>
+   {item.latitude && item.longitude && (
+  <a
+    href={`https://www.google.com/maps?q=${item.latitude},${item.longitude}`}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="map-link"
+  >
+    View on Map
+  </a>
+)}
+  
 
     <div className="card-actions">
       <button className="edit-btn" onClick={() => editMenu(item)}>

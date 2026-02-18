@@ -21,14 +21,23 @@ const vendorSignup = async (req, res) => {
       password,
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Vendor registered successfully",
     });
 
   } catch (err) {
+
+    // ✅ HANDLE CUSTOM ERROR
+    if (err.code === "VENDOR_EXISTS") {
+      return res.status(400).json({
+        success: false,
+        message: "Vendor already exists with this email",
+      });
+    }
+
     console.error("❌ VENDOR SIGNUP ERROR:", err);
-    res.status(500).json({ message: "Signup failed" });
+    return res.status(500).json({ message: "Signup failed" });
   }
 };
 
@@ -63,6 +72,8 @@ const vendorLogin = async (req, res) => {
       vendor: {
         id: vendor.vendor_id,
         shopName: vendor.shop_name,
+        status: vendor.status,                // ✅ IMPORTANT
+        reject_reason: vendor.reject_reason,  // ✅ IMPORTANT
       },
     });
 
@@ -201,70 +212,80 @@ const vendorDashboard = async (req, res) => {
 ================================================= */
 
 
-
-
 const addMenu = async (req, res) => {
   try {
-   const vendorId = req.auth.id;
-
-    console.log("REQ BODY 👉", req.body);
-console.log("LAT 👉", req.body.latitude);
-console.log("LONG 👉", req.body.longitude);
-console.log("LAT:", req.body.latitude);
+    // ✅ Vendor ID from auth middleware
+    const vendorId = req.auth?.id;
 
     if (!vendorId) {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    // ✅ latitude & longitude ADD kiya
+    console.log("REQ BODY 👉", req.body);
+
+    // ✅ Get form fields
     const {
       name,
       price,
       cuisine,
-      mealType,
       foodType,
+      mealType,
       latitude,
       longitude,
+      dayOfWeek
     } = req.body;
 
-    if (!name || !price || !mealType) {
-      return res.status(400).json({ message: "Missing required fields" });
+    // ✅ Basic validation
+    if (!name || !price || !mealType || !dayOfWeek) {
+      return res.status(400).json({
+        message: "Missing required fields"
+      });
     }
 
     if (!req.file) {
-      return res.status(400).json({ message: "Image is required" });
+      return res.status(400).json({
+        message: "Image is required"
+      });
     }
 
-    // 🔹 Upload image to Cloudinary
-    const result = await cloudinary.uploader.upload(req.file.path);
+    // ✅ Upload image to Cloudinary
+    const uploadResult = await cloudinary.uploader.upload(req.file.path);
 
-    // 🔹 Insert menu into DB (latitude & longitude ADD)
+    // ✅ Get secure image URL
+    const imageUrl = uploadResult.secure_url;
+
+    // ✅ Insert into database
     await db.query(
       `INSERT INTO menu 
-       (vendor_id, name, price, cuisine, meal_type, food_type, image, latitude, longitude) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (vendor_id, name, price, cuisine, meal_type, food_type, latitude, longitude, image, day_of_week)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         vendorId,
         name,
         price,
-        cuisine,
+        cuisine || null,
         mealType,
-        foodType,
-        result.secure_url,
-        latitude || null,   // ✅ safe insert
-        longitude || null,  // ✅ safe insert
+        foodType || "Veg",
+        latitude || null,
+        longitude || null,
+        imageUrl,
+        dayOfWeek
       ]
     );
 
     return res.status(201).json({
       success: true,
-      message: "Menu added successfully",
+      message: "Menu added successfully"
     });
+
   } catch (err) {
     console.error("❌ ADD MENU ERROR:", err);
-    return res.status(500).json({ message: "Failed to add menu" });
+    return res.status(500).json({
+      message: "Failed to add menu"
+    });
   }
 };
+
 
 
 /* =================================================
@@ -272,26 +293,28 @@ console.log("LAT:", req.body.latitude);
 ================================================= */
 const getVendorMenu = async (req, res) => {
   try {
-   const vendorId = req.auth.id;
+    console.log("AUTH 👉", req.auth);
 
+    const vendorId = req.auth?.id;
 
     if (!vendorId) {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
     const [menu] = await db.query(
-      `SELECT * FROM menu WHERE vendor_id = ? ORDER BY created_at DESC`,
+      `SELECT * FROM menu WHERE vendor_id = ? ORDER BY id DESC`,
       [vendorId]
     );
 
+    console.log("MENU RESULT 👉", menu);
+
     return res.json(menu);
+
   } catch (err) {
-    console.error("❌ FETCH MENU ERROR:", err);
-    return res.status(500).json({ message: "Failed to fetch menu" });
+    console.error("❌ FETCH MENU ERROR FULL:", err);
+    return res.status(500).json({ message: err.message });
   }
 };
-
-
 
 // [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
@@ -431,6 +454,10 @@ if (!vendorId) {
 };
 
 
+
+const generateOtp = () => {
+  return Math.floor(1000 + Math.random() * 9000).toString();
+};
 
 
 
@@ -621,17 +648,8 @@ const deleteOrder = async (req, res) => {
    🔹 SAVE / UPDATE VENDOR SHOP PROFILE  ✅ NEW
 ================================================= */
 const saveVendorProfile = async (req, res) => {
-
-
-  console.log("========== VENDOR PROFILE API HIT ==========");
-  console.log("SESSION USER:", req.auth.id);
-  console.log("REQ BODY:", req.body);
-  console.log("REQ FILES:", req.files);
-
   try {
-   const vendorId = req.auth.id;
-
-
+    const vendorId = req.auth.id;
 
     if (!vendorId) {
       return res.status(401).json({ message: "Unauthorized" });
@@ -740,12 +758,26 @@ const saveVendorProfile = async (req, res) => {
 
     await db.query(sql, values);
 
-    res.json({ success: true, message: "Vendor profile saved successfully" });
+    // 🔥 RESET STATUS
+    await db.query(
+      `UPDATE vendors 
+       SET status='pending',
+           reject_reason=NULL
+       WHERE vendor_id=?`,
+      [vendorId]
+    );
+
+    res.json({
+      success: true,
+      message: "Profile submitted successfully. Waiting for admin approval.",
+    });
+
   } catch (err) {
     console.error("❌ SAVE VENDOR PROFILE ERROR:", err);
-    res.status(500).json({ message: "Failed to save vendor profile" });
+    res.status(500).json({ message: err.message });
   }
 };
+
 /* =================================================
    📊 GET VENDOR REPORTS
 ================================================= */

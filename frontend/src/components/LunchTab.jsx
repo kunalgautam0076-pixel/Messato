@@ -8,25 +8,55 @@ const LunchTab = () => {
   const [data, setData] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
 
+  const [userLocation, setUserLocation] = useState(() => {
+    const stored = localStorage.getItem("USER_LOCATION");
+    return stored ? JSON.parse(stored) : null;
+  });
+
   /* =========================
-     FETCH LUNCH DATA
+     LISTEN FOR LOCATION CHANGE
   ========================== */
   useEffect(() => {
-    const stored = localStorage.getItem("USER_LOCATION");
-    if (!stored) return;
+    const handleLocationChange = (e) => {
+      setUserLocation(e.detail);
+    };
 
-    const { lat, lng } = JSON.parse(stored);
+    window.addEventListener("locationChanged", handleLocationChange);
 
-    axios
-      .get(
-        `http://localhost:5000/api/menu/lunch/nearby?lat=${lat}&lng=${lng}&radius=1`
-      )
-      .then((res) => {
+    return () => {
+      window.removeEventListener("locationChanged", handleLocationChange);
+    };
+  }, []);
+
+  /* =========================
+     FETCH LUNCH WHEN LOCATION CHANGES
+  ========================== */
+  useEffect(() => {
+    if (!userLocation?.lat || !userLocation?.lng) return;
+
+    const fetchLunch = async () => {
+      try {
+        const res = await axios.get(
+          "http://localhost:5000/api/menu/nearby",
+          {
+            params: {
+              mealType: "Lunch",
+              lat: userLocation.lat,
+              lng: userLocation.lng,
+              radius: 1,
+            },
+          }
+        );
+
         setData(res.data || []);
         setFilteredData(res.data || []);
-      })
-      .catch((err) => console.error("Lunch nearby error:", err));
-  }, []);
+      } catch (err) {
+        console.error("Lunch nearby error:", err);
+      }
+    };
+
+    fetchLunch();
+  }, [userLocation]);
 
   /* =========================
      APPLY FILTERS
@@ -38,7 +68,6 @@ const LunchTab = () => {
       (filters.cuisines && filters.cuisines.length > 0) ||
       filters.priceOrder;
 
-    // ✅ No filters → reset
     if (!hasAnyFilter) {
       setFilteredData(data);
       return;
@@ -63,8 +92,8 @@ const LunchTab = () => {
       );
     }
 
-    // Cuisine (case-insensitive)
-    if (filters.cuisines.length > 0) {
+    // Cuisine
+    if (filters.cuisines?.length > 0) {
       filtered = filtered.filter(
         (item) =>
           item.cuisine &&
@@ -88,7 +117,7 @@ const LunchTab = () => {
 
   return (
     <div className="lunch-container">
-      <h2 className="section-title">Tiffin Delivery in Nagpur</h2>
+      <h2 className="section-title">TIFFIN DELIVERY NEAR YOU</h2>
 
       <FilterBar
         data={data}
@@ -98,7 +127,18 @@ const LunchTab = () => {
 
       <div className="restaurant-grid">
         {filteredData.length === 0 ? (
-          <p>No lunch options found</p>
+          <div className="empty-wrapper">
+            <div className="empty-state">
+              <div className="empty-icon">🍱</div>
+              <h3>No Lunch Available Here</h3>
+              <p>
+                Looks like there are no lunch tiffins within 1km of this location.
+              </p>
+              <span className="empty-tip">
+                Try increasing the radius or change your delivery location.
+              </span>
+            </div>
+          </div>
         ) : (
           filteredData.map((item) => (
             <RestaurantCard

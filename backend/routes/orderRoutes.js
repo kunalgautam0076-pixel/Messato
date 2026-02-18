@@ -29,7 +29,7 @@ console.log("✅ orderRoutes loaded (JWT based)");
 router.get("/my-orders", verifyToken, async (req, res) => {
   
   try {
-    const userId = req.user.id;
+    const userId = req.auth.id;
     
 
     // ✅ SAME LOGIC (UNCHANGED)
@@ -88,84 +88,100 @@ router.get("/my-orders", verifyToken, async (req, res) => {
    PLACE ORDER
 ========================= */
 router.post("/place", verifyToken, async (req, res) => {
+  const connection = await db.getConnection();
+
   try {
-    const userId = req.user.id;
+    await connection.beginTransaction();
+
+    const userId = req.auth.id;
 
     if (!userId) {
-  return res.status(401).json({ message: "Unauthorized user" });
-}
+      return res.status(401).json({ message: "Unauthorized user" });
+    }
 
-let {
-  cart,
-  total_amount,
-  meal_time,
-  address,
-  order_date,
-  payment_method,
-  order_type,
-  totalAmount // 👈 frontend fallback
-} = req.body;
+    let {
+      cart,
+      total_amount,
+      meal_time,
+      address,
+      order_date,
+      payment_method,
+      order_type,
+      totalAmount
+    } = req.body;
 
-/* ✅ SAFETY FALLBACKS */
-total_amount = total_amount ?? totalAmount ?? 0;
-payment_method = payment_method ?? "COD";
-order_type = order_type ?? "Delivery";
+    /* ================= FALLBACKS ================= */
 
+    total_amount = Number(total_amount ?? totalAmount ?? 0);
+    payment_method = payment_method ?? "COD";
+    order_type = order_type ?? "One-Time";
 
+    if (payment_method === "ONLINE") {
+      payment_method = "RAZORPAY";
+    }
 
-    // 🧪 DEBUG (keep for now)
-    console.log("ORDER BODY 👉", req.body);
+    const allowedOrderTypes = ["One-Time", "Subscription"];
+    if (!allowedOrderTypes.includes(order_type)) {
+      order_type = "One-Time";
+    }
 
-    /* =========================
-       BASIC VALIDATION
-    ========================= */
+    /* ================= VALIDATION ================= */
+
     if (!Array.isArray(cart) || cart.length === 0) {
       return res.status(400).json({ message: "Cart is empty" });
     }
 
     const vendor_id = cart[0].vendor_id;
+
     if (!vendor_id) {
       return res.status(400).json({ message: "Vendor not found" });
     }
 
-    /* =========================
-       FETCH USER LOCATION (ADDRESS)
-    ========================= */
+    if (!total_amount || total_amount <= 0) {
+      return res.status(400).json({ message: "Invalid order amount" });
+    }
+
+    /* ================= ADDRESS ================= */
+
     if (!address) {
-      const [[user]] = await db.query(
+      const [[user]] = await connection.query(
         "SELECT location FROM users WHERE id = ?",
         [userId]
       );
 
-      if (!user || !user.location) {
+      if (!user?.location) {
         return res.status(400).json({
           message: "User address not found"
         });
       }
 
-      address = user.location; // ✅ AUTO-FILL
+      address = user.location;
     }
 
-    /* =========================
-       MEAL TIME FALLBACK
-    ========================= */
+    /* ================= MEAL TIME ================= */
+
     if (!meal_time) {
-      return res.status(400).json({
-        message: "Meal time missing (Breakfast / Lunch / Dinner)"
-      });
+      return res.status(400).json({ message: "Meal time missing" });
     }
 
-    /* =========================
-       ORDER DATE DEFAULT
-    ========================= */
+    /* ================= ORDER DATE ================= */
+
     if (!order_date) {
       order_date = new Date().toISOString().slice(0, 10);
     }
 
-    /* =========================
-       INSERT ORDER (FIXED)
-    ========================= */
-    const [orderResult] = await db.query(
+    /* ================= STATUS LOGIC ================= */
+
+    let payment_status = "Pending";
+    let order_status = "Pending";
+
+    if (payment_method === "COD") {
+      order_status = "Preparing";   // direct kitchen flow
+    }
+
+    /* ================= INSERT ORDER ================= */
+
+    const [orderResult] = await connection.query(
       `INSERT INTO orders (
         user_id,
         vendor_id,
@@ -186,19 +202,17 @@ order_type = order_type ?? "Delivery";
         meal_time,
         address,
         order_date,
-        "Pending",
+        payment_status,
         payment_method,
         order_type,
-        "Pending"
+        order_status
       ]
     );
 
     const orderId = orderResult.insertId;
-    
 
-    /* =========================
-       INSERT ORDER ITEMS
-    ========================= */
+    /* ================= ORDER ITEMS ================= */
+
     const orderItems = cart.map(item => [
       orderId,
       item.id,
@@ -206,14 +220,15 @@ order_type = order_type ?? "Delivery";
       item.price
     ]);
 
-    if (orderItems.length > 0) {
-  await db.query(
-    `INSERT INTO order_items (order_id, menu_id, quantity, price)
-     VALUES ?`,
-    [orderItems]
-  );
-}
+    await connection.query(
+      `INSERT INTO order_items (order_id, menu_id, quantity, price)
+       VALUES ?`,
+      [orderItems]
+    );
 
+    await connection.commit();
+
+    /* ================= RESPONSE ================= */
 
     res.status(201).json({
       success: true,
@@ -222,10 +237,19 @@ order_type = order_type ?? "Delivery";
     });
 
   } catch (err) {
+    await connection.rollback();
     console.error("Place order error:", err);
-    res.status(500).json({ message: "Unable to place order" });
+
+    res.status(500).json({
+      message: "Unable to place order",
+      error: err.message
+    });
+  } finally {
+    connection.release();
   }
 });
+
+
 /* =========================
    PAYMENT SUCCESS
 ========================= */
@@ -256,7 +280,7 @@ router.post("/payment-success", verifyToken, async (req, res) => {
 ========================= */
 router.put("/cancel/:id", verifyToken, async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.auth.id;
     const orderId = req.params.id;
     const { cancel_reason } = req.body;
 
@@ -323,7 +347,7 @@ router.put("/cancel/:id", verifyToken, async (req, res) => {
 router.get("/:id", verifyToken, async (req, res) => {
   try {
     const orderId = req.params.id;
-    const userId = req.user.id;
+    const userId = req.auth.id;
 
     const [orders] = await db.query(
       `
@@ -376,6 +400,83 @@ router.get("/:id", verifyToken, async (req, res) => {
     console.error("Order fetch error:", err);
     res.status(500).json({ message: "Server error" });
   }
+});
+
+router.post("/bill-preview", verifyToken, async (req, res) => {
+  try {
+    const { cart } = req.body;
+
+    if (!cart?.length) {
+      return res.status(400).json({ message: "Cart empty" });
+    }
+
+    /* GET MENU DATA */
+    const ids = cart.map(i => i.id);
+
+    const [items] = await db.query(
+      `SELECT id, price, name FROM menu WHERE id IN (?)`,
+      [ids]
+    );
+
+    /* CONFIG */
+    const [configRows] = await db.query(
+      `SELECT * FROM app_config`
+    );
+
+    const config = {};
+    configRows.forEach(c => config[c.key] = Number(c.value));
+
+    let itemTotal = 0;
+
+    const detailedItems = items.map(dbItem => {
+      const cartItem = cart.find(c => c.id === dbItem.id);
+      const total = dbItem.price * cartItem.quantity;
+
+      itemTotal += total;
+
+      return {
+        ...dbItem,
+        quantity: cartItem.quantity,
+        total
+      };
+    });
+
+    const gst = (itemTotal * config.gst_percent) / 100;
+
+    const grandTotal =
+      itemTotal +
+      config.delivery_charge +
+      config.handling_charge +
+      gst;
+
+    res.json({
+      items: detailedItems,
+      itemTotal,
+      deliveryCharge: config.delivery_charge,
+      handlingCharge: config.handling_charge,
+      gst,
+      grandTotal
+    });
+
+  } catch (err) {
+    res.status(500).json({ message: "Bill preview failed" });
+  }
+});
+
+router.post("/verify", async (req, res) => {
+  const { razorpay_payment_id, razorpay_order_id, razorpay_signature, order_id } = req.body;
+
+  // 🔐 signature verification logic here
+
+  await db.query(
+    `UPDATE orders 
+     SET payment_status = 'Paid',
+         status = 'Preparing'
+     WHERE id = ?`,
+    [order_id]
+  );
+
+  res.json({ success: true });
 });
 
 
