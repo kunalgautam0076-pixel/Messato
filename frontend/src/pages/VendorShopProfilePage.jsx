@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+
 import { useState } from "react";
 import { useEffect } from "react";
 
@@ -134,6 +136,8 @@ const VendorProfilePage = () => {
     const [town, setTown] = useState("");
     const [radius, setRadius] = useState("");
     const [loadingLocation, setLoadingLocation] = useState(false);
+    const navigate = useNavigate();
+
 
     const getLiveLocation = () => {
         if (!navigator.geolocation) {
@@ -238,7 +242,7 @@ const VendorProfilePage = () => {
 
 const submitProfile = async () => {
   try {
-    const token = localStorage.getItem("vendorToken");
+    const token = localStorage.getItem("token");
 
     if (!token) {
       alert("Please login again");
@@ -257,15 +261,9 @@ const submitProfile = async () => {
     formData.append("town", town || "");
     formData.append("radius", radius || "");
 
-    const res = await API.post("/vendor/profile", formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
+    await API.post("/vendor/profile", formData);
 
-    console.log("PROFILE SAVE RESPONSE:", res.data);
-
-    // 🔥 UPDATE LOCAL STORAGE STATUS
+    // update local vendor status
     const vendor = JSON.parse(localStorage.getItem("vendor"));
 
     localStorage.setItem(
@@ -276,13 +274,11 @@ const submitProfile = async () => {
       })
     );
 
-    // 🔥 REDIRECT TO DASHBOARD ROOT
-    window.location.href = "/vendor-dashboard";
+    navigate("/vendor-dashboard");
 
   } catch (err) {
     console.error("PROFILE SAVE ERROR:", err.response?.data || err.message);
-   alert(err.response?.data?.message || "Profile save failed");
-
+    alert(err.response?.data?.message || "Profile save failed");
   }
 };
 
