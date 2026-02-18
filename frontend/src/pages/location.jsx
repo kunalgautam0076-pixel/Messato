@@ -66,16 +66,25 @@ const SelectLocation = () => {
         // ✅ UPDATE DB (non-blocking)
         const token = localStorage.getItem("token");
 
-        if (token) {
-          fetch(`${API}/api/user/update-location`, {
-            method: "PUT",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ location: address }),
-          }).catch(() => {});
-        }
+if (!token) {
+  console.warn("No user token found → skipping DB update");
+} else {
+  fetch(`${API}/api/user/update-location`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ location: address }),
+  })
+    .then(res => {
+      if (!res.ok) {
+        console.error("Location update failed:", res.status);
+      }
+    })
+    .catch(() => {});
+}
+
 
         // ✅ notify whole app
         window.dispatchEvent(

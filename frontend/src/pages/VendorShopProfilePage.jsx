@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useEffect } from "react";
+
+
 import "./VendorShopProfilePage.css";
 import API from "../utils/api";  // adjust path if needed
 
@@ -9,6 +12,80 @@ const steps = [
     "FSSAI & Legal Documents",
     "Bank Details Setup"
 ];
+
+
+const validateField = (name, value) => {
+  let error = "";
+
+  if (name === "shopName" && !value.trim()) {
+    error = "Shop name is required";
+  }
+
+  if (name === "email") {
+    if (!value.trim()) error = "Email is required";
+    else if (!/\S+@\S+\.\S+/.test(value))
+      error = "Enter valid email address";
+  }
+
+  if (name === "mobile") {
+    if (!value.trim()) error = "Mobile number is required";
+    else if (!/^[6-9]\d{9}$/.test(value))
+      error = "Enter valid 10-digit mobile number";
+  }
+
+  if (name === "accountNumber" && value && value.length < 8) {
+    error = "Account number seems too short";
+  }
+
+  return error;
+};
+
+
+const onChange = (e) => {
+  const { name, type, value, checked, files } = e.target;
+
+  if (type === "file") {
+    setForm({ ...form, [name]: files[0] });
+    setUploadStatus({ ...uploadStatus, [name]: "success" });
+  } else {
+    const newValue = type === "checkbox" ? checked : value;
+
+    setForm({
+      ...form,
+      [name]: newValue
+    });
+
+    // 🔥 real-time validation
+
+    const error = validateField(name, newValue);
+    setErrors(prev => ({
+      ...prev,
+      [name]: error
+    }));
+  }
+};
+
+
+
+const validateStep = () => {
+  let newErrors = {};
+
+  if (step === 0) {
+    ["shopName", "email", "mobile"].forEach(field => {
+      const error = validateField(field, form[field]);
+      if (error) newErrors[field] = error;
+    });
+  }
+
+  if (step === 3 && !form.fssaiCert) {
+    newErrors.fssaiCert = "FSSAI certificate is required";
+  }
+
+  setErrors(newErrors);
+
+  return Object.keys(newErrors).length === 0;
+};
+
 const UploadBox = ({ label, name, required, form, onChange, uploadStatus }) => {
     const file = form[name];
 
@@ -161,6 +238,13 @@ const VendorProfilePage = () => {
 
 const submitProfile = async () => {
   try {
+    const token = localStorage.getItem("vendorToken");
+
+    if (!token) {
+      alert("Please login again");
+      return;
+    }
+
     const formData = new FormData();
 
     Object.keys(form).forEach((key) => {
@@ -181,13 +265,74 @@ const submitProfile = async () => {
 
     console.log("PROFILE SAVE RESPONSE:", res.data);
 
-    setPopup(true);
+    // 🔥 UPDATE LOCAL STORAGE STATUS
+    const vendor = JSON.parse(localStorage.getItem("vendor"));
+
+    localStorage.setItem(
+      "vendor",
+      JSON.stringify({
+        ...vendor,
+        status: "pending"
+      })
+    );
+
+    // 🔥 REDIRECT TO DASHBOARD ROOT
+    window.location.href = "/vendor-dashboard";
 
   } catch (err) {
     console.error("PROFILE SAVE ERROR:", err.response?.data || err.message);
-    alert("Profile save failed");
+   alert(err.response?.data?.message || "Profile save failed");
+
   }
 };
+
+
+useEffect(() => {
+  const loadProfile = async () => {
+    try {
+      const res = await API.get("/vendor/profile");
+
+      if (res.data) {
+        setForm({
+          shopName: res.data.shop_name || "",
+          ownerName: res.data.owner_name || "",
+          email: res.data.email || "",
+          mobile: res.data.mobile || "",
+          experience: res.data.experience || "",
+          description: res.data.description || "",
+
+          pureVeg: !!res.data.pure_veg,
+          jainFood: !!res.data.jain_food,
+          satvik: !!res.data.satvik,
+          specialDiet: !!res.data.special_diet,
+
+          cuisine: res.data.cuisine || "",
+          onionGarlic: res.data.onion_garlic || "",
+          operatingDays: res.data.operating_days || "",
+
+          fssaiNumber: res.data.fssai_number || "",
+
+          accountHolder: res.data.account_holder || "",
+          bankName: res.data.bank_name || "",
+          accountNumber: res.data.account_number || "",
+          ifsc: res.data.ifsc_code || "",
+          branch: res.data.branch_name || "",
+        });
+
+        setTown(res.data.town || "");
+        setRadius(res.data.service_radius || "");
+        setLocation(res.data.location || "");
+      }
+    } catch (err) {
+      console.log("Profile load failed");
+    }
+  };
+
+  loadProfile();
+}, []);
+
+
+
 
 
 
@@ -214,10 +359,18 @@ const submitProfile = async () => {
                 {/* STEP 1 */}
                 {step === 0 && (
                     <>
-                        <input className={errors.shopName ? "err" : ""} name="shopName" placeholder="Mess / Kitchen Name*" onChange={onChange} />
+                        <input
+  className={`form-input ${errors.shopName ? "error" : ""}`}
+  name="shopName"
+  value={form.shopName}
+  placeholder="Mess / Kitchen Name*"
+  onChange={onChange}
+/>
+{errors.shopName && <div className="error-text">{errors.shopName}</div>}
+
                         <input name="ownerName" placeholder="Owner / Manager Name" onChange={onChange} />
-                        <input className={errors.email ? "err" : ""} name="email" placeholder="Email id*" onChange={onChange} />
-                        <input className={errors.mobile ? "err" : ""} name="mobile" placeholder="Mobile Number*" onChange={onChange} />
+                        <input className={`form-input ${errors.email ? "error" : ""}`} name="email" placeholder="Email id*" onChange={onChange} />
+                        <input className={`form-input ${errors.mobile ? "error" : ""}`} name="mobile" placeholder="Mobile Number*" onChange={onChange} />
                         <input name="experience" placeholder="Years of Experience (optional)" onChange={onChange} />
                         <textarea name="description" placeholder="Mess Description (short)*" onChange={onChange} />
                         <UploadBox

@@ -18,7 +18,6 @@ router.post("/login", async (req, res) => {
 
   try {
     const [rows] = await db
-      .promise()
       .query("SELECT * FROM admins WHERE email = ?", [email]);
 
     if (rows.length === 0) {

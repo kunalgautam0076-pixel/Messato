@@ -30,18 +30,20 @@ import VendorLiveTrackingPage from "./pages/VendorLiveTrackingPage";
 import VendorPaymentsPage from "./pages/VendorPaymentsPage";
 import VendorShopProfilePage from "./pages/VendorShopProfilePage";
 import VendorOtpDeliveryPage from "./pages/VendorOtpDeliveryPage";
+import VendorReports from "./pages/VendorReports";
+import CartProvider from "./components/cartProviser";
+
 
 /* ================= ROUTES ================= */
 import PublicRoute from "./routes/PublicRoute";
 import ProtectedRoute from "./routes/ProtectedRoute";
 
-
-
 function App() {
  
 
   return (
-    <Routes>
+    <CartProvider>
+      <Routes>
 
       {/* USER ROUTES */}
       <Route path="/" element={<Landing />} />
@@ -69,33 +71,39 @@ function App() {
         }
       />
 
-      <Route path="/profile" element={<Profile />} />
-      <Route path="/find-tiffin" element={<TiffinDashboard />} />
-      <Route path="/my-orders" element={<MyOrders />} />
-      <Route path="/cart" element={<CartPage />} />
-      <Route path="/card-details/:id" element={<CardDetails />} />
-
-      <Route path="/payment" element={<Payment />} />
-      <Route path="/payment/:orderId" element={<Payment />} />
-      <Route path="/orders/:orderId" element={<OrderDetails />} />
-
-      <Route path="/logout" element={<Logout />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/find-tiffin" element={<TiffinDashboard />} />
+        <Route path="/my-orders" element={<MyOrders />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/card-details/:id" element={<CardDetails />} />
+        <Route path="/payment" element={<Payment />} />
+        <Route path="/payment/:orderId" element={<Payment />} />
+        <Route path="/orders/:orderId" element={<OrderDetails />} />
+        <Route path="/logout" element={<Logout />} />
 
       {/* VENDOR ROUTES */}
       <Route path="/vendor-auth" element={<VendorAuth />} />
 
-      <Route path="/vendor-dashboard" element={<VendorDashboard />}>
-        <Route path="home" element={<VendorDashboardHome />} />
-        <Route path="menu" element={<VendorMenuPage />} />
-        <Route path="orders" element={<VendorOrdersPage />} />
-        <Route path="subscriptions" element={<VendorSubscriptionsPage />} />
-        <Route path="live-tracking" element={<VendorLiveTrackingPage />} />
-        <Route path="payments" element={<VendorPaymentsPage />} />
-        <Route path="shop-profile" element={<VendorShopProfilePage />} />
-        <Route path="otp-delivery" element={<VendorOtpDeliveryPage />} />
-      </Route>
+        <Route
+          path="/vendor-dashboard"
+          element={<VendorDashboard />}
+        >
+          {/* 🔥 DEFAULT DASHBOARD ROUTE */}
+          <Route index element={<VendorDashboardHome />} />
 
-    </Routes>
+          <Route path="home" element={<VendorDashboardHome />} />
+          <Route path="menu" element={<VendorMenuPage />} />
+          <Route path="orders" element={<VendorOrdersPage />} />
+          <Route path="subscriptions" element={<VendorSubscriptionsPage />} />
+          <Route path="live-tracking" element={<VendorLiveTrackingPage />} />
+          <Route path="payments" element={<VendorPaymentsPage />} />
+          <Route path="shop-profile" element={<VendorShopProfilePage />} />
+          <Route path="otp-delivery" element={<VendorOtpDeliveryPage />} />
+          <Route path="reports" element={<VendorReports />} />
+        </Route>
+
+      </Routes>
+    </CartProvider>
   );
 }
 
