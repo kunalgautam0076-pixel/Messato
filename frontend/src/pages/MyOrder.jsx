@@ -190,7 +190,7 @@ const MyOrders = () => {
                   )}
 
                   {order.status === "Preparing" && (
-                    <span className="info">
+                    <span className="info1">
                       🍳 Food is being prepared
                     </span>
                   )}

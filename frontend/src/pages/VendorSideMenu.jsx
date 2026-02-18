@@ -18,9 +18,7 @@ const VendorSideMenu = () => {
   const handleLogout = () => {
     // clear auth data
     localStorage.clear();
-
     navigate("/user-login");
-
   };
 
   return (

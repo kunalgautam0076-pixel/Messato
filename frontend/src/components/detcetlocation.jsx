@@ -1,60 +1,54 @@
-import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
-import L from "leaflet";
-import { useState } from "react";
+import {
+  GoogleMap,
+  Marker,
+  Autocomplete,
+} from "@react-google-maps/api";
+import { useRef, useState } from "react";
 
-const DEFAULT_CENTER = [21.1458, 79.0882];
-
-const markerIcon = new L.Icon({
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-});
+const DEFAULT_CENTER = { lat: 21.1458, lng: 79.0882 };
 
 const DetectLocationModal = ({ onClose }) => {
   const [center, setCenter] = useState(DEFAULT_CENTER);
   const [loading, setLoading] = useState(false);
   const [address, setAddress] = useState("");
-  const [search, setSearch] = useState([]);
-  const [query, setQuery] = useState("");
 
-  // ✅ Reverse geocode
-  const getAddress = async (lat, lng) => {
-    try {
-      const res = await fetch(
-        `http://localhost:5000/api/location/reverse-geocode?lat=${lat}&lng=${lng}`
-      );
+  const autocompleteRef = useRef(null);
 
-      const data = await res.json();
+  // ✅ Reverse Geocode function
+  const getAddress = (latlng) => {
+    const geocoder = new window.google.maps.Geocoder();
 
-      const area =
-        data.address?.suburb ||
-        data.address?.neighbourhood ||
-        data.address?.village ||
-        "";
+    geocoder.geocode({ location: latlng }, (results, status) => {
+      if (status === "OK" && results[0]) {
+        let area = "";
+        let city = "";
 
-      const city =
-        data.address?.city ||
-        data.address?.town ||
-        data.address?.state_district ||
-        "";
+        results[0].address_components.forEach((comp) => {
+          if (
+            comp.types.includes("sublocality") ||
+            comp.types.includes("neighborhood")
+          ) {
+            area = comp.long_name;
+          }
+          if (comp.types.includes("locality")) {
+            city = comp.long_name;
+          }
+        });
 
-      const finalAddress = `${area || "Area"}, ${city}`;
+        const finalAddress = `${area || "Area"}, ${city}`;
+        setAddress(finalAddress);
 
-      setAddress(finalAddress);
-
-      localStorage.setItem(
-        "USER_LOCATION",
-        JSON.stringify({
-          lat,
-          lng,
-          address: finalAddress,
-          timestamp: Date.now(),
-        })
-      );
-    } catch {
-      setAddress("Location selected");
-    }
+        localStorage.setItem(
+          "USER_LOCATION",
+          JSON.stringify({
+            lat: latlng.lat,
+            lng: latlng.lng,
+            address: finalAddress,
+            timestamp: Date.now(),
+          })
+        );
+      }
+    });
   };
 
   // ✅ Detect current location
@@ -63,11 +57,13 @@ const DetectLocationModal = ({ onClose }) => {
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
+        const latlng = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        };
 
-        setCenter([lat, lng]);
-        getAddress(lat, lng);
+        setCenter(latlng);
+        getAddress(latlng);
         setLoading(false);
       },
       () => {
@@ -78,34 +74,22 @@ const DetectLocationModal = ({ onClose }) => {
     );
   };
 
-  // ✅ Map click handler
-  const MapEvents = () => {
-    useMapEvents({
-      click(e) {
-        setCenter([e.latlng.lat, e.latlng.lng]);
-        getAddress(e.latlng.lat, e.latlng.lng);
-      },
-    });
-    return null;
+  // ✅ When place selected from search
+  const onPlaceChanged = () => {
+    const place = autocompleteRef.current.getPlace();
+
+    if (!place.geometry) return;
+
+    const latlng = {
+      lat: place.geometry.location.lat(),
+      lng: place.geometry.location.lng(),
+    };
+
+    setCenter(latlng);
+    getAddress(latlng);
   };
 
-  // ✅ Search location
-  const searchLocation = async (text) => {
-    setQuery(text);
-
-    if (!text) {
-      setSearch([]);
-      return;
-    }
-
-    const res = await fetch(
-      `http://localhost:5000/api/location/search-location?q=${text}`
-    );
-
-    const data = await res.json();
-    setSearch(data);
-  };
-
+  // ✅ Save & close
   const confirmLocation = () => {
     onClose();
   };
@@ -115,42 +99,43 @@ const DetectLocationModal = ({ onClose }) => {
       <div style={styles.card}>
         <h3>Select your location</h3>
 
-        {/* 🔍 SEARCH */}
-        <input
-          placeholder="Search your area..."
-          style={styles.search}
-          value={query}
-          onChange={(e) => searchLocation(e.target.value)}
-        />
+        {/* 🔍 Search box */}
+        <Autocomplete
+          onLoad={(ref) => (autocompleteRef.current = ref)}
+          onPlaceChanged={onPlaceChanged}
+        >
+          <input
+            type="text"
+            placeholder="Search your area..."
+            style={styles.search}
+          />
+        </Autocomplete>
 
-        {search.length > 0 && (
-          <div style={{ maxHeight: 150, overflow: "auto", textAlign: "left" }}>
-            {search.map((item) => (
-              <div
-                key={item.place_id}
-                style={{ padding: 8, cursor: "pointer" }}
-                onClick={() => {
-                  const lat = Number(item.lat);
-                  const lng = Number(item.lon);
-                  setCenter([lat, lng]);
-                  getAddress(lat, lng);
-                  setSearch([]);
-                }}
-              >
-                {item.display_name}
-              </div>
-            ))}
-          </div>
-        )}
+        {/* 🗺 Map */}
+        <GoogleMap
+          center={center}
+          zoom={15}
+          mapContainerStyle={styles.map}
+        >
+          <Marker
+            position={center}
+            draggable={true}
+            onDragEnd={(e) => {
+              const latlng = {
+                lat: e.latLng.lat(),
+                lng: e.latLng.lng(),
+              };
 
-        {/* 🗺 MAP */}
-        <MapContainer center={center} zoom={15} style={styles.map}>
-          <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-          <Marker position={center} icon={markerIcon} />
-          <MapEvents />
-        </MapContainer>
+              setCenter(latlng);
+              getAddress(latlng);
+            }}
+          />
+        </GoogleMap>
 
-        <p style={{ marginTop: "10px", fontWeight: "500" }}>{address}</p>
+        {/* 📍 Address */}
+        <p style={{ marginTop: "10px", fontWeight: "500" }}>
+          {address}
+        </p>
 
         <button style={styles.detectBtn} onClick={detectLocation}>
           {loading ? "Detecting..." : "📍 Use Current Location"}
@@ -163,6 +148,9 @@ const DetectLocationModal = ({ onClose }) => {
     </div>
   );
 };
+
+export default DetectLocationModal;
+
 const styles = {
   overlay: {
     position: "fixed",
@@ -179,7 +167,6 @@ const styles = {
     width: "380px",
     borderRadius: "16px",
     textAlign: "center",
-    boxShadow: "0 10px 30px rgba(0,0,0,0.15)",
   },
   map: {
     width: "100%",
@@ -192,31 +179,23 @@ const styles = {
     padding: "10px",
     borderRadius: "8px",
     border: "1px solid #ddd",
-    marginBottom: "10px",
   },
   detectBtn: {
     marginTop: "12px",
     width: "100%",
-    padding: "12px",
+    padding: "10px",
     background: "#2563eb",
     color: "#fff",
     border: "none",
     borderRadius: "8px",
-    fontWeight: "600",
-    cursor: "pointer",
   },
   confirmBtn: {
     marginTop: "10px",
     width: "100%",
-    padding: "12px",
+    padding: "10px",
     background: "#16a34a",
     color: "#fff",
     border: "none",
     borderRadius: "8px",
-    fontWeight: "600",
-    cursor: "pointer",
   },
 };
-
-
-export default DetectLocationModal;
