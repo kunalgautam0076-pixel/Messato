@@ -53,109 +53,158 @@ exports.generateBillAuto = async (orderId) => {
     const filePath = path.join(billsDir, fileName);
 
     /* 🔹 GENERATE PDF WITH PROPER STREAM WAIT */
-    await new Promise((resolve, reject) => {
-  const doc = new PDFDocument({ margin: 40 });
-doc.pipe(fs.createWriteStream(filePath));
+  await new Promise((resolve, reject) => {
+  const doc = new PDFDocument({ size: "A4", margin: 60 });
+  const stream = fs.createWriteStream(filePath);
+  doc.pipe(stream);
 
-/* ===============================
-   HEADER
-================================= */
-doc
-  .fontSize(22)
-  .text("MESSATO", { align: "center" })
-  .moveDown(0.5);
+  /* =========================
+     BRAND HEADER (BLUE TEXT ONLY)
+  ========================= */
 
-doc
-  .fontSize(12)
-  .text("Food Delivery Service", { align: "center" })
-  .moveDown(1.5);
+  doc
+    .fontSize(24)
+    .fillColor("#1d4ed8")   // Professional Blue
+    .text("MESSATO");
 
-/* ===============================
-   BILL INFO BOX
-================================= */
-doc
-  .fontSize(12)
-  .text(`Invoice No: INV-${orderId}`)
-  .text(`Order ID: ${orderId}`)
-  .text(`Date: ${new Date().toLocaleString()}`)
-  .moveDown();
+  doc
+    .moveDown(0.3)
+    .fontSize(14)
+    .fillColor("#000")
+    .text("Order Summary");
 
-/* ===============================
-   CUSTOMER DETAILS
-================================= */
-doc
-  .fontSize(14)
-  .text("Bill To:", { underline: true })
-  .moveDown(0.5);
+  doc.moveDown(1.5);
 
-doc
-  .fontSize(12)
-  .text(`Customer Name: ${order.name}`)
-  .text(`Phone: ${order.user_number}`)
-  .moveDown(1);
+  /* =========================
+     ORDER DETAILS
+  ========================= */
 
-/* ===============================
-   TABLE HEADER
-================================= */
-doc
-  .fontSize(13)
-  .text("Description", 50, doc.y, { continued: true })
-  .text("Amount (₹)", 400)
-  .moveDown(0.5);
+  const startY = doc.y;
 
-doc
-  .moveTo(40, doc.y)
-  .lineTo(550, doc.y)
-  .stroke();
+  doc
+    .fontSize(10)
+    .fillColor("#444")
+    .text("Order ID:", 60, startY)
+    .text(orderId, 150, startY)
 
-/* ===============================
-   TABLE ROW
-================================= */
-doc
-  .moveDown(0.5)
-  .fontSize(12)
-  .text("Food Order Payment", 50, doc.y, { continued: true })
-  .text(`${order.total_amount}`, 400)
-  .moveDown(1);
+    .text("Order Time:", 60, startY + 18)
+    .text(new Date().toLocaleString(), 150, startY + 18)
 
-/* ===============================
-   TOTAL SECTION
-================================= */
-doc
-  .moveTo(40, doc.y)
-  .lineTo(550, doc.y)
-  .stroke();
+    .text("Customer Name:", 60, startY + 36)
+    .text(order.name, 150, startY + 36)
 
-doc
-  .moveDown(0.5)
-  .fontSize(14)
-  .text("Total Amount:", 300, doc.y, { continued: true })
-  .text(`₹ ${order.total_amount}`, 420)
-  .moveDown(2);
+    .text("Phone:", 60, startY + 54)
+    .text(order.user_number, 150, startY + 54);
 
-/* ===============================
-   FOOTER
-================================= */
-doc
-  .fontSize(12)
-  .text("Thank you for ordering from Messato ❤️", {
-    align: "center",
-  });
+  doc.moveDown(4);
 
-doc
-  .moveDown(0.5)
-  .fontSize(10)
-  .text("For support contact: support@messato.com", {
-    align: "center",
-  });
+  /* =========================
+     TABLE HEADER
+  ========================= */
 
-doc.end();
+  const tableTop = doc.y;
 
+  doc
+    .rect(60, tableTop, 475, 24)
+    .fill("#e5e7eb");  // Soft light grey
+
+  doc
+    .fillColor("#000")
+    .fontSize(11)
+    .text("Item", 70, tableTop + 7)
+    .text("Qty", 300, tableTop + 7)
+    .text("Unit Price", 360, tableTop + 7)
+    .text("Total", 460, tableTop + 7);
+
+  /* =========================
+     TABLE ROW
+  ========================= */
+
+  const rowTop = tableTop + 35;
+
+  const quantity = 1;
+  const unitPrice = Number(order.total_amount);
+  const totalPrice = unitPrice;
+
+  doc
+    .fontSize(10)
+    .fillColor("#000")
+    .text("Food Order Payment", 70, rowTop)
+    .text(quantity, 310, rowTop)
+    .text(`₹${unitPrice.toFixed(2)}`, 370, rowTop)
+    .text(`₹${totalPrice.toFixed(2)}`, 460, rowTop);
+
+  /* =========================
+     DIVIDER LINE
+  ========================= */
+
+  doc
+    .moveTo(60, rowTop + 22)
+    .lineTo(535, rowTop + 22)
+    .strokeColor("#d1d5db")
+    .stroke();
+
+  /* =========================
+     CHARGES SECTION
+  ========================= */
+
+  const summaryTop = rowTop + 40;
+
+  const deliveryCharge = 30;
+  const tax = 30;
+  const grandTotal = totalPrice + deliveryCharge + tax;
+
+  doc
+    .fontSize(10)
+    .fillColor("#444")
+    .text("Delivery Charge", 370, summaryTop)
+    .text(`₹${deliveryCharge.toFixed(2)}`, 460, summaryTop);
+
+  doc
+    .text("Taxes", 370, summaryTop + 18)
+    .text(`₹${tax.toFixed(2)}`, 460, summaryTop + 18);
+
+  /* =========================
+     GRAND TOTAL SECTION
+  ========================= */
+
+  const totalBoxTop = summaryTop + 40;
+
+  doc
+    .rect(60, totalBoxTop, 475, 28)
+    .fill("#f3f4f6");  // soft background
+
+  doc
+    .fillColor("#000")
+    .fontSize(12)
+    .text("Total", 380, totalBoxTop + 8)
+    .text(`₹${grandTotal.toFixed(2)}`, 460, totalBoxTop + 8);
+
+  /* =========================
+     FOOTER
+  ========================= */
+
+  doc
+    .moveTo(60, 760)
+    .lineTo(535, 760)
+    .strokeColor("#e5e7eb")
+    .stroke();
+
+  doc
+    .fontSize(8)
+    .fillColor("#666")
+    .text(
+      "Communication Address: Messato Pvt Ltd, 2nd Floor, Business Tower, India",
+      60,
+      770,
+      { align: "center" }
+    );
+
+  doc.end();
 
   stream.on("finish", resolve);
   stream.on("error", reject);
 });
-
 
     const billUrl = `/bills/${fileName}`;
 

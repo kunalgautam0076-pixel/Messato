@@ -3,6 +3,7 @@ const Razorpay = require("razorpay");
 const crypto = require("crypto");
 const mysql = require("mysql2/promise");
 const router = express.Router();
+const { generateBillAuto } = require("../controllers/billController");
 
 require("dotenv").config();
 
@@ -194,6 +195,10 @@ router.post("/verify", async (req, res) => {
       `,
       [razorpay_payment_id, order_id]
     );
+
+    // 🔥 AUTO GENERATE BILL
+await generateBillAuto(order_id);
+
 
     if (result.affectedRows === 0) {
       return res.status(500).json({

@@ -18,9 +18,17 @@ const AdminBills = () => {
   const [sortOrder, setSortOrder] = useState("desc");
   const [currentPage, setCurrentPage] = useState(1);
 
-  useEffect(() => {
-    fetchBills();
-  }, []);
+//   useEffect(() => {
+//   fetchBills();
+//   const interval = setInterval(fetchBills, 5000); // every 5 sec
+//   return () => clearInterval(interval);
+// }, []);
+
+
+useEffect(() => {
+  fetchBills();
+}, []);
+
 
   const fetchBills = async () => {
     try {
