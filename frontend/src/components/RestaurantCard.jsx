@@ -1,12 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../components/useCart";
-import { useState } from "react";
 import "./RestaurantCard.css";
 
 const RestaurantCard = ({ restaurant }) => {
   const navigate = useNavigate();
   const { cart, addToCart, updateQty } = useCart();
-  const [toast, setToast] = useState(false);
 
   if (!restaurant?.id || !restaurant.name || !restaurant.image) return null;
 
@@ -27,13 +25,20 @@ const RestaurantCard = ({ restaurant }) => {
       name: restaurant.name,
       price: Number(restaurant.price || 0),
       image: restaurant.image,
-      meal_time: restaurant.meal_time, // ✅ THIS IS WHAT BACKEND NEEDS
+      
+      meal_time: restaurant.meal_time,
     });
 
-    window.dispatchEvent(new Event("cart-updated"));
-
-    setToast(true);
-    setTimeout(() => setToast(false), 1500);
+    // ✅ KEEP popup event (no change)
+    window.dispatchEvent(
+      new CustomEvent("show-cart-popup", {
+        detail: {
+          name: restaurant.name,
+          price: restaurant.price,
+          image: restaurant.image,
+        },
+      })
+    );
   };
 
   return (
@@ -58,7 +63,6 @@ const RestaurantCard = ({ restaurant }) => {
               <span
                 onClick={() => {
                   updateQty(restaurant.id, "dec");
-                  window.dispatchEvent(new Event("cart-updated"));
                 }}
               >
                 −
@@ -69,7 +73,6 @@ const RestaurantCard = ({ restaurant }) => {
               <span
                 onClick={() => {
                   updateQty(restaurant.id, "inc");
-                  window.dispatchEvent(new Event("cart-updated"));
                 }}
               >
                 +
@@ -79,12 +82,11 @@ const RestaurantCard = ({ restaurant }) => {
         )}
       </div>
 
-      {toast && <div className="toast-card">✅ Added to cart</div>}
-
       {/* BODY */}
       <div className="card-body">
         <div className="card-header">
           <h4>{restaurant.name}</h4>
+
           {restaurant.rating && (
             <span className="rating">{restaurant.rating} ★</span>
           )}

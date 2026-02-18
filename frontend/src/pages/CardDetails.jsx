@@ -8,22 +8,24 @@ import "./CardDetails.css";
 const CardDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { addToCart, cart } = useCart();
+
+  // ✅ include updateQty
+  const { addToCart, cart, updateQty } = useCart();
 
   const [item, setItem] = useState(null);
   const [suggestions, setSuggestions] = useState([]);
   const [toast, setToast] = useState(false);
 
+  /* ================= FETCH ITEM ================= */
   useEffect(() => {
     axios
       .get(`http://localhost:5000/api/menu/item/${id}`)
-      .then((res) => {
-        setItem(res.data);
-      })
+      .then((res) => setItem(res.data))
       .catch(() => setItem(null));
   }, [id]);
-   useEffect(() => {
-    
+
+  /* ================= FETCH SUGGESTIONS ================= */
+  useEffect(() => {
     if (!item?.id) return;
 
     axios
@@ -35,59 +37,81 @@ const CardDetails = () => {
   if (!item) return <h2>Restaurant not found</h2>;
 
   const cartItem = cart.find((c) => c.id === item.id);
-const vendorName =
+
+  const vendorName =
     item.shop_name || item.restaurant_name || "Tiffin Service";
 
   const mealTime = item.meal_type || item.time || "Anytime";
-  const handleAddToCart = () => {
-    addToCart({
-      id: item.id,
-      vendor_id: Number(item.vendor_id),
-      name: item.name,
-      price: Number(item.price),
-      image: item.image,
-      meal_time: item.meal_type || item.time,
-    });
 
-    setToast(true);
-    setTimeout(() => setToast(false), 2000);
-    navigate("/cart");
-  };
-const handleSuggestItemClick = (id) => {
-  navigate(`/card-details/${id}`);
+  /* ================= ADD TO CART ================= */
+ const handleAddToCart = () => {
+  addToCart({
+    id: item.id,
+    vendor_id: Number(item.vendor_id),
+    name: item.name,
+    price: Number(item.price),
+    image: item.image,
+    meal_time: item.meal_type || item.time,
+  });
+
+  // ✅ SHOW GLOBAL POPUP
+  window.dispatchEvent(
+    new CustomEvent("show-cart-popup", {
+      detail: {
+        name: item.name,
+        price: item.price,
+        image: item.image,
+      },
+    })
+  );
+
+  // existing toast (keep it if you want both)
+  setToast(true);
+  setTimeout(() => setToast(false), 2000);
 };
 
 
-
+  /* ================= SUGGESTION CLICK ================= */
+  const handleSuggestItemClick = (suggestionId) => {
+    navigate(`/card-details/${suggestionId}`);
+  };
 
   return (
     <>
       <Navbar />
 
       <div className="pdp-container">
-        {/* ================= LEFT COLUMN ================= */}
+
+        {/* ================= LEFT ================= */}
         <div className="pdp-left">
+
           <div className="pdp-image-section">
             <img src={item.image} alt={item.name} />
           </div>
-          
-            {!cartItem ? (
-              <button className="add-cart-btn1 full" onClick={handleAddToCart}>
-                Add to cart
-              </button>
-            ) : (
-              <div className="add-cart-btn1 added full">Added ✓</div>
-            )}
+
+          {!cartItem ? (
+            <button
+              className="add-cart-btn1 full"
+              onClick={handleAddToCart}
+            >
+              Add to cart
+            </button>
+          ) : (
+            <div className="card-qty-control">
+              <button onClick={() => updateQty(item.id, "dec")}>−</button>
+              <span>{cartItem.quantity}</span>
+              <button onClick={() => updateQty(item.id, "inc")}>+</button>
+            </div>
+          )}
+
           {/* VENDOR CARD */}
           <div className="vendor-card">
             <div className="vendor-avatar">
-               {vendorName.charAt(0)}
-
+              {vendorName.charAt(0)}
             </div>
 
             <div className="vendor-info">
               <h4>{vendorName}</h4>
-
               <p className="vendor-type">Home-style tiffin service</p>
 
               <div className="vendor-meta">
@@ -97,34 +121,32 @@ const handleSuggestItemClick = (id) => {
           </div>
         </div>
 
-        {/* ================= RIGHT COLUMN ================= */}
+        {/* ================= RIGHT ================= */}
         <div className="pdp-info-section">
+
           <div className="breadcrumb">
-            Home / {item.cuisine} /  {vendorName}
+            Home / {item.cuisine} / {vendorName}
           </div>
 
           <h1 className="product-title">{item.name}</h1>
 
           <div className="restaurant-meta">
             <span>{vendorName}</span>
-
-            {/* <span>•</span> */}
             <span>{item.location}</span>
           </div>
 
           <div className="rating-row">
             <span className="rating-badge">{item.rating} ★</span>
             <span className="time">{mealTime}</span>
-
           </div>
 
-          {/* PURCHASE BOX */}
           <div className="purchase-box">
             <div className="price-row">
-              <span className="price">₹{item.price}</span><br></br>
-              <span className="price-note">Inclusive of all taxes</span>
+              <span className="price">₹{item.price}</span><br />
+              <span className="price-note">
+                Inclusive of all taxes
+              </span>
             </div>
-
           </div>
 
           {/* ABOUT ITEM */}
@@ -163,33 +185,32 @@ const handleSuggestItemClick = (id) => {
               <div>🛡️ Hygienic kitchen</div>
             </div>
           </div>
+
         </div>
       </div>
-      {suggestions.length > 0 && (
-            <div className="info-card subtle">
-              <h3>You may also like</h3>
 
-              <div className="suggestion-grid">
-                {suggestions.map((s) => (
-                  <div
-                    key={s.id}
-                    className="suggestion-card"
-                    onClick={() => {
-                      handleSuggestItemClick(s);
-                      navigate(`/card-details/${s.id}`);
-                    }}
-                   
-                  >
-                    <img src={s.image} alt={s.name} />
-                    <h4>{s.name}</h4>
-                    <p>{s.shop_name}</p>
-                    <span>₹{s.price}</span>
-                  </div>
-                ))}
+      {/* ================= SUGGESTIONS ================= */}
+      {suggestions.length > 0 && (
+        <div className="info-card subtle">
+          <h3>You may also like</h3>
+
+          <div className="suggestion-grid">
+            {suggestions.map((s) => (
+              <div
+                key={s.id}
+                className="suggestion-card"
+                onClick={() => handleSuggestItemClick(s.id)}
+              >
+                <img src={s.image} alt={s.name} />
+                <h4>{s.name}</h4>
+                <p>{s.shop_name}</p>
+                <span>₹{s.price}</span>
               </div>
-            </div>
-          )}
-      
+            ))}
+          </div>
+        </div>
+      )}
+
       {toast && <div className="toast">Added to cart</div>}
     </>
   );

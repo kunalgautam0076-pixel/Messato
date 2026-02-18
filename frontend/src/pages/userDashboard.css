@@ -1,4 +1,11 @@
+body {
+  padding-top: 93px;   /* match your navbar height */
+}
+/* section {
+  scroll-margin-top: 100px;
+} */
 /* Initial hidden state */
+
 .fade-observe {
   opacity: 0;
   transform: translateY(30px);
@@ -24,5 +31,41 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+.inspiration-carousel {
+  margin: 18px auto 28px;
+  max-width: 1400px;
+  padding: 0 20px;
+}
+@media (max-width: 1024px) {
+  .userdashboard-content {
+    padding: 20px 16px 36px;
+  }
+}
+
+@media (max-width: 768px) {
+
+  body {
+    padding-top: 200px;
+  }
+
+  .userdashboard-content {
+    padding: 16px 14px 32px;
+  }
+
+  .userdashboard-content section {
+    margin-bottom: 26px;
+  }
+}
+
+@media (max-width: 480px) {
+
+  body {
+    padding-top: 200px;
+  }
+
+  .userdashboard-content {
+    padding: 14px 12px 28px;
   }
 }

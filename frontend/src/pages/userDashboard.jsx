@@ -11,6 +11,7 @@ import DinnerTab from "../components/DinnerTab";
 
 import Footer from "../components/footer";
 import "./userDashboard.css";
+import GlobalCartPopup from "./Globalcartpopup";
 
 const MEAL_TABS = ["breakfast", "lunch", "dinner"];
 
@@ -24,47 +25,43 @@ const UserDashboard = () => {
   const breakfastRef = useRef(null);
   const lunchRef = useRef(null);
   const dinnerRef = useRef(null);
-useEffect(() => {
-  const token = localStorage.getItem("token");
 
-  if (!token) {
-    navigate("/", { replace: true });
-  }
-}, [navigate]);
+  /* ================= AUTH CHECK ================= */
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) navigate("/", { replace: true });
+  }, [navigate]);
 
-  /* =========================
-     1️⃣ READ LOCATION + FETCH NEARBY VENDORS
-  ========================== */
+  /* ================= FETCH NEARBY VENDORS ================= */
   useEffect(() => {
     const location = JSON.parse(localStorage.getItem("USER_LOCATION"));
 
-    if (!location) {
+    if (!location?.lat || !location?.lng) {
       navigate("/select-location", { replace: true });
       return;
     }
 
- fetch(
-  `http://localhost:5000/api/menu/nearby?lat=${location.lat}&lng=${location.lng}&radius=1`
-)
-  .then((res) => {
-    if (!res.ok) {
-      throw new Error(`HTTP error ${res.status}`);
-    }
-    return res.json();
-  })
-  .then((data) => {
-    setVendors(data.services || []);
-    setLoading(false);
-  })
-  .catch((err) => {
-    console.error("Error fetching vendors:", err.message);
-    setLoading(false);
-  });
+    const fetchVendors = async () => {
+      try {
+        const res = await fetch(
+          `http://localhost:5000/api/map/nearby?lat=${location.lat}&lng=${location.lng}&radius=1`
+        );
+
+        if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+
+        const data = await res.json();
+        setVendors(data.services || []);
+      } catch (err) {
+        console.error("Error fetching vendors:", err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchVendors();
   }, [navigate]);
 
-  /* =========================
-     2️⃣ SMOOTH SCROLL ON TAB CHANGE
-  ========================== */
+  /* ================= SCROLL WITH NAVBAR OFFSET ================= */
   useEffect(() => {
     const refMap = {
       breakfast: breakfastRef,
@@ -72,19 +69,23 @@ useEffect(() => {
       dinner: dinnerRef,
     };
 
-    if (MEAL_TABS.includes(activeTab)) {
+    if (!MEAL_TABS.includes(activeTab)) return;
+
+    const element = refMap[activeTab]?.current;
+    const navbar = document.querySelector(".navbar");
+    const navbarHeight = navbar?.offsetHeight || 80;
+
+    if (element) {
       setTimeout(() => {
-        refMap[activeTab]?.current?.scrollIntoView({
+        window.scrollTo({
+          top: element.offsetTop - navbarHeight - 10,
           behavior: "smooth",
-          block: "start",
         });
       }, 50);
     }
   }, [activeTab]);
 
-  /* =========================
-     3️⃣ FILTER VENDORS BY MEAL
-  ========================== */
+  /* ================= FILTER VENDORS ================= */
   const breakfastVendors = vendors.filter(
     (v) => v.meal_type?.toLowerCase() === "breakfast"
   );
@@ -104,6 +105,8 @@ useEffect(() => {
   return (
     <>
       <Navbar />
+      <GlobalCartPopup />
+
       <MealTab activeTab={activeTab} setActiveTab={setActiveTab} />
 
       {MEAL_TABS.includes(activeTab) && <InspirationCarousel />}

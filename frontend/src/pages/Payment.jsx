@@ -1,180 +1,205 @@
-import { useParams, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useCart } from "../components/useCart";
 import Navbar from "../components/navbar";
 import "./Payment.css";
-
+import { useState } from "react";
 
 const PaymentPage = () => {
-  const { orderId } = useParams();
+  const { state } = useLocation();
   const navigate = useNavigate();
+  const { clearCart } = useCart();
 
-  const [order, setOrder] = useState(null);
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [paymentMode, setPaymentMode] = useState(null); // Razorpay | UPI | COD
+  const [paymentMode, setPaymentMode] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [failedOrderId, setFailedOrderId] = useState(null);
+  const [paymentFailed, setPaymentFailed] = useState(false);
 
-  /* =========================
-     FETCH ORDER DETAILS
-  ========================= */
-  useEffect(() => {
-    const fetchOrder = async () => {
-      try {
-        const token = localStorage.getItem("token");
+  const token = localStorage.getItem("token");
 
-        const res = await fetch(
-          `http://localhost:5000/api/orders/${orderId}`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        );
+  if (!state) return <p className="center">Invalid access</p>;
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message);
+  const { bill, mergedCart, address, meal_time } = state;
 
-        // 🔒 Safety checks
-        if (data.payment_status === "Paid") {
-          alert("Payment already completed");
-          navigate("/my-orders");
-          return;
-        }
+  /* ================= LOAD RAZORPAY ================= */
 
-        if (data.status !== "Accepted") {
-          alert("Payment allowed only after vendor accepts the order");
-          navigate("/my-orders");
-          return;
-        }
+  const loadRazorpay = () =>
+    new Promise((resolve) => {
+      if (window.Razorpay) return resolve(true);
 
-        setOrder(data);
-        setItems(data.items || []);
-      } catch (err) {
-        alert("Unable to load order"+err);
-        navigate("/my-orders");
-      } finally {
-        setLoading(false);
-      }
-    };
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
 
-    fetchOrder();
-  }, [orderId, navigate]);
+  /* ================= CREATE ORDER ================= */
 
-  /* =========================
-     RAZORPAY / UPI PAYMENT
-  ========================= */
-  const handleOnlinePayment = async (method) => {
-  try {
-    // 🔹 Step 1: Create Razorpay Order
-    const res = await fetch(
-      "http://localhost:5000/api/payment/create-order",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          order_id: orderId,
-          amount: order.total_amount,
-        }),
-      }
-    );
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      alert("Unable to create payment order: " + data.message);
-      return;
+  const createOrder = async () => {
+    if (!paymentMode) {
+      alert("Please select payment method");
+      return null;
     }
 
-    // 🔹 Step 2: Razorpay Options
-    const options = {
-      key: data.key,
-      amount: order.total_amount * 100,
-      currency: "INR",
-      name: "Messato",
-      description: "Food Order Payment",
-      order_id: data.razorpayOrderId,
+    if (!token) {
+      alert("Session expired. Please login again.");
+      navigate("/user-login");
+      return null;
+    }
 
-      handler: async (response) => {
-        try {
-          // 🔹 Step 3: Verify Payment on Backend
-          const verifyRes = await fetch(
-            "http://localhost:5000/api/payment/verify",
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                order_id: orderId,
-              }),
-            }
-          );
-
-          const verifyData = await verifyRes.json();
-
-          if (!verifyRes.ok) {
-            alert("Payment verification failed: " + verifyData.message);
-            return;
-          }
-
-          alert("Payment successful 🎉");
-          navigate("/my-orders");
-
-        } catch (err) {
-          console.error("Verification error:", err);
-          alert("Payment verification error");
-        }
-      },
-
-      modal: {
-        ondismiss: function () {
-          alert("Payment popup closed");
-        },
-      },
-
-      theme: { color: "#bad4f1" },
-    };
-
-    const razor = new window.Razorpay(options);
-    razor.open();
-
-  } catch (err) {
-    console.error("Payment error:", err);
-    alert("Payment failed");
-  }
-};
-
-
-  /* =========================
-     CASH ON DELIVERY
-  ========================= */
-  const handleCOD = async () => {
     try {
-      const token = localStorage.getItem("token");
+      setLoading(true);
 
-      const res = await fetch(
-  `http://localhost:5000/api/payment/update-method/${orderId}`,
-  {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      payment_method: "COD",
-    }),
-  }
-);
+      const res = await fetch("http://localhost:5000/api/orders/place", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          cart: mergedCart.map((item) => ({
+            id: item.id,
+            vendor_id: item.vendor_id,
+            quantity: item.quantity,
+            price: item.price,
+          })),
+          total_amount: bill.grandTotal,
+          meal_time,
+          address,
+          payment_method: paymentMode,
+        }),
+      });
 
+      const data = await res.json();
 
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        alert(data.message || "Order failed");
+        return null;
+      }
 
-      alert("Order placed successfully (Cash on Delivery)");
-      navigate("/my-orders");
-    } catch {
-      alert("Unable to place COD order");
+      return data.order_id;
+    } catch (err) {
+      alert("Order creation failed"+err);
+      return null;
+    } finally {
+      setLoading(false);
     }
   };
 
-  if (loading) return <p className="center">Loading...</p>;
+  /* ================= ONLINE PAYMENT ================= */
+
+  const handleOnlinePayment = async () => {
+    let orderId = failedOrderId;
+
+    if (!orderId) {
+      orderId = await createOrder();
+    }
+
+    if (!orderId) return;
+
+    const razorpayLoaded = await loadRazorpay();
+    if (!razorpayLoaded) {
+      alert("Failed to load Razorpay");
+      return;
+    }
+
+    try {
+      const res = await fetch(
+        "http://localhost:5000/api/payment/create-order",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            order_id: orderId,
+            amount: bill.grandTotal,
+          }),
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok || !data?.key) {
+        alert(data.message || "Payment initialization failed");
+        return;
+      }
+
+      const options = {
+        key: data.key,
+        amount: data.amount,
+        currency: "INR",
+        name: "Messato",
+        order_id: data.razorpayOrderId,
+
+        handler: async (response) => {
+          await fetch("http://localhost:5000/api/payment/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              ...response,
+              order_id: orderId,
+            }),
+          });
+
+          setPaymentFailed(false);
+          setFailedOrderId(null);
+
+          alert("🎉 Order placed successfully!");
+          clearCart();
+          navigate("/my-orders");
+        },
+
+        modal: {
+          ondismiss: async () => {
+            try {
+              await fetch(
+                "http://localhost:5000/api/payment/payment-failed",
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                  },
+                  body: JSON.stringify({
+                    order_id: orderId,
+                    reason: "User cancelled Razorpay popup",
+                  }),
+                }
+              );
+
+              setFailedOrderId(orderId);
+              setPaymentFailed(true);
+            } catch (err) {
+              console.log(err);
+            }
+          },
+        },
+
+        theme: { color: "#bad4f1" },
+      };
+
+      new window.Razorpay(options).open();
+    } catch (err) {
+      alert("Payment failed"+err);
+    }
+  };
+
+  /* ================= COD ================= */
+
+  const handleCOD = async () => {
+    let orderId = failedOrderId;
+
+    if (!orderId) {
+      orderId = await createOrder();
+    }
+
+    if (!orderId) return;
+
+    alert("🎉 Order placed successfully!");
+    clearCart();
+    navigate("/my-orders");
+  };
+
+  /* ================= UI ================= */
 
   return (
     <>
@@ -182,75 +207,47 @@ const PaymentPage = () => {
 
       <div className="payment-page">
         <div className="payment-container">
-          
-          {/* LEFT – PRODUCT IMAGE */}
-          {/* LEFT – PRODUCT IMAGE */}
-<div className="product-preview">
-  {items?.[0]?.image ? (
-    <img
-      src={items[0].image}
-      alt={items[0].name}
-      className="payment-food-img"
-    />
-  ) : (
-    <div className="image-placeholder">
-      Food Image
-    </div>
-  )}
-</div>
 
+          <div className="product-preview">
+            {mergedCart?.length > 0 && (
+              <img
+                src={mergedCart[0].image}
+                alt=""
+                className="payment-food-img"
+              />
+            )}
+          </div>
 
-          {/* RIGHT – DETAILS */}
           <div className="payment-card">
             <h2>Checkout</h2>
 
-            {/* ITEMS */}
             <div className="order-items">
-              {items.map((item) => (
-                <div key={item.menu_id} className="order-item">
-                <img
-  src={item.image || "/placeholder-food.png"}
-  alt={item.name}
-  className="payment-item-img"
-/>
-
-
+              {mergedCart.map((item) => (
+                <div key={item.id} className="order-item">
+                  <img src={item.image} className="payment-item-img" alt="" />
                   <div>
                     <p>{item.name}</p>
                     <small>
                       Qty: {item.quantity} × ₹{item.price}
                     </small>
-                    <div className="item-total">
-                     <span>Total</span>
-              <strong>₹{order.total_amount}</strong>
-                    </div>
                   </div>
                 </div>
               ))}
             </div>
 
-            {/* TOTAL */}
             <div className="bill-row">
               <span>Total</span>
-              <strong>₹{order.total_amount}</strong>
+              <strong>₹{bill.grandTotal}</strong>
             </div>
 
-            {/* PAYMENT METHODS */}
             <h3>Select Payment Method</h3>
 
             <div className="payment-options">
               <button
-                className={paymentMode === "Razorpay" ? "active" : ""}
-                onClick={() => setPaymentMode("Razorpay")}
+                className={paymentMode === "ONLINE" ? "active" : ""}
+                onClick={() => setPaymentMode("ONLINE")}
               >
-                Razorpay
-              </button>
-
-              <button
-                className={paymentMode === "UPI" ? "active" : ""}
-                onClick={() => setPaymentMode("UPI")}
-              >
-                 UPI
+                Pay Online
               </button>
 
               <button
@@ -261,22 +258,23 @@ const PaymentPage = () => {
               </button>
             </div>
 
-            {/* ACTION BUTTON */}
-            {paymentMode === "Razorpay" && (
-              <button
-                className="pay-btn1"
-                onClick={() => handleOnlinePayment("Razorpay")}
-              >
-                Pay with Razorpay
-              </button>
+            {paymentFailed && (
+              <p className="payment-failed-msg">
+                ❌ Payment failed. Try again or choose Cash on Delivery.
+              </p>
             )}
 
-            {paymentMode === "UPI" && (
+            {paymentMode === "ONLINE" && (
               <button
                 className="pay-btn1"
-                onClick={() => handleOnlinePayment("UPI")}
+                onClick={handleOnlinePayment}
+                disabled={loading}
               >
-                Pay with UPI
+                {loading
+                  ? "Processing..."
+                  : paymentFailed
+                  ? "Retry Payment"
+                  : `Pay ₹${bill.grandTotal}`}
               </button>
             )}
 
@@ -284,13 +282,15 @@ const PaymentPage = () => {
               <button
                 className="pay-btn1"
                 onClick={handleCOD}
+                disabled={loading}
               >
-                Place Order (COD)
+                {loading ? "Placing..." : "Place Order"}
               </button>
             )}
 
             <p className="secure-text">🔒 100% secure checkout</p>
           </div>
+
         </div>
       </div>
     </>

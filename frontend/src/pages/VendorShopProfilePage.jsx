@@ -403,7 +403,7 @@ useEffect(() => {
 
                         {/* Current Location */}
                         <div className="current-location">
-                            <span>Hinjewadi, Pune -110045</span>
+                            {/* <span>Hinjewadi, Pune -110045</span> */}
 
                             <div className="location-icons">
                                 <button title="Detect location" onClick={getLiveLocation}>
