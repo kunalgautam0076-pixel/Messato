@@ -58,6 +58,9 @@ const downloadVendorPDF = async (vendor) => {
 const Vendors = () => {
   const [vendors, setVendors] = useState([]);
   const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+
   const navigate = useNavigate();
 
   /* =========================

@@ -440,9 +440,4 @@ router.get("/:id/documents", verifyUser("admin"), async (req, res) => {
   }
 });
 
-
-
-
-
-
 module.exports = router;

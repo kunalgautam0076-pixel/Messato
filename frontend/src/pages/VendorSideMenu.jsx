@@ -17,7 +17,9 @@ const VendorSideMenu = () => {
 
   const handleLogout = () => {
     // clear auth data
-    localStorage.clear();
+    localStorage.removeItem("vendorToken");
+    localStorage.removeItem("vendor");
+
     navigate("/vendor-auth");
 
   };
@@ -32,42 +34,42 @@ const VendorSideMenu = () => {
 
       {/* MAIN MENU */}
       <nav className="vendor-menu">
-        <NavLink to="/vendor-dashboard/home" className="menu-link">
+       <NavLink to="home" className="menu-link">
           <FiHome /> Dashboard
         </NavLink>
 
-        <NavLink to="/vendor-dashboard/menu" className="menu-link">
+        <NavLink to="menu" className="menu-link">
           <FiBook /> Menu
         </NavLink>
 
-        <NavLink to="/vendor-dashboard/orders" className="menu-link">
+        <NavLink to="orders" className="menu-link">
           <FiShoppingBag /> Orders
         </NavLink>
 
-        <NavLink to="/vendor-dashboard/subscriptions" className="menu-link">
+        <NavLink to="subscriptions" className="menu-link">
           <FiRepeat /> Subscriptions
         </NavLink>
 
-        <NavLink to="/vendor-dashboard/live-tracking" className="menu-link">
+        <NavLink to="live-tracking" className="menu-link">
           <FiMap /> Live Tracking
         </NavLink>
 
-        <NavLink to="/vendor-dashboard/payments" className="menu-link">
+        <NavLink to="payments" className="menu-link">
           <FiCreditCard /> Payments
         </NavLink>
               
-              <NavLink to="/vendor-dashboard/reports" className="menu-link">
+              <NavLink to="reports" className="menu-link">
           <FiCreditCard /> Report
                   </NavLink>
 
-        <NavLink to="/vendor-dashboard/shop-profile" className="menu-link">
+        <NavLink to="shop-profile" className="menu-link">
           <FiUser /> Shop Profile
         </NavLink>
       </nav>
 
       {/* BOTTOM FIXED ACTIONS */}
       <div className="sidebar-bottom">
-        <NavLink to="/vendor-dashboard/settings" className="menu-link bottom">
+        <NavLink to="settings" className="menu-link bottom">
           <FiSettings /> Settings
         </NavLink>
 

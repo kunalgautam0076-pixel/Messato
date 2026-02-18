@@ -29,14 +29,13 @@ import VendorPaymentsPage from "./pages/VendorPaymentsPage";
 import VendorShopProfilePage from "./pages/VendorShopProfilePage";
 import VendorOtpDeliveryPage from "./pages/VendorOtpDeliveryPage";
 import VendorReports from "./pages/VendorReports";
-// import { LoadScript } from "@react-google-maps/api";
+
 /* ================= ROUTES ================= */
 import PublicRoute from "./routes/PublicRoute";
 import ProtectedRoute from "./routes/ProtectedRoute";
-// const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
+
 function App() {
   return (
-    
     <CartProvider>
       <Routes>
 
@@ -72,30 +71,21 @@ function App() {
         <Route path="/cart" element={<CartPage />} />
         <Route path="/card-details/:id" element={<CardDetails />} />
         <Route path="/payment" element={<Payment />} />
-
-        {/* ✅ FIX: ADD THIS ROUTE */}
-        <Route path="/payment" element={<Payment />} />
-
-        {/* EXISTING ROUTES (UNCHANGED) */}
         <Route path="/payment/:orderId" element={<Payment />} />
         <Route path="/orders/:orderId" element={<OrderDetails />} />
-
         <Route path="/logout" element={<Logout />} />
 
         {/* ================= VENDOR ROUTES ================= */}
         <Route path="/vendor-auth" element={<VendorAuth />} />
-       
-
 
         <Route
           path="/vendor-dashboard"
-          element={
-              <VendorDashboard /> 
-          }
+          element={<VendorDashboard />}
         >
-          {/* ✅ DEFAULT DASHBOARD */}
-          <Route path="home" element={<VendorDashboardHome />} />
+          {/* 🔥 DEFAULT DASHBOARD ROUTE */}
+          <Route index element={<VendorDashboardHome />} />
 
+          <Route path="home" element={<VendorDashboardHome />} />
           <Route path="menu" element={<VendorMenuPage />} />
           <Route path="orders" element={<VendorOrdersPage />} />
           <Route path="subscriptions" element={<VendorSubscriptionsPage />} />
@@ -108,7 +98,6 @@ function App() {
 
       </Routes>
     </CartProvider>
-
   );
 }
 

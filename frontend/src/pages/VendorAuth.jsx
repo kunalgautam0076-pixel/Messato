@@ -52,32 +52,37 @@ const VendorAuth = () => {
   /* =========================
      🔹 VENDOR LOGIN (FIXED)
   ========================= */
-  const handleVendorLogin = async () => {
-    try {
-      const res = await axios.post(
-        "http://localhost:5000/api/vendor/login",
-        { email, password }
+const handleVendorLogin = async () => {
+  try {
+    const res = await axios.post(
+      "http://localhost:5000/api/vendor/login",
+      { email, password }
+    );
+
+    console.log("LOGIN RESPONSE:", res.data);
+
+    // ✅ CHECK TOKEN INSTEAD OF success
+    if (res.data.token) {
+
+      // Save token
+      localStorage.setItem("vendorToken", res.data.token);
+
+      // Save vendor/user object
+      localStorage.setItem(
+        "vendor",
+        JSON.stringify(res.data.user || res.data.vendor)
       );
 
-      if (res.data.success) {
-        // ✅ SAVE TOKEN
-        localStorage.setItem("vendorToken", res.data.token);
-
-        // ✅ SAVE FULL VENDOR OBJECT (IMPORTANT)
-        localStorage.setItem(
-          "vendor",
-          JSON.stringify(res.data.vendor)
-        );
-
-        // 🔥 Redirect directly to dashboard root
-        navigate("/vendor-dashboard");
-      }
-
-    } catch (err) {
-      console.error(err);
-      alert(err.response?.data?.message || "Login failed");
+      // Redirect
+      navigate("/vendor-dashboard");
     }
-  };
+
+  } catch (err) {
+    console.error(err);
+    alert(err.response?.data?.message || "Login failed");
+  }
+};
+
 
   return (
     <div className="vendor-auth-page">

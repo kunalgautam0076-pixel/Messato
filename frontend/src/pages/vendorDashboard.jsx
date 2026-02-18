@@ -13,17 +13,20 @@ const VendorDashboard = () => {
 
   const [vendor, setVendor] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [statusChecked, setStatusChecked] = useState(false);
 
   /* ===============================
      🔥 LOAD VENDOR + FETCH STATUS
   ================================ */
   useEffect(() => {
-    const storedVendor = localStorage.getItem("vendor");
+   const storedVendor = localStorage.getItem("vendor");
+const token = localStorage.getItem("vendorToken");
 
-    if (!storedVendor) {
-      navigate("/vendor-auth");
-      return;
-    }
+if (!storedVendor || !token) {
+  navigate("/vendor-auth");
+  return;
+}
+
 
     const parsedVendor = JSON.parse(storedVendor);
     setVendor(parsedVendor);
@@ -51,8 +54,10 @@ const VendorDashboard = () => {
       } catch (err) {
         console.error("Status fetch failed:", err);
       } finally {
-        setLoading(false);
-      }
+  setLoading(false);
+  setStatusChecked(true); // ✅ ADD THIS
+}
+
     };
 
     fetchStatus();
@@ -62,8 +67,9 @@ const VendorDashboard = () => {
 
   }, [navigate]);
 
-  if (loading || !vendor)
-    return <div style={{ padding: 50 }}>Loading...</div>;
+ if (loading || !vendor || !statusChecked)
+  return <div style={{ padding: 50 }}>Loading...</div>;
+
 
   /* ================================
      🔥 CORE LOGIC
