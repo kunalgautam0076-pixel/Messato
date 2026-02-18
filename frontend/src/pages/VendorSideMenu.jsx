@@ -17,10 +17,9 @@ const VendorSideMenu = () => {
 
   const handleLogout = () => {
     // clear auth data
-    localStorage.removeItem("vendorToken");
-    localStorage.removeItem("vendor");
+    localStorage.clear();
 
-    navigate("/vendor-auth");
+    navigate("/user-login");
 
   };
 
