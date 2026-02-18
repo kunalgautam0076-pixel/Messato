@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import Navbar from "../components/navbar";
 import VendorSideMenu from "./VendorSideMenu";
@@ -13,90 +13,59 @@ const VendorDashboard = () => {
 
   const [vendor, setVendor] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [statusChecked, setStatusChecked] = useState(false);
 
-  /* ===============================
-     🔥 LOAD VENDOR + FETCH STATUS
-  ================================ */
   useEffect(() => {
-   const storedVendor = localStorage.getItem("vendor");
-const token = localStorage.getItem("vendorToken");
+    const token = localStorage.getItem("token");
 
-if (!storedVendor || !token) {
-  navigate("/vendor-auth");
-  return;
-}
+    if (!token) {
+      navigate("/user-login");
+      return;
+    }
 
-
-    const parsedVendor = JSON.parse(storedVendor);
-    setVendor(parsedVendor);
-
-    const fetchStatus = async () => {
+    const fetchVendorStatus = async () => {
       try {
-        const res = await API.get("/vendor/status");
+        const res = await API.get("/vendor/status"); 
+        // backend se vendor details aa rahe hone chahiye
 
-        const updatedVendor = {
-          ...parsedVendor,
-          status: res.data.status,
-          reject_reason: res.data.reject_reason,
-        };
-
-        localStorage.setItem("vendor", JSON.stringify(updatedVendor));
-        setVendor(updatedVendor);
-
-        if (
-          parsedVendor.status !== "approved" &&
-          res.data.status === "approved"
-        ) {
-          alert("🎉 Your profile has been approved! Dashboard unlocked.");
-        }
+        setVendor(res.data);
 
       } catch (err) {
         console.error("Status fetch failed:", err);
+        navigate("/user-login");
       } finally {
-  setLoading(false);
-  setStatusChecked(true); // ✅ ADD THIS
-}
-
+        setLoading(false);
+      }
     };
 
-    fetchStatus();
-
-    const interval = setInterval(fetchStatus, 5000);
-    return () => clearInterval(interval);
+    fetchVendorStatus();
 
   }, [navigate]);
 
- if (loading || !vendor || !statusChecked)
-  return <div style={{ padding: 50 }}>Loading...</div>;
+  if (loading) {
+    return <div style={{ padding: 50 }}>Loading...</div>;
+  }
 
+  if (!vendor) {
+    return <div>No vendor data</div>;
+  }
 
-  /* ================================
-     🔥 CORE LOGIC
-  ================================= */
+  /* ================= CORE LOGIC ================= */
 
-  // 1️⃣ NEW VENDOR → SHOW PROFILE FORM
   if (vendor.status === "incomplete") {
     return <VendorShopProfilePage />;
   }
 
-  // 2️⃣ PROFILE SUBMITTED → UNDER REVIEW
   if (vendor.status === "pending") {
     return <UnderReviewPage />;
   }
 
-  // 3️⃣ REJECTED
   if (vendor.status === "rejected") {
-
-    // 🔥 If user clicks Reapply → allow shop profile route
     if (location.pathname.includes("shop-profile")) {
       return <VendorShopProfilePage />;
     }
-
     return <RejectedPage reason={vendor.reject_reason} />;
   }
 
-  // 4️⃣ APPROVED → FULL DASHBOARD
   if (vendor.status === "approved") {
     return (
       <>
