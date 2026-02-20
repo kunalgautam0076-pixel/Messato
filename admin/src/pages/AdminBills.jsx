@@ -45,24 +45,14 @@ useEffect(() => {
     }
   };
 
-  const sendBillWhatsApp = async (billId) => {
-    try {
-      setSendingId(billId);
-      const token = localStorage.getItem("adminToken");
+const sendBillWhatsApp = (bill) => {
+  const phone = bill.phone.replace(/\D/g, ""); // remove spaces or symbols
+  const message = `🧾 Your Messato Bill\n\nOrder ID: ${bill.order_id}\nAmount: ₹${bill.total_amount}\n\nDownload Bill:\nhttp://localhost:5000${bill.bill_url}`;
 
-      await API.post(
-        `/admin/bills/${billId}/send`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+  const whatsappURL = `https://wa.me/91${phone}?text=${encodeURIComponent(message)}`;
 
-      alert("📤 Bill sent on WhatsApp successfully!");
-    } catch (err) {
-      alert("❌ WhatsApp send failed");
-    } finally {
-      setSendingId(null);
-    }
-  };
+  window.open(whatsappURL, "_blank");
+};
 
   const totalRevenue = useMemo(() => {
     return bills.reduce(
@@ -203,14 +193,14 @@ useEffect(() => {
 
                     </td>
                     <td>
-                      <button
-  onClick={() => sendBillWhatsApp(b.id)}
-  disabled={sendingId === b.id}
+                     <button
+  onClick={() => sendBillWhatsApp(b)}
   className="send-btn"
 >
   <FaWhatsapp className="wa-icon" />
-  {sendingId === b.id ? "Sending..." : "Send"}
+  Send
 </button>
+
 
                     </td>
                   </tr>

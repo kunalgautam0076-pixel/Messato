@@ -116,7 +116,7 @@ const LunchTab = () => {
   };
 
   return (
-    <div className="lunch-container">
+    <div  id="lunch-tab" className="lunch-container">
       <h2 className="section-title">TIFFIN DELIVERY NEAR YOU</h2>
 
       <FilterBar

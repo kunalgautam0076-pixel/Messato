@@ -2,7 +2,7 @@ const PDFDocument = require("pdfkit");
 const fs = require("fs");
 const path = require("path");
 const db = require("../config/db");
-const sendWhatsApp = require("../utils/sendWhatsApp");
+
 
 /* ==============================
    🔥 AUTO GENERATE (NO REMOVE)
