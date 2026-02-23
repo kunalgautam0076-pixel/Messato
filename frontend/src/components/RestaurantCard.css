@@ -1,211 +1,390 @@
-/* ===============================
-   GRID (PARENT CONTAINER)
-   ⚠️ Use this where cards are rendered
-================================ */
+/* ── GRID ── */
 .restaurant-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  column-gap: 24px;
-  row-gap: 28px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  column-gap: 20px;
+  row-gap: 24px;
   padding: 16px 0;
 }
 
-/* ===============================
-   CARD CONTAINER
-================================ */
+/* ── CARD ── */
 .restaurant-card {
   width: 100%;
-  background: #ffffff;
+  background: #fff;
   border-radius: 16px;
   overflow: hidden;
   cursor: pointer;
-
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  display: flex;
+  flex-direction: column;
 }
 
-/* Hover only on non-touch devices */
 @media (hover: hover) {
   .restaurant-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.15);
+    transform: translateY(-4px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
   }
 }
 
-/* ===============================
-   IMAGE
-================================ */
+/* ── IMAGE WRAPPER ── */
 .image-wrapper {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
+  background: #f3f4f6;
+  border-radius: 16px 16px 0 0;
 }
 
-.restaurant-card img {
+/* ── CROSSFADE IMAGES ── */
+.card-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
+  opacity: 0;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  transform: scale(1.04);
+  will-change: opacity, transform;
 }
 
-/* ===============================
-   ADD / QTY BUTTON
-================================ */
+.card-img.visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ── BOTTOM GRADIENT (for offer strip readability) ── */
+.img-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.62) 0%,
+    rgba(0, 0, 0, 0.18) 40%,
+    transparent 100%
+  );
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ── OFFER STRIP (Swiggy style) ── */
+.offer-strip {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ── ADD / QTY BUTTON ── */
 .add-cart-btn {
   position: absolute;
-  bottom: 12px;
-  right: 12px;
-
-  min-width: 88px;
-  height: 36px;
-
-  border-radius: 10px;
+  bottom: 10px;
+  right: 10px;
+  min-width: 72px;
+  height: 32px;
+  border-radius: 8px;
   border: none;
-
   background: linear-gradient(90deg, #2563eb, #38bdf8);
-  color: white;
-
-  font-size: 13px;
-  font-weight: 600;
-
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
   display: flex;
   align-items: center;
   justify-content: center;
-
-  box-shadow: 0 6px 16px rgba(91, 136, 231, 0.35);
+  box-shadow: 0 3px 10px rgba(56, 189, 248, 0.45);
+  cursor: pointer;
+  z-index: 4;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* Quantity mode */
+.add-cart-btn:hover {
+  transform: scale(1.07);
+  box-shadow: 0 5px 16px rgba(37, 99, 235, 0.5);
+}
+
 .add-cart-btn.qty-mode {
-  padding: 0 12px;
+  min-width: 88px;
+  padding: 0 10px;
 }
 
-/* Quantity controls */
 .qty-inline {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  color: #fff;
 }
 
 .qty-inline span {
   font-size: 18px;
   cursor: pointer;
   user-select: none;
+  line-height: 1;
+  transition: transform 0.1s ease;
 }
+
+.qty-inline span:hover { transform: scale(1.3); }
 
 .qty-inline strong {
-  font-size: 14px;
+  font-size: 13px;
+  min-width: 16px;
+  text-align: center;
 }
 
-/* ===============================
-   CARD BODY
-================================ */
+/* ── CARD BODY ── */
 .card-body {
-  padding: 14px 16px;
-}
-
-/* HEADER: name + rating */
-.card-header {
+  padding: 11px 13px 13px;
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
 }
 
-.card-header h4 {
+/* ── NAME ── */
+.card-name {
   margin: 0;
   font-size: 15px;
-  font-weight: 600;
-  color: #1f2937;
-  line-height: 1.3;
-}
-
-/* Rating badge */
-.rating {
-  background: #16a34a;
-  color: #ffffff;
-  font-size: 12px;
-  padding: 4px 8px;
-  border-radius: 999px;
+  font-weight: 700;
+  color: #111827;
   white-space: nowrap;
-}
-.restaurant-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  column-gap: 24px;
-  row-gap: 28px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* ===============================
-   CUISINE
-================================ */
+/* ── META ROW (rating + meal time) ── */
+.meta-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+.rating {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+  color: #111827;
+  font-size: 12px;
+}
+
+.rating-icon { font-size: 11px; }
+
+.dot-sep {
+  color: #d1d5db;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.meal-time {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+/* ── CUISINE ── */
 .cuisine {
-  font-size: 13px;
-  color: #64748b;
-  margin: 6px 0;
+  font-size: 12px;
+  color: #9ca3af;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* ===============================
-   FOOTER
-================================ */
+/* ── DESCRIPTION ── */
+.description {
+  font-size: 12px;
+  color: #6b7280;
+  margin: 0;
+  line-height: 1.45;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* ── FOOTER ── */
 .card-footer {
   display: flex;
   justify-content: space-between;
-  margin-top: 8px;
-  font-size: 13px;
-  color: #374151;
-  font-weight: 500;
+  align-items: center;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid #f3f4f6;
 }
 
-/* ===============================
-   TOAST
-================================ */
+/* ── PRICE ── */
+.price {
+  font-size: 15px;
+  font-weight: 800;
+  background: black;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── FOOD BADGE ── */
+.food-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.food-badge.veg {
+  background: #f0fdf4;
+  color: #16a34a;
+  border: 1px solid #bbf7d0;
+}
+
+.food-badge.veg .badge-dot { background: #16a34a; }
+
+.food-badge.nonveg {
+  background: #fff1f2;
+  color: #e11d48;
+  border: 1px solid #fecdd3;
+}
+
+.food-badge.nonveg .badge-dot { background: #e11d48; }
+
+/* ── TOAST ── */
 .toast-card {
   position: fixed;
   bottom: 24px;
   right: 24px;
-
-  background: #16a34a;
-  color: #ffffff;
-
+  background: linear-gradient(90deg, #2563eb, #38bdf8);
+  color: #fff;
   padding: 12px 18px;
   border-radius: 12px;
-
   font-weight: 600;
   z-index: 9999;
+  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
 }
 
-/* ===============================
-   TABLET
-================================ */
+/* ── TABLET ── */
 @media (max-width: 1024px) {
   .restaurant-grid {
-    column-gap: 20px;
-    row-gap: 24px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    column-gap: 16px;
+    row-gap: 20px;
   }
 }
 
-/* ===============================
-   MOBILE
-================================ */
-@media (max-width: 640px) {
+/* ── MOBILE ── */
+@media (max-width: 768px) {
   .restaurant-grid {
-    grid-template-columns: 1fr;
-    row-gap: 20px;
-    padding: 12px 0;
+    grid-template-columns: repeat(2, 1fr); /* ← FORCE 2 columns */
+    column-gap: 10px;
+    row-gap: 14px;
+    padding: 10px 0;
+  }
+
+  .image-wrapper {
+    aspect-ratio: 1 / 1; /* square images on mobile like Swiggy */
+    border-radius: 12px 12px 0 0;
+  }
+
+  .restaurant-card {
+    border-radius: 12px;
+  }
+
+  .card-name {
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .meta-row {
+    font-size: 11px;
+  }
+
+  .cuisine {
+    font-size: 11px;
+  }
+
+  .description {
+    display: none; /* hide on mobile to save space */
+  }
+
+  .price {
+    font-size: 13px;
+  }
+
+  .food-badge {
+    font-size: 9px;
+    padding: 2px 6px;
+  }
+
+  .card-body {
+    padding: 8px 9px 10px;
+    gap: 2px;
+  }
+
+  .card-footer {
+    margin-top: 4px;
+    padding-top: 6px;
   }
 
   .add-cart-btn {
-    bottom: 8px;
-    right: 8px;
-    height: 34px;
+    bottom: 7px;
+    right: 7px;
+    height: 26px;
+    min-width: 54px;
+    font-size: 11px;
+    border-radius: 6px;
+  }
+
+  .add-cart-btn.qty-mode {
+    min-width: 72px;
+  }
+
+  .qty-inline span {
+    font-size: 16px;
+  }
+
+  .qty-inline strong {
     font-size: 12px;
   }
 
-  .toast {
-    right: 50%;
-    transform: translateX(50%);
-    bottom: 20px;
+  .offer-strip {
+    font-size: 11px;
+    padding: 8px 9px;
+    font-weight: 800;
+  }
+}
+
+/* ── VERY SMALL MOBILE ── */
+@media (max-width: 360px) {
+  .restaurant-grid {
+    column-gap: 8px;
+    row-gap: 12px;
+  }
+
+  .card-name {
+    font-size: 12px;
   }
 }

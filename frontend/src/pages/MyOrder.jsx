@@ -3,6 +3,22 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/navbar";
 import Footer from "../components/footer";
+const formatIST = (dateString) => {
+  if (!dateString) return "—";
+
+  const date = new Date(dateString);
+
+  return date.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
+
+
 
 const MyOrders = () => {
   const [orders, setOrders] = useState([]);
@@ -40,6 +56,17 @@ const MyOrders = () => {
   useEffect(() => {
     fetchOrders();
   }, []);
+   useEffect(() => {
+    window.history.pushState(null, "", window.location.href);
+
+    const handleBack = () => {
+      navigate("/user-dashboard", { replace: true });
+    };
+
+    window.addEventListener("popstate", handleBack);
+
+    return () => window.removeEventListener("popstate", handleBack);
+  }, [navigate]);
 
   // ❌ Cancel Order
   const cancelOrder = async (orderId) => {
@@ -75,11 +102,12 @@ const MyOrders = () => {
   }
 
   return (
-    <div>
+    <div className="page-with-navbar">
       <Navbar />
 
       <div className="orders-container">
         <h2>📦 My Orders</h2>
+        
 
         {orders.length === 0 && (
           <div className="empty-orders">
@@ -121,11 +149,9 @@ const MyOrders = () => {
               {/* RIGHT SIDE CONTENT */}
               <div className="order-content">
                 {/* TIME */}
-                <p className="date">
-                  {order.created_at
-                    ? new Date(order.created_at).toLocaleString()
-                    : "—"}
-                </p>
+  <p className="date">
+  {formatIST(order.created_at)}
+</p>
 
                 {/* VENDOR */}
                 <p className="vendor">

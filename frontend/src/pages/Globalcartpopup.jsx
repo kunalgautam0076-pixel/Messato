@@ -1,38 +1,33 @@
-import { useEffect, useState } from "react";
-import { useCart } from "../components/useCart";   // ⭐ add this
+import { useCart } from "../components/useCart";
 import "./Globalcartpopup.css";
 
 const Globalcartpopup = () => {
-  const [data, setData] = useState(null);
-  const { setCartOpen } = useCart();  // ⭐ access drawer control
+  const { cart, setCartOpen } = useCart();
 
-  useEffect(() => {
-    const handler = (e) => {
-      setData(e.detail);
+  /* ✅ TOTAL ITEMS COUNT */
+  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-      setTimeout(() => {
-        setData(null);
-      }, 2000);
-    };
+  /* ✅ TOTAL PRICE (optional) */
+  const totalPrice = cart.reduce(
+    (sum, item) => sum + item.quantity * item.price,
+    0
+  );
 
-    window.addEventListener("show-cart-popup", handler);
-    return () => window.removeEventListener("show-cart-popup", handler);
-  }, []);
-
-  if (!data) return null;
+  if (totalItems === 0) return null;
 
   return (
     <div
       className="global-cart-popup"
-      onClick={() => setCartOpen(true)}   // ⭐ OPEN DRAWER
+      onClick={() => setCartOpen(true)}
     >
-      <img src={data.image} alt={data.name} />
-
-      <div>
-        <h4>{data.name}</h4>
-        <p>₹{data.price}</p>
-        <span>Item added sucessfully</span>
+      <div className="cart-popup-left">
+        <h4>{totalItems} item{totalItems > 1 && "s"} added</h4>
+        <p>₹{totalPrice}</p>
       </div>
+
+      <button className="view-cart-btn">
+        View Cart 🛒
+      </button>
     </div>
   );
 };

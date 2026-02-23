@@ -5,21 +5,27 @@ const API = axios.create({
   withCredentials: true,
 });
 
-// Attach token automatically
-API.interceptors.request.use((config) => {
-  const adminToken = localStorage.getItem("adminToken");
-  const token = localStorage.getItem("token");
-  const vendorToken = localStorage.getItem("vendorToken"); // ✅ ADD THIS
+// 🔐 Attach token automatically
+API.interceptors.request.use(
+  (config) => {
+    const adminToken = localStorage.getItem("adminToken");
+    const token = localStorage.getItem("token");
 
-  if (adminToken) {
-    config.headers.Authorization = `Bearer ${adminToken}`;
-  } else if (vendorToken) {  // ✅ ADD THIS BLOCK
-    config.headers.Authorization = `Bearer ${vendorToken}`;
-  } else if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+    // Ensure headers object exists
+    config.headers = config.headers || {};
 
-  return config;
-});
+    // Priority: Admin → User/Vendor
+    if (adminToken) {
+      config.headers.Authorization = `Bearer ${adminToken}`;
+    } else if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    } else {
+      delete config.headers.Authorization; // clean if no token
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 export default API;
