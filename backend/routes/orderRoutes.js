@@ -26,13 +26,62 @@ console.log("✅ orderRoutes loaded (JWT based)");
 /* =========================
    GET MY ORDERS (FIXED)
 ========================= */
-router.get("/my-orders", verifyToken, async (req, res) => {
+// router.get("/my-orders", verifyToken, async (req, res) => {
   
-  try {
-    const userId = req.auth.id;
+//   try {
+//     const userId = req.auth.id;
     
 
-    // ✅ SAME LOGIC (UNCHANGED)
+//     // ✅ SAME LOGIC (UNCHANGED)
+//     const [orders] = await db.query(
+//       `
+//       SELECT *
+//       FROM orders
+//       WHERE user_id = ?
+//       ORDER BY id DESC
+//       `,
+//       [userId]
+//     );
+
+//     // ✅ ADD ITEMS + IMAGE SAFELY
+//     for (const order of orders) {
+//       const [items] = await db.query(
+//         `
+//         SELECT
+//           oi.quantity,
+//           oi.price,
+//           m.name,
+//           m.image
+//         FROM order_items oi
+//         LEFT JOIN menu m ON oi.menu_id = m.id
+//         WHERE oi.order_id = ?
+//         `,
+//         [order.id]
+//       );
+
+//       order.items = Array.isArray(items)
+//         ? items.map(item => ({
+//             ...item,
+//             image: item.image
+//   ? item.image.startsWith("http")
+//     ? item.image
+//     : `http://localhost:5000/${item.image.replace(/^\/+/, "")}`
+//   : null
+
+//           }))
+//         : [];
+//     }
+
+//     res.json(orders);
+//   } catch (err) {
+//     console.error("❌ Get orders error:", err);
+//     res.status(500).json({ message: "Server error" });
+//   }
+// });
+router.get("/my-orders", verifyToken, async (req, res) => {
+  try {
+    const userId = req.auth.id;
+
     const [orders] = await db.query(
       `
       SELECT *
@@ -43,7 +92,6 @@ router.get("/my-orders", verifyToken, async (req, res) => {
       [userId]
     );
 
-    // ✅ ADD ITEMS + IMAGE SAFELY
     for (const order of orders) {
       const [items] = await db.query(
         `
@@ -60,25 +108,61 @@ router.get("/my-orders", verifyToken, async (req, res) => {
       );
 
       order.items = Array.isArray(items)
-        ? items.map(item => ({
-            ...item,
-            image: item.image
-  ? item.image.startsWith("http")
-    ? item.image
-    : `http://localhost:5000/${item.image.replace(/^\/+/, "")}`
-  : null
+        ? items.map(item => {
+            let images = [];
 
-          }))
+            if (item.image) {
+              // ✅ Try JSON parse (for multiple images stored as JSON)
+              try {
+                const parsed = JSON.parse(item.image);
+                images = Array.isArray(parsed) ? parsed : [item.image];
+              } catch {
+                // ✅ Comma separated OR single image
+                images = item.image.includes(",")
+                  ? item.image.split(",")
+                  : [item.image];
+              }
+            }
+
+            // ✅ Convert to full URL
+            images = images.map(img =>
+              img.startsWith("http")
+                ? img
+                : `http://localhost:5000/${img.replace(/^\/+/, "")}`
+            );
+
+            return {
+              ...item,
+
+              // 🔥 keep backward compatibility
+              image: images[0] || null,
+
+              // ⭐ new field for multiple images
+              images
+            };
+          })
         : [];
     }
+     orders.forEach(order => {
+  if (order.created_at) {
+    const utc = new Date(order.created_at);
 
+    order.created_at = utc.toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  }
+});
     res.json(orders);
   } catch (err) {
     console.error("❌ Get orders error:", err);
     res.status(500).json({ message: "Server error" });
   }
 });
-
 
 
 
@@ -352,13 +436,22 @@ router.get("/:id", verifyToken, async (req, res) => {
     const [orders] = await db.query(
       `
       SELECT
-        o.id, o.status, o.payment_status,
-        o.total_amount, o.meal_time,
-        o.address, v.shop_name AS vendor_name,
+        o.id,
+        o.status,
+        o.payment_status,
+        o.total_amount,
+        o.meal_time,
+        o.address,
+        o.created_at,
+        o.delivery_time,
+        o.payment_method,
+        v.shop_name AS vendor_name,
         v.latitude AS vendor_latitude,
-        v.longitude AS vendor_longitude
+        v.longitude AS vendor_longitude,
+        b.bill_url
       FROM orders o
       JOIN vendors v ON o.vendor_id = v.vendor_id
+      LEFT JOIN bills b ON b.order_id = o.id
       WHERE o.id = ? AND o.user_id = ?
       `,
       [orderId, userId]
@@ -383,16 +476,52 @@ router.get("/:id", verifyToken, async (req, res) => {
       [orderId]
     );
 
-    const order = orders[0];   // ✅ FIXED
+    const order = orders[0];
 
-    order.items = items.map(item => ({
-      ...item,
-      image: item.image
-        ? item.image.startsWith("http")
-          ? item.image
-          : `http://localhost:5000/${item.image.replace(/^\/+/, "")}`
-        : null
-    }));
+    // ✅ FORMAT TIMES (IST)
+    const formatTime = (date) => {
+      if (!date) return null;
+
+      return new Date(date).toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+      });
+    };
+
+    order.placed_at = formatTime(order.created_at);
+    order.arrived_at = formatTime(order.delivery_time);
+
+    // ✅ IMAGE HANDLING (unchanged logic)
+    order.items = items.map(item => {
+      let images = [];
+
+      if (item.image) {
+        try {
+          const parsed = JSON.parse(item.image);
+          images = Array.isArray(parsed) ? parsed : [item.image];
+        } catch {
+          images = item.image.includes(",")
+            ? item.image.split(",")
+            : [item.image];
+        }
+      }
+
+      images = images.map(img =>
+        img.startsWith("http")
+          ? img
+          : `http://localhost:5000/${img.replace(/^\/+/, "")}`
+      );
+
+      return {
+        ...item,
+        image: images[0] || null,
+        images
+      };
+    });
 
     res.json(order);
 

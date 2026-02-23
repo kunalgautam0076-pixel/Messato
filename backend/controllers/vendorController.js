@@ -642,18 +642,22 @@ const deleteOrder = async (req, res) => {
   res.json({ message: "Order deleted" });
 };
 
-// jvnjdvjdjvndfjvndjnbvndfbmndfvmnd
+const cleanObject = (obj) => {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([_, v]) => v !== undefined)
+  );
+};
 
-     /* =================================================
-   🔹 SAVE / UPDATE VENDOR SHOP PROFILE  ✅ NEW
-================================================= */
 const saveVendorProfile = async (req, res) => {
   try {
-    const vendorId = req.auth.id;
+    const vendorId = req.auth?.id;
 
     if (!vendorId) {
       return res.status(401).json({ message: "Unauthorized" });
     }
+
+    console.log("BODY 👉", req.body);
+    console.log("LAT LNG 👉", req.body.latitude, req.body.longitude);
 
     const {
       shopName,
@@ -662,7 +666,8 @@ const saveVendorProfile = async (req, res) => {
       mobile,
       experience,
       description,
-      location,
+      fullAddress,
+      location: detectedLocation,
       town,
       radius,
       pureVeg,
@@ -678,98 +683,126 @@ const saveVendorProfile = async (req, res) => {
       accountNumber,
       ifsc,
       branch,
+      latitude,
+      longitude,
+      city,
+      area,
+      mealType
     } = req.body;
 
+    /* ✅ PARSE MEAL TYPE */
+    let parsedMealType = null;
+    try {
+      parsedMealType = mealType ? JSON.parse(mealType) : null;
+    } catch {
+      parsedMealType = null;
+    }
+
+    const location = detectedLocation || fullAddress || null;
+
+    /* ================= FILES ================= */
     const files = req.files || {};
 
-    const profileImage = files.profileImage?.[0]?.path || null;
-    const fssaiCert = files.fssaiCert?.[0]?.path || null;
-    const gstCert = files.gstCert?.[0]?.path || null;
-    const shopAct = files.shopAct?.[0]?.path || null;
+    const profileImage = files?.profileImage?.[0]?.path || null;
+    const fssaiCert   = files?.fssaiCert?.[0]?.path || null;
+    const gstCert     = files?.gstCert?.[0]?.path || null;
+    const shopAct     = files?.shopAct?.[0]?.path || null;
+    const aadhaarDoc  = files?.aadhaarDoc?.[0]?.path || null;
+    const panDoc      = files?.panDoc?.[0]?.path || null;
 
-    const sql = `
-      INSERT INTO vendor_profiles (
-        vendor_id, shop_name, owner_name, email, mobile, experience, description,
-        profile_image, location, town, service_radius,
-        pure_veg, jain_food, satvik, special_diet,
-        cuisine, onion_garlic, operating_days,
-        fssai_number, fssai_certificate, gst_certificate, shop_act_license,
-        account_holder, bank_name, account_number, ifsc_code, branch_name
-      )
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-      ON DUPLICATE KEY UPDATE
-        shop_name = VALUES(shop_name),
-        owner_name = VALUES(owner_name),
-        email = VALUES(email),
-        mobile = VALUES(mobile),
-        experience = VALUES(experience),
-        description = VALUES(description),
-        profile_image = COALESCE(VALUES(profile_image), profile_image),
-        location = VALUES(location),
-        town = VALUES(town),
-        service_radius = VALUES(service_radius),
-        pure_veg = VALUES(pure_veg),
-        jain_food = VALUES(jain_food),
-        satvik = VALUES(satvik),
-        special_diet = VALUES(special_diet),
-        cuisine = VALUES(cuisine),
-        onion_garlic = VALUES(onion_garlic),
-        operating_days = VALUES(operating_days),
-        fssai_number = VALUES(fssai_number),
-        fssai_certificate = COALESCE(VALUES(fssai_certificate), fssai_certificate),
-        gst_certificate = COALESCE(VALUES(gst_certificate), gst_certificate),
-        shop_act_license = COALESCE(VALUES(shop_act_license), shop_act_license),
-        account_holder = VALUES(account_holder),
-        bank_name = VALUES(bank_name),
-        account_number = VALUES(account_number),
-        ifsc_code = VALUES(ifsc_code),
-        branch_name = VALUES(branch_name)
-    `;
+    /* ================= PROFILE DATA ================= */
+    let profileData = {
+      vendor_id: vendorId,
 
-    const values = [
-      vendorId,
-      shopName,
-      ownerName,
-      email,
-      mobile,
-      experience,
-      description,
-      profileImage,
+      shop_name: shopName || null,
+      owner_name: ownerName || null,
+      email: email || null,
+      mobile: mobile || null,
+      experience: experience || null,
+      description: description || null,
+
+      profile_image: profileImage,
+
       location,
-      town,
-      radius,
-      pureVeg === "true" || pureVeg === true,
-      jainFood === "true" || jainFood === true,
-      satvik === "true" || satvik === true,
-      specialDiet === "true" || specialDiet === true,
-      cuisine,
-      onionGarlic,
-      operatingDays,
-      fssaiNumber,
-      fssaiCert,
-      gstCert,
-      shopAct,
-      accountHolder,
-      bankName,
-      accountNumber,
-      ifsc,
-      branch,
-    ];
+      town: town || null,
+      service_radius: radius || null,
 
-    await db.query(sql, values);
+      /* ✅ SAVE LAT LNG IN PROFILE TABLE */
+      latitude: latitude ? Number(latitude) : null,
+      longitude: longitude ? Number(longitude) : null,
 
-    // 🔥 RESET STATUS
+      pure_veg: pureVeg === "true" || pureVeg === true,
+      jain_food: jainFood === "true" || jainFood === true,
+      satvik: satvik === "true" || satvik === true,
+      special_diet: specialDiet === "true" || specialDiet === true,
+
+      meal_type: parsedMealType
+        ? JSON.stringify(parsedMealType)
+        : null,
+
+      cuisine: cuisine || null,
+      onion_garlic: onionGarlic || null,
+      operating_days: operatingDays || null,
+
+      fssai_number: fssaiNumber || null,
+      fssai_certificate: fssaiCert,
+      gst_certificate: gstCert,
+      shop_act_license: shopAct,
+
+      aadhaar_doc: aadhaarDoc,
+      pan_doc: panDoc,
+
+      account_holder: accountHolder || null,
+      bank_name: bankName || null,
+      account_number: accountNumber || null,
+      ifsc_code: ifsc || null,
+      branch_name: branch || null,
+    };
+
+    /* ✅ REMOVE ONLY UNDEFINED (NOT NULL) */
+    profileData = Object.fromEntries(
+      Object.entries(profileData).filter(([_, v]) => v !== undefined)
+    );
+
+    /* ================= INSERT / UPDATE PROFILE ================= */
     await db.query(
-      `UPDATE vendors 
-       SET status='pending',
-           reject_reason=NULL
-       WHERE vendor_id=?`,
+      `INSERT INTO vendor_profiles SET ?
+       ON DUPLICATE KEY UPDATE ?`,
+      [profileData, profileData]
+    );
+
+    /* ================= UPDATE MAIN VENDOR TABLE ================= */
+    await db.query(
+      `UPDATE vendors SET
+        latitude = ?,
+        longitude = ?,
+        location = ?,
+        city = ?,
+        area = ?
+       WHERE vendor_id = ?`,
+      [
+        latitude ? Number(latitude) : null,
+        longitude ? Number(longitude) : null,
+        location,
+        city || null,
+        area || null,
+        vendorId
+      ]
+    );
+
+    /* ================= RESET STATUS ================= */
+    await db.query(
+      `UPDATE vendors
+       SET status = 'pending',
+           reject_reason = NULL
+       WHERE vendor_id = ?`,
       [vendorId]
     );
 
     res.json({
       success: true,
-      message: "Profile submitted successfully. Waiting for admin approval.",
+      message:
+        "Profile submitted successfully. Waiting for admin approval.",
     });
 
   } catch (err) {
@@ -777,6 +810,11 @@ const saveVendorProfile = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
+
+
+
+
+
 
 /* =================================================
    📊 GET VENDOR REPORTS
