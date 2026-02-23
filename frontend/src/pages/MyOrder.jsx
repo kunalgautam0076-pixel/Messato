@@ -1,8 +1,10 @@
 import "./MyOrder.css";
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/navbar";
 import Footer from "../components/footer";
+
 const formatIST = (dateString) => {
   if (!dateString) return "—";
 
@@ -24,6 +26,7 @@ const MyOrders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const location = useLocation();
 
   // 🔹 Fetch orders
   const fetchOrders = async () => {
@@ -53,9 +56,9 @@ const MyOrders = () => {
     }
   };
 
-  useEffect(() => {
-    fetchOrders();
-  }, []);
+useEffect(() => {
+  fetchOrders();
+}, [location]);
    useEffect(() => {
     window.history.pushState(null, "", window.location.href);
 
