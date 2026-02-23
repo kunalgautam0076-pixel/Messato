@@ -5,8 +5,15 @@ const PDFDocument = require("pdfkit");
 const generateInvoice = async (order) => {
   return new Promise((resolve, reject) => {
     try {
+      const billsDir = path.join(__dirname, "../bills");
+
+      // ✅ ensure bills folder exists
+      if (!fs.existsSync(billsDir)) {
+        fs.mkdirSync(billsDir, { recursive: true });
+      }
+
       const fileName = `invoice_${order.id}.pdf`;
-      const filePath = path.join(__dirname, "../bills", fileName);
+      const filePath = path.join(billsDir, fileName);
 
       const doc = new PDFDocument({ margin: 40 });
       const stream = fs.createWriteStream(filePath);
@@ -35,7 +42,7 @@ const generateInvoice = async (order) => {
 
       doc.text("Bill To:");
       doc.text(order.customer_name || "Customer");
-      doc.text(order.phone || "");
+      if (order.phone) doc.text(order.phone);
       doc.text(order.address || "");
 
       doc.moveDown();
@@ -51,11 +58,17 @@ const generateInvoice = async (order) => {
 
       doc.fontSize(12).text("Items", { underline: true });
 
-      order.items.forEach((item) => {
-        doc.text(
-          `${item.name}   |   Qty: ${item.quantity}   |   ₹${item.price}`
-        );
-      });
+      const items = order.items || []; // ✅ prevent crash
+
+      if (items.length === 0) {
+        doc.text("No items found");
+      } else {
+        items.forEach((item) => {
+          doc.text(
+            `${item.name}   |   Qty: ${item.quantity}   |   ₹${item.price}`
+          );
+        });
+      }
 
       doc.moveDown();
 
@@ -70,7 +83,7 @@ const generateInvoice = async (order) => {
       /* ================= PAYMENT ================= */
 
       doc.text(`Payment Method: ${order.payment_method || "Online"}`);
-      doc.text(`Payment ID: ${order.payment_id || ""}`);
+      if (order.payment_id) doc.text(`Payment ID: ${order.payment_id}`);
 
       doc.moveDown();
 
@@ -80,6 +93,10 @@ const generateInvoice = async (order) => {
 
       stream.on("finish", () => {
         resolve(`http://localhost:5000/bills/${fileName}`);
+      });
+
+      stream.on("error", (err) => {
+        reject(err);
       });
 
     } catch (err) {
