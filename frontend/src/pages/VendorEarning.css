@@ -1,0 +1,171 @@
+/* ================= CONTAINER ================= */
+
+.earnings-container {
+  padding: 20px;
+  background: #f6f7fb;
+  min-height: 100vh;
+  font-family: "Poppins", sans-serif;
+}
+
+/* ================= TOP GRID ================= */
+
+.wallet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+/* ================= CARDS ================= */
+
+.wallet-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+  transition: 0.3s;
+}
+
+.wallet-card:hover {
+  transform: translateY(-4px);
+}
+
+.wallet-card p {
+  font-size: 14px;
+  color: #777;
+  margin-bottom: 6px;
+}
+
+.wallet-card h2 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #111;
+}
+
+.red-card h2 {
+  color: #ef4444;
+}
+
+/* ================= CHART ================= */
+
+.chart-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 25px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+}
+
+.chart-card h3 {
+  margin-bottom: 15px;
+}
+
+/* ================= WITHDRAW ================= */
+
+.withdraw-card {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  padding: 22px;
+  border-radius: 16px;
+  color: white;
+  margin-bottom: 25px;
+  box-shadow: 0 10px 25px rgba(34, 197, 94, 0.3);
+}
+
+.withdraw-card h3 {
+  margin-bottom: 12px;
+}
+
+.withdraw-card input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: none;
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+
+.withdraw-card button {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: none;
+  background: #111;
+  color: white;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.withdraw-card button:hover {
+  background: #000;
+}
+
+.withdraw-card button:disabled {
+  background: #444;
+  cursor: not-allowed;
+}
+
+.withdraw-card small {
+  display: block;
+  margin-top: 8px;
+  opacity: 0.9;
+}
+
+/* ================= TABLE ================= */
+
+.table-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+  overflow-x: auto;
+}
+
+.table-card h3 {
+  margin-bottom: 15px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+table th {
+  text-align: left;
+  background: #f3f4f6;
+  padding: 12px;
+  font-size: 14px;
+}
+
+table td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  font-size: 14px;
+}
+
+.green {
+  color: #16a34a;
+  font-weight: 600;
+}
+
+.red {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+/* ================= MOBILE ================= */
+
+@media (max-width: 768px) {
+  .earnings-container {
+    padding: 15px;
+  }
+
+  .wallet-card h2 {
+    font-size: 18px;
+  }
+
+  .withdraw-card {
+    padding: 18px;
+  }
+}
