@@ -1,6 +1,15 @@
 process.env.TZ = "Asia/Kolkata";
 const dotenv = require("dotenv");
+const cron = require("node-cron");
+// const cron = require("node-cron");
+
 dotenv.config();
+const runSettlement = require("./cron/settlementCron");
+
+cron.schedule("* * * * *", () => {
+  console.log("⏳ Running settlement job...");
+  runSettlement();
+});
 
 
 

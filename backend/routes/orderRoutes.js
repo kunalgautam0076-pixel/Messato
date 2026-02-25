@@ -3,6 +3,8 @@ const router = express.Router();
 const mysql = require("mysql2/promise");
 const { URL } = require("url");
 require("dotenv").config();
+const controller = require("../controllers/orderController");
+const { updateOrderStatus } = require("../controllers/vendorController");
 
 const verifyToken = require("../middleware/verifytoken");
 
@@ -221,10 +223,6 @@ router.post("/place", verifyToken, async (req, res) => {
       return res.status(400).json({ message: "Vendor not found" });
     }
 
-    if (!total_amount || total_amount <= 0) {
-      return res.status(400).json({ message: "Invalid order amount" });
-    }
-
     /* ================= ADDRESS ================= */
 
     if (!address) {
@@ -254,13 +252,34 @@ router.post("/place", verifyToken, async (req, res) => {
       order_date = new Date().toISOString().slice(0, 10);
     }
 
+    /* =====================================================
+       🧾 BILL CALCULATION (THIS WAS MISSING ❗)
+    ===================================================== */
+
+    const [configRows] = await connection.query(`SELECT * FROM app_config`);
+
+    const config = {};
+    configRows.forEach(c => config[c.key] = Number(c.value));
+
+    let itemTotal = 0;
+
+    cart.forEach(item => {
+      itemTotal += Number(item.price) * Number(item.quantity);
+    });
+
+    const deliveryCharge = config.delivery_charge || 0;
+    const handlingCharge = config.handling_charge || 0;
+    const gst = (itemTotal * (config.gst_percent || 0)) / 100;
+
+    total_amount = itemTotal + deliveryCharge + handlingCharge + gst;
+
     /* ================= STATUS LOGIC ================= */
 
     let payment_status = "Pending";
     let order_status = "Pending";
 
     if (payment_method === "COD") {
-      order_status = "Preparing";   // direct kitchen flow
+      order_status = "Preparing";
     }
 
     /* ================= INSERT ORDER ================= */
@@ -270,6 +289,10 @@ router.post("/place", verifyToken, async (req, res) => {
         user_id,
         vendor_id,
         total_amount,
+        item_total,
+        delivery_charge,
+        handling_charge,
+        gst_amount,
         meal_time,
         address,
         order_date,
@@ -278,11 +301,15 @@ router.post("/place", verifyToken, async (req, res) => {
         order_type,
         status
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         userId,
         vendor_id,
         total_amount,
+        itemTotal,
+        deliveryCharge,
+        handlingCharge,
+        gst,
         meal_time,
         address,
         order_date,
@@ -311,8 +338,6 @@ router.post("/place", verifyToken, async (req, res) => {
     );
 
     await connection.commit();
-
-    /* ================= RESPONSE ================= */
 
     res.status(201).json({
       success: true,
@@ -608,6 +633,25 @@ router.post("/verify", async (req, res) => {
   res.json({ success: true });
 });
 
+/* ================= ORDER STATUS ================= */
+router.put("/status/:id", verifyToken, controller.updateOrderStatus);
+
+/* ================= WALLET ================= */
+// router.get("/wallet", verifyToken, controller.getWallet);
+
+// router.get("/wallet/stats", verifyToken, controller.getVendorEarningStats);
+
+// router.get("/wallet/total-earning", verifyToken, controller.getTotalVendorEarning); // ⭐ REQUIRED
+
+// router.get("/wallet", verifyToken, controller.getWallet);
+router.get("/wallet/panel", verifyToken, controller.getVendorEarningPanel);
+router.post("/wallet/withdraw", verifyToken, controller.requestWithdrawal);
+// router.get("/wallet/dashboard", verifyToken, controller.getVendorFinanceDashboard);
+// router.put(
+//   "/update-status/:id",
+//   verifyToken,
+//   updateOrderStatus
+// );
 
 
 module.exports = router;
