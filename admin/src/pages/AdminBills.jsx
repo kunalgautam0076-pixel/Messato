@@ -72,11 +72,21 @@ const fetchSummary = async () => {
   };
 
 const sendBillWhatsApp = (bill) => {
-  const phone = bill.phone.replace(/\D/g, ""); // remove spaces or symbols
-  const message = `🧾 Your Messato Bill\n\nOrder ID: ${bill.order_id}\nAmount: ₹${bill.total_amount}\n\nDownload Bill:\nhttp://localhost:5000${bill.bill_url}`;
+  if (!bill.phone) {
+    alert("Phone number not available");
+    return;
+  }
+
+  const phone = bill.phone.replace(/\D/g, "");
+  const message = `🧾 Your Messato Bill
+
+Order ID: ${bill.order_id}
+Amount: ₹${bill.total_amount}
+
+Download Bill:
+http://localhost:5000${bill.bill_url}`;
 
   const whatsappURL = `https://wa.me/91${phone}?text=${encodeURIComponent(message)}`;
-
   window.open(whatsappURL, "_blank");
 };
 

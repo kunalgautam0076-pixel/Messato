@@ -53,68 +53,90 @@ exports.generateBillAuto = async (orderId) => {
     const filePath = path.join(billsDir, fileName);
 
     /* 🔹 GENERATE PDF WITH PROPER STREAM WAIT */
-  await new Promise((resolve, reject) => {
-  const doc = new PDFDocument({ size: "A4", margin: 60 });
+await new Promise((resolve, reject) => {
+  const doc = new PDFDocument({ size: "A4", margin: 40 });
   const stream = fs.createWriteStream(filePath);
   doc.pipe(stream);
 
+  const primary = "#3b82f6";
+  const dark = "#111827";
+  const gray = "#6b7280";
+  const lightGray = "#f3f4f6";
+  const border = "#e5e7eb";
+  const success = "#22c55e";
+
   /* =========================
-     BRAND HEADER (BLUE TEXT ONLY)
+     HEADER CENTER
   ========================= */
 
   doc
-    .fontSize(24)
-    .fillColor("#1d4ed8")   // Professional Blue
-    .text("MESSATO");
+    .fontSize(28)
+    .fillColor(primary)
+    .text("MESSATO", { align: "center" });
 
   doc
     .moveDown(0.3)
-    .fontSize(14)
-    .fillColor("#000")
-    .text("Order Summary");
-
-  doc.moveDown(1.5);
-
-  /* =========================
-     ORDER DETAILS
-  ========================= */
-
-  const startY = doc.y;
+    .fontSize(11)
+    .fillColor(gray)
+    .text("Premium Food Delivery Platform", { align: "center" });
 
   doc
+    .moveDown(1)
+    .fontSize(16)
+    .fillColor(dark)
+    .text("INVOICE", { align: "center" });
+
+  doc.moveDown(2);
+
+  /* =========================
+     INFO CARD BOX
+  ========================= */
+
+  const cardTop = doc.y;
+
+  doc
+    .roundedRect(50, cardTop, 495, 85, 6)
+    .fill(lightGray);
+
+  // Left side info
+  doc
+    .fillColor(dark)
     .fontSize(10)
-    .fillColor("#444")
-    .text("Order ID:", 60, startY)
-    .text(orderId, 150, startY)
+    .text(`Invoice No: INV-${orderId}`, 70, cardTop + 15)
+    .text(`Order ID: ${orderId}`, 70, cardTop + 30)
+    .text(`Date: ${new Date().toLocaleDateString()}`, 70, cardTop + 45)
+    .text(`Status: Paid`, 70, cardTop + 60);
 
-    .text("Order Time:", 60, startY + 18)
-    .text(new Date().toLocaleString(), 150, startY + 18)
+  // Right side Bill To
+  doc
+    .fillColor(dark)
+    .fontSize(10)
+    .text("Bill To:", 330, cardTop + 15);
 
-    .text("Customer Name:", 60, startY + 36)
-    .text(order.name, 150, startY + 36)
+  doc
+    .fillColor(gray)
+    .text(order.name, 330, cardTop + 30)
+    .text(`Phone: ${order.user_number}`, 330, cardTop + 45);
 
-    .text("Phone:", 60, startY + 54)
-    .text(order.user_number, 150, startY + 54);
-
-  doc.moveDown(4);
+  doc.moveDown(6);
 
   /* =========================
      TABLE HEADER
   ========================= */
 
-  const tableTop = doc.y;
+  const tableTop = cardTop + 110;
 
   doc
-    .rect(60, tableTop, 475, 24)
-    .fill("#e5e7eb");  // Soft light grey
+    .roundedRect(50, tableTop, 495, 25, 4)
+    .fill("#e5e7eb");
 
   doc
-    .fillColor("#000")
-    .fontSize(11)
-    .text("Item", 70, tableTop + 7)
-    .text("Qty", 300, tableTop + 7)
-    .text("Unit Price", 360, tableTop + 7)
-    .text("Total", 460, tableTop + 7);
+    .fillColor(dark)
+    .fontSize(10)
+    .text("Description", 70, tableTop + 8)
+    .text("Qty", 300, tableTop + 8)
+    .text("Unit Price", 360, tableTop + 8)
+    .text("Total", 460, tableTop + 8);
 
   /* =========================
      TABLE ROW
@@ -123,89 +145,104 @@ exports.generateBillAuto = async (orderId) => {
   const rowTop = tableTop + 35;
 
   const quantity = 1;
-  const unitPrice = Number(order.total_amount);
-  const totalPrice = unitPrice;
+  const subtotal = Number(order.total_amount);
 
   doc
+    .fillColor(dark)
     .fontSize(10)
-    .fillColor("#000")
     .text("Food Order Payment", 70, rowTop)
     .text(quantity, 310, rowTop)
-    .text(`₹${unitPrice.toFixed(2)}`, 370, rowTop)
-    .text(`₹${totalPrice.toFixed(2)}`, 460, rowTop);
-
-  /* =========================
-     DIVIDER LINE
-  ========================= */
+    .text(`Rs ${subtotal.toFixed(2)}`, 360, rowTop)
+    .text(`Rs ${subtotal.toFixed(2)}`, 460, rowTop);
 
   doc
-    .moveTo(60, rowTop + 22)
-    .lineTo(535, rowTop + 22)
-    .strokeColor("#d1d5db")
+    .moveTo(60, rowTop + 20)
+    .lineTo(540, rowTop + 20)
+    .strokeColor(border)
     .stroke();
 
   /* =========================
-     CHARGES SECTION
+     SUMMARY RIGHT SIDE
   ========================= */
 
-  const summaryTop = rowTop + 40;
+  const summaryTop = rowTop + 35;
 
-  const deliveryCharge = 30;
-  const tax = 30;
-  const grandTotal = totalPrice + deliveryCharge + tax;
+  const delivery = 30;
+  const tax = subtotal * 0.05;
+  const grandTotal = subtotal + delivery + tax;
 
   doc
+    .fillColor(gray)
     .fontSize(10)
-    .fillColor("#444")
-    .text("Delivery Charge", 370, summaryTop)
-    .text(`₹${deliveryCharge.toFixed(2)}`, 460, summaryTop);
+    .text("Subtotal", 360, summaryTop)
+    .text(`Rs ${subtotal.toFixed(2)}`, 460, summaryTop)
+
+    .text("Delivery Charge", 360, summaryTop + 18)
+    .text(`Rs ${delivery.toFixed(2)}`, 460, summaryTop + 18)
+
+    .text("Tax (5%)", 360, summaryTop + 36)
+    .text(`Rs ${tax.toFixed(2)}`, 460, summaryTop + 36);
 
   doc
-    .text("Taxes", 370, summaryTop + 18)
-    .text(`₹${tax.toFixed(2)}`, 460, summaryTop + 18);
+    .moveTo(350, summaryTop + 55)
+    .lineTo(540, summaryTop + 55)
+    .strokeColor(border)
+    .stroke();
+
+  doc
+    .fillColor(dark)
+    .fontSize(12)
+    .text("Grand Total", 360, summaryTop + 70)
+    .text(`Rs ${grandTotal.toFixed(2)}`, 460, summaryTop + 70);
 
   /* =========================
-     GRAND TOTAL SECTION
+     PAID BADGE (Bottom Right)
   ========================= */
 
-  const totalBoxTop = summaryTop + 40;
+  const badgeTop = 680;
+const stampPath = path.join(__dirname, "../assets/paid-stamp.png");
 
-  doc
-    .rect(60, totalBoxTop, 475, 28)
-    .fill("#f3f4f6");  // soft background
+// bottom right position
+doc.image(stampPath, 360, 660, {
+  width: 140,
+  opacity: 0.9
+});
 
-  doc
-    .fillColor("#000")
-    .fontSize(12)
-    .text("Total", 380, totalBoxTop + 8)
-    .text(`₹${grandTotal.toFixed(2)}`, 460, totalBoxTop + 8);
+doc.save();
+
+doc.rotate(-20, { origin: [430, 720] });
+
+doc.image(stampPath, 360, 660, {
+  width: 150,
+  opacity: 0.85
+});
+
+doc.restore();
 
   /* =========================
      FOOTER
   ========================= */
 
   doc
-    .moveTo(60, 760)
-    .lineTo(535, 760)
-    .strokeColor("#e5e7eb")
+    .moveTo(50, 740)
+    .lineTo(545, 740)
+    .strokeColor(border)
     .stroke();
 
   doc
-    .fontSize(8)
-    .fillColor("#666")
+    .fontSize(9)
+    .fillColor(gray)
     .text(
-      "Communication Address: Messato Pvt Ltd, 2nd Floor, Business Tower, India",
-      60,
-      770,
-      { align: "center" }
+      "Messato Pvt Ltd • Business Tower, India • support@messato.com",
+      50,
+      755,
+      { align: "center", width: 495 }
     );
 
   doc.end();
-
   stream.on("finish", resolve);
   stream.on("error", reject);
 });
-
     const billUrl = `/bills/${fileName}`;
 
     /* 🔹 INSERT INTO DATABASE */
@@ -251,33 +288,33 @@ exports.generateBill = async (req, res) => {
   }
 };
 
-/* ==============================
-   📲 SEND WHATSAPP
-============================== */
-exports.sendBillOnWhatsApp = async (req, res) => {
-  try {
-    const { orderId } = req.params;
+// /* ==============================
+//    📲 SEND WHATSAPP
+// ============================== */
+// exports.sendBillOnWhatsApp = async (req, res) => {
+//   try {
+//     const { orderId } = req.params;
 
-    const [[bill]] = await db.query(
-      "SELECT * FROM bills WHERE order_id = ?",
-      [orderId]
-    );
+//     const [[bill]] = await db.query(
+//       "SELECT * FROM bills WHERE order_id = ?",
+//       [orderId]
+//     );
 
-    if (!bill) {
-      return res.status(404).json({ message: "Bill not found" });
-    }
+//     if (!bill) {
+//       return res.status(404).json({ message: "Bill not found" });
+//     }
 
-    await sendWhatsApp(
-      bill.phone,
-      `🧾 *Your Messato Bill*\n\nOrder ID: ${orderId}\nAmount: ₹${bill.total_amount}\n\n📄 Download:\nhttp://localhost:5000${bill.bill_url}`
-    );
+//     await sendWhatsApp(
+//       bill.phone,
+//       `🧾 *Your Messato Bill*\n\nOrder ID: ${orderId}\nAmount: ₹${bill.total_amount}\n\n📄 Download:\nhttp://localhost:5000${bill.bill_url}`
+//     );
 
-    res.json({
-      success: true,
-      message: "Bill sent on WhatsApp successfully",
-    });
-  } catch (err) {
-    console.error("❌ WhatsApp bill send error:", err);
-    res.status(500).json({ message: "Failed to send bill on WhatsApp" });
-  }
-};
+//     res.json({
+//       success: true,
+//       message: "Bill sent on WhatsApp successfully",
+//     });
+//   } catch (err) {
+//     console.error("❌ WhatsApp bill send error:", err);
+//     res.status(500).json({ message: "Failed to send bill on WhatsApp" });
+//   }
+// };
