@@ -11,6 +11,12 @@ const ITEMS_PER_PAGE = 6;
 const AdminBills = () => {
 
   const [bills, setBills] = useState([]);
+
+  const [summary, setSummary] = useState({
+  totalRevenue: 0,
+  totalBills: 0
+});
+  
   const [loading, setLoading] = useState(true);
   const [sendingId, setSendingId] = useState(null);
   const [search, setSearch] = useState("");
@@ -27,8 +33,28 @@ const AdminBills = () => {
 
 useEffect(() => {
   fetchBills();
+  fetchSummary();
 }, []);
 
+
+
+
+const fetchSummary = async () => {
+  try {
+    const token = localStorage.getItem("adminToken");
+    const res = await API.get("/admin/bills/summary", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    setSummary({
+      totalRevenue: res.data.totalRevenue || 0,
+      totalBills: res.data.totalBills || 0,
+    });
+
+  } catch (err) {
+    console.error("Summary fetch error", err);
+  }
+};
 
   const fetchBills = async () => {
     try {
@@ -54,12 +80,7 @@ const sendBillWhatsApp = (bill) => {
   window.open(whatsappURL, "_blank");
 };
 
-  const totalRevenue = useMemo(() => {
-    return bills.reduce(
-      (sum, bill) => sum + Number(bill.total_amount || 0),
-      0
-    );
-  }, [bills]);
+ 
 
   const filteredBills = useMemo(() => {
     let filtered = bills.filter(
@@ -95,26 +116,25 @@ const sendBillWhatsApp = (bill) => {
       {/* SUMMARY */}
       {/* SUMMARY */}
 <div className="summary-cards">
-
-  <div className="card">
-    <div className="card-icon revenue-icon">
-      <FaMoneyBillWave />
-    </div>
-    <div>
-      <h3>Total Revenue</h3>
-      <p>₹{totalRevenue.toLocaleString()}</p>
-    </div>
+<div className="card">
+  <div className="card-icon revenue-icon">
+    <FaMoneyBillWave />
   </div>
-
-  <div className="card">
-    <div className="card-icon bills-icon">
-      <FaFileInvoice />
-    </div>
-    <div>
-      <h3>Total Bills</h3>
-      <p>{bills.length}</p>
-    </div>
+  <div>
+    <h3>Total Revenue</h3>
+    <p>₹{Number(summary.totalRevenue).toLocaleString()}</p>
   </div>
+</div>
+
+<div className="card">
+  <div className="card-icon bills-icon">
+    <FaFileInvoice />
+  </div>
+  <div>
+    <h3>Total Bills</h3>
+    <p>{summary.totalBills}</p>
+  </div>
+</div>
 
   <div className="card export">
     <div className="card-icon export-icon">
