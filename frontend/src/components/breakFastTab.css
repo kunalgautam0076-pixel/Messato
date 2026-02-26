@@ -1,11 +1,10 @@
 /* ===============================
-   PAGE CONTAINER
+   LUNCH CONTAINER
+   (inherits width from dashboard container)
 ================================= */
 .lunch-container {
   width: 100%;
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 40px 60px;
+  padding: 0; /* ❌ remove extra side space */
   box-sizing: border-box;
 }
 
@@ -13,10 +12,10 @@
    SECTION TITLE
 ================================= */
 .section-title {
-  font-size: 26px;
+  font-size: clamp(20px, 1.6vw, 26px);
   font-weight: 700;
   color: #0f172a;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 /* ===============================
@@ -24,16 +23,35 @@
 ================================= */
 .restaurant-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+
+  /* 🔥 auto responsive */
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+
   gap: 28px;
   width: 100%;
+}
+
+/* ===============================
+   ULTRA WIDE SCREENS
+   more cards instead of side gap
+================================= */
+@media (min-width: 1800px) {
+  .restaurant-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+}
+
+@media (min-width: 2400px) {
+  .restaurant-grid {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  }
 }
 
 /* ===============================
    EMPTY STATE WRAPPER
 ================================= */
 .empty-wrapper {
-  grid-column: 1 / -1; /* 🔥 Makes empty state full width */
+  grid-column: 1 / -1;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -62,16 +80,13 @@
 }
 
 /* ===============================
-   ICON
+   EMPTY CONTENT
 ================================= */
 .empty-icon {
   font-size: 48px;
   margin-bottom: 20px;
 }
 
-/* ===============================
-   HEADING
-================================= */
 .empty-state h3 {
   font-size: 22px;
   font-weight: 700;
@@ -79,9 +94,6 @@
   margin-bottom: 14px;
 }
 
-/* ===============================
-   DESCRIPTION
-================================= */
 .empty-state p {
   font-size: 15px;
   color: #64748b;
@@ -89,43 +101,32 @@
   margin-bottom: 18px;
 }
 
-/* ===============================
-   TIP TEXT
-================================= */
 .empty-tip {
   font-size: 14px;
   font-weight: 500;
   color: #2563eb;
-  display: inline-block;
 }
 
 /* ===============================
-   RESPONSIVE
+   TABLET
 ================================= */
-
-@media (max-width: 1200px) {
-  .lunch-container {
-    padding: 30px 40px;
-  }
-}
-
 @media (max-width: 900px) {
-  .lunch-container {
-    padding: 24px 28px;
-  }
-
   .restaurant-grid {
     gap: 22px;
   }
 }
 
+/* ===============================
+   MOBILE
+================================= */
 @media (max-width: 600px) {
-  .lunch-container {
-    padding: 20px 16px;
+  .section-title {
+    font-size: 18px;
   }
 
-  .section-title {
-    font-size: 20px;
+  .restaurant-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
   }
 
   .empty-state {

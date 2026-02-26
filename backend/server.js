@@ -1,7 +1,17 @@
-
-
+process.env.TZ = "Asia/Kolkata";
 const dotenv = require("dotenv");
+const cron = require("node-cron");
+// const cron = require("node-cron");
+
 dotenv.config();
+const runSettlement = require("./cron/settlementCron");
+
+cron.schedule("0 */1 * * *", () => {
+  // console.log("⏳ Running settlement job...");
+  runSettlement();
+});
+
+
 
 process.on("uncaughtException", (err) => {
   console.error("❌ UNCAUGHT EXCEPTION:", err);
@@ -29,7 +39,11 @@ const billRoutes = require("./routes/billRoutes");
 const authRoutes = require("./routes/authRoutes");
 
 const app = express();
+const fs = require("fs");
 
+if (!fs.existsSync("bills")) {
+  fs.mkdirSync("bills");
+}
 /* =========================
    🔹 ENV CHECK
 ========================= */
@@ -195,8 +209,15 @@ module.exports.io = io;
 ========================= */
 const PORT = process.env.PORT || 5000;
 
-server.listen(PORT, () => {
+server.listen(PORT, async () => {
   console.log(`🚀 Server + Socket.IO running on port ${PORT}`);
+
+  try {
+    const [rows] = await db.query("SELECT NOW()");
+    console.log("🕒 DB TIME:", rows[0]);
+  } catch (err) {
+    console.error("DB TIME ERROR:", err);
+  }
 });
 
 /* =========================

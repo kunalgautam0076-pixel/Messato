@@ -1,38 +1,48 @@
-import { useEffect, useState } from "react";
-import { useCart } from "../components/useCart";   // ⭐ add this
+import { useCart } from "../components/useCart";
+import { useLocation, useNavigate } from "react-router-dom";
 import "./Globalcartpopup.css";
 
 const Globalcartpopup = () => {
-  const [data, setData] = useState(null);
-  const { setCartOpen } = useCart();  // ⭐ access drawer control
+  const { cart, setCartOpen } = useCart();
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  useEffect(() => {
-    const handler = (e) => {
-      setData(e.detail);
+  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-      setTimeout(() => {
-        setData(null);
-      }, 2000);
-    };
+  const totalPrice = cart.reduce(
+    (sum, item) => sum + item.quantity * item.price,
+    0
+  );
 
-    window.addEventListener("show-cart-popup", handler);
-    return () => window.removeEventListener("show-cart-popup", handler);
-  }, []);
+  /* ✅ HIDE ON CART + PAYMENT PAGES */
+  const hideOnRoutes = ["/cart", "/payment"];
 
-  if (!data) return null;
+  const shouldHide =
+    totalItems === 0 ||
+    hideOnRoutes.some((route) =>
+      location.pathname.startsWith(route)
+    );
+
+  if (shouldHide) return null;
 
   return (
     <div
       className="global-cart-popup"
-      onClick={() => setCartOpen(true)}   // ⭐ OPEN DRAWER
+      onClick={() => {
+        setCartOpen(true);
+        navigate("/cart");
+      }}
     >
-      <img src={data.image} alt={data.name} />
-
-      <div>
-        <h4>{data.name}</h4>
-        <p>₹{data.price}</p>
-        <span>Item added sucessfully</span>
+      <div className="cart-popup-left">
+        <h4>
+          {totalItems} item{totalItems > 1 && "s"} added
+        </h4>
+        <p>₹{totalPrice}</p>
       </div>
+
+      <button className="view-cart-btn">
+        View Cart 🛒
+      </button>
     </div>
   );
 };
