@@ -6,8 +6,8 @@ const cron = require("node-cron");
 dotenv.config();
 const runSettlement = require("./cron/settlementCron");
 
-cron.schedule("* * * * *", () => {
-  console.log("⏳ Running settlement job...");
+cron.schedule("0 */1 * * *", () => {
+  // console.log("⏳ Running settlement job...");
   runSettlement();
 });
 

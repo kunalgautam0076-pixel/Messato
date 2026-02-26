@@ -646,6 +646,8 @@ router.put("/status/:id", verifyToken, controller.updateOrderStatus);
 // router.get("/wallet", verifyToken, controller.getWallet);
 router.get("/wallet/panel", verifyToken, controller.getVendorEarningPanel);
 router.post("/wallet/withdraw", verifyToken, controller.requestWithdrawal);
+router.post('/wallet/deposit-cod',verifyToken, controller.depositCod);
+router.get('/vendor/payment-methods',verifyToken, controller.getPaymentMethods);
 // router.get("/wallet/dashboard", verifyToken, controller.getVendorFinanceDashboard);
 // router.put(
 //   "/update-status/:id",
