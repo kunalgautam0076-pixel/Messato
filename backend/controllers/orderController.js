@@ -22,7 +22,6 @@ const placeOrder = async (req, res) => {
   res.json({ success: true, message: "Order placed" });
 };
 
-module.exports = { placeOrder };
 
 
 const db = require("../config/db");
@@ -33,7 +32,7 @@ const withdrawalModel = require("../models/withdrawalModel");
 /* =====================================================
    📌 UPDATE ORDER STATUS
 ===================================================== */
-exports.updateOrderStatus = async (req, res) => {
+const updateOrderStatus = async (req, res) => {
   try {
     const orderId = req.params.id;
     const { order_status, reason } = req.body;
@@ -61,7 +60,7 @@ exports.updateOrderStatus = async (req, res) => {
    📌 REQUEST WITHDRAWAL
    Rules: Min ₹100, Max ₹500 per request
 ===================================================== */
-exports.requestWithdrawal = async (req, res) => {
+const requestWithdrawal = async (req, res) => {
   try {
     const vendorId = req.auth.id;
     const amount = Number(req.body.amount);
@@ -97,7 +96,7 @@ exports.requestWithdrawal = async (req, res) => {
    📌 DEPOSIT COD CASH
    Moves amount from COD Holding → Available Balance
 ===================================================== */
-exports.depositCod = async (req, res) => {
+const depositCod = async (req, res) => {
   try {
     const vendorId = req.auth.id;
     const amount = Number(req.body.amount);
@@ -148,7 +147,7 @@ exports.depositCod = async (req, res) => {
 /* =====================================================
    📌 GET VENDOR PAYMENT METHODS (Bank from vendor_profiles)
 ===================================================== */
-exports.getPaymentMethods = async (req, res) => {
+const getPaymentMethods = async (req, res) => { 
   try {
     const vendorId = req.auth.id;
 
@@ -195,7 +194,7 @@ exports.getPaymentMethods = async (req, res) => {
 /* =====================================================
    📌 COMPLETE EARNING PANEL (ALL IN ONE)
 ===================================================== */
-exports.getVendorEarningPanel = async (req, res) => {
+const getVendorEarningPanel = async (req, res) => {
   try {
     const vendorId = req.auth.id;
 
@@ -329,4 +328,15 @@ WHERE vendor_id = ?`,
     console.error("EARNING PANEL ERROR:", err);
     res.status(500).json({ message: "Panel error" });
   }
+};
+
+
+
+module.exports = {
+  placeOrder,
+  updateOrderStatus,
+  requestWithdrawal,
+  depositCod,
+  getPaymentMethods,
+  getVendorEarningPanel
 };
