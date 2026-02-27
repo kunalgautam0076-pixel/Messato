@@ -303,3 +303,12 @@ WHERE vendor_id = ?`,
     res.status(500).json({ message: "Panel error" });
   }
 };
+
+
+module.exports = {
+  updateOrderStatus,
+  requestWithdrawal,
+  depositCod,
+  getPaymentMethods,
+  getVendorEarningPanel
+};
