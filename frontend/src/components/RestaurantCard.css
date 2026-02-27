@@ -1,390 +1,266 @@
-/* ── GRID ── */
-.restaurant-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  column-gap: 20px;
-  row-gap: 24px;
-  padding: 16px 0;
+/* ═══════════════════════════════════════
+   RestaurantCard.css  ·  Blue & White
+═══════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap');
+
+:root {
+  --rc-font:    'DM Sans', sans-serif;
+  --rc-white:   #ffffff;
+  --rc-b50:     #eef5ff;
+  --rc-b100:    #d9eaff;
+  --rc-b200:    #b6d4ff;
+  --rc-b600:    #1a65cc;
+  --rc-text:    #0b1623;
+  --rc-mid:     #4a6080;
+  --rc-soft:    #93aec8;
+  --rc-radius:  18px;
+  --rc-rsm:     10px;
 }
 
 /* ── CARD ── */
-.restaurant-card {
-  width: 100%;
-  background: #fff;
-  border-radius: 16px;
+.rc {
+  font-family: var(--rc-font);
+  background: var(--rc-white);
+  border-radius: var(--rc-radius);
   overflow: hidden;
   cursor: pointer;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  width: 100%;
+  max-width: 320px;
+  border: 1.5px solid var(--rc-b100);
+  box-shadow: 0 1px 4px rgba(26,101,204,0.06), 0 5px 18px rgba(26,101,204,0.09);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
   display: flex;
   flex-direction: column;
 }
-
-@media (hover: hover) {
-  .restaurant-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
-  }
+.rc:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 3px 8px rgba(26,101,204,0.08), 0 14px 36px rgba(26,101,204,0.16);
 }
+.rc--dim { opacity: 0.60; }
 
-/* ── IMAGE WRAPPER ── */
-.image-wrapper {
+/* ── IMAGE ── */
+.rc__img-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  background: #f3f4f6;
-  border-radius: 16px 16px 0 0;
+  background: var(--rc-b50);
 }
-
-/* ── CROSSFADE IMAGES ── */
-.card-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.rc__img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 0.35s ease, transform 0.35s ease;
-  transform: scale(1.04);
-  will-change: opacity, transform;
+  transition: opacity 0.4s ease;
 }
-
-.card-img.visible {
-  opacity: 1;
-  transform: scale(1);
-}
-
-/* ── BOTTOM GRADIENT (for offer strip readability) ── */
-.img-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.62) 0%,
-    rgba(0, 0, 0, 0.18) 40%,
-    transparent 100%
-  );
-  z-index: 1;
+.rc__img--on { opacity: 1; }
+.rc__scrim {
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom, transparent 48%, rgba(11,22,35,0.54) 100%);
   pointer-events: none;
 }
 
-/* ── OFFER STRIP (Swiggy style) ── */
-.offer-strip {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 10px 12px;
-  font-size: 13px;
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-  z-index: 2;
-  pointer-events: none;
+/* Veg badge */
+.rc__veg {
+  position: absolute; top: 10px; left: 10px;
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 700;
+  padding: 4px 9px; border-radius: 20px;
+  backdrop-filter: blur(6px); border: 1.5px solid;
+}
+.rc__veg--v  { background: rgba(232,245,233,0.93); color: #1b5e20; border-color: #81c784; }
+.rc__veg--nv { background: rgba(255,235,238,0.93); color: #b71c1c; border-color: #ef9a9a; }
+.rc__veg-dot {
+  display: block; width: 7px; height: 7px; border-radius: 50%;
+}
+.rc__veg--v  .rc__veg-dot { background: #2e7d32; }
+.rc__veg--nv .rc__veg-dot { background: #c62828; }
+
+/* Offer */
+.rc__offer {
+  position: absolute; top: 10px; right: 10px;
+  background: var(--rc-b600); color: #fff;
+  font-size: 10px; font-weight: 800;
+  letter-spacing: 0.5px; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 20px;
 }
 
-/* ── ADD / QTY BUTTON ── */
-.add-cart-btn {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  min-width: 72px;
-  height: 32px;
-  border-radius: 8px;
-  border: none;
-  background: linear-gradient(90deg, #2563eb, #38bdf8);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.8px;
+/* Unavailable overlay */
+.rc__unavail {
+  position: absolute; inset: 0;
+  background: rgba(11,22,35,0.48);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff; letter-spacing: 0.3px;
+}
+
+/* ADD button */
+.rc__add {
+  position: absolute; bottom: 10px; right: 10px;
+  background: var(--rc-white); color: var(--rc-b600);
+  border: 2px solid var(--rc-b600);
+  border-radius: var(--rc-rsm);
+  font-family: var(--rc-font); font-size: 12.5px; font-weight: 700;
+  padding: 5px 15px; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(26,101,204,0.14);
+  transition: background 0.15s, color 0.15s, transform 0.12s;
+}
+.rc__add:hover { background: var(--rc-b600); color: #fff; transform: scale(1.04); }
+
+/* QTY */
+.rc__qty {
+  position: absolute; bottom: 10px; right: 10px;
+  display: flex; align-items: center;
+  background: var(--rc-b600); border-radius: var(--rc-rsm);
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(26,101,204,0.25);
+}
+.rc__qty button {
+  background: none; border: none; color: #fff;
+  font-size: 17px; font-weight: 700;
+  width: 30px; height: 30px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.12s;
+}
+.rc__qty button:hover { background: rgba(255,255,255,0.18); }
+.rc__qty span { color: #fff; font-size: 13px; font-weight: 700; min-width: 22px; text-align: center; }
+
+/* ══════════════════════════════════════════
+   DATE BADGE  —  shows only when data exists
+   4 variants: today · tomorrow · future · weekly
+══════════════════════════════════════════ */
+.rc__date {
   display: flex;
   align-items: center;
-  justify-content: center;
-  box-shadow: 0 3px 10px rgba(56, 189, 248, 0.45);
-  cursor: pointer;
-  z-index: 4;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  justify-content: space-between;
+  padding: 8px 14px 8px 14px;
+  border-left: 3px solid transparent;
 }
 
-.add-cart-btn:hover {
-  transform: scale(1.07);
-  box-shadow: 0 5px 16px rgba(37, 99, 235, 0.5);
+/* TODAY — green left border, green tint */
+.rc__date--today {
+  background: #f0fdf4;
+  border-left-color: #22c55e;
 }
+.rc__date--today .rc__date-label { color: #14532d; }
+.rc__date--today .rc__date-sub   { color: #16a34a; }
 
-.add-cart-btn.qty-mode {
-  min-width: 88px;
-  padding: 0 10px;
+/* TOMORROW — blue tint */
+.rc__date--tomorrow {
+  background: #eff6ff;
+  border-left-color: #3b82f6;
 }
+.rc__date--tomorrow .rc__date-label { color: #1e3a8a; }
+.rc__date--tomorrow .rc__date-sub   { color: #2563eb; }
 
-.qty-inline {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #fff;
+/* FUTURE — lighter blue */
+.rc__date--future {
+  background: var(--rc-b50);
+  border-left-color: var(--rc-b200);
 }
+.rc__date--future .rc__date-label { color: var(--rc-b600); }
+.rc__date--future .rc__date-sub   { color: var(--rc-soft); }
 
-.qty-inline span {
-  font-size: 18px;
-  cursor: pointer;
-  user-select: none;
-  line-height: 1;
-  transition: transform 0.1s ease;
+/* WEEKLY — subtle indigo */
+.rc__date--weekly {
+  background: #f5f3ff;
+  border-left-color: #818cf8;
 }
+.rc__date--weekly .rc__date-label { color: #3730a3; }
+.rc__date--weekly .rc__date-sub   { color: #6366f1; }
 
-.qty-inline span:hover { transform: scale(1.3); }
-
-.qty-inline strong {
-  font-size: 13px;
-  min-width: 16px;
-  text-align: center;
-}
-
-/* ── CARD BODY ── */
-.card-body {
-  padding: 11px 13px 13px;
+.rc__date-left {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 1px;
+}
+.rc__date-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.05px;
+}
+.rc__date-sub {
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.rc__date-icon {
+  font-size: 17px;
+  line-height: 1;
+}
+
+/* ── BODY ── */
+.rc__body {
+  padding: 12px 14px 13px;
+  display: flex; flex-direction: column; gap: 5px;
   flex: 1;
 }
 
-/* ── NAME ── */
-.card-name {
+.rc__top {
+  display: flex; align-items: flex-start;
+  justify-content: space-between; gap: 8px;
+}
+
+.rc__name {
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: #111827;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 14.5px; font-weight: 700;
+  color: var(--rc-text);
+  flex: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* ── META ROW (rating + meal time) ── */
-.meta-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  color: #6b7280;
-  margin-top: 2px;
-}
-
-.rating {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  font-weight: 700;
-  color: #111827;
-  font-size: 12px;
-}
-
-.rating-icon { font-size: 11px; }
-
-.dot-sep {
-  color: #d1d5db;
-  font-size: 14px;
-  line-height: 1;
-}
-
-.meal-time {
-  color: #6b7280;
-  font-size: 12px;
-}
-
-/* ── CUISINE ── */
-.cuisine {
-  font-size: 12px;
-  color: #9ca3af;
-  margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* ── DESCRIPTION ── */
-.description {
-  font-size: 12px;
-  color: #6b7280;
-  margin: 0;
-  line-height: 1.45;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-/* ── FOOTER ── */
-.card-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 6px;
-  padding-top: 8px;
-  border-top: 1px solid #f3f4f6;
-}
-
-/* ── PRICE ── */
-.price {
-  font-size: 15px;
-  font-weight: 800;
-  background: black;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* ── FOOD BADGE ── */
-.food-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 20px;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-}
-
-.badge-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+.rc__rating {
   flex-shrink: 0;
+  font-size: 11px; font-weight: 700;
+  color: var(--rc-b600);
+  background: var(--rc-b50); border: 1px solid var(--rc-b200);
+  border-radius: 20px; padding: 2px 8px;
 }
 
-.food-badge.veg {
-  background: #f0fdf4;
-  color: #16a34a;
-  border: 1px solid #bbf7d0;
+.rc__meta {
+  margin: 0;
+  font-size: 11.5px; font-weight: 500; color: var(--rc-mid);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-.food-badge.veg .badge-dot { background: #16a34a; }
-
-.food-badge.nonveg {
-  background: #fff1f2;
-  color: #e11d48;
-  border: 1px solid #fecdd3;
+.rc__desc {
+  margin: 0;
+  font-size: 11.5px; color: var(--rc-soft); line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 
-.food-badge.nonveg .badge-dot { background: #e11d48; }
-
-/* ── TOAST ── */
-.toast-card {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  background: linear-gradient(90deg, #2563eb, #38bdf8);
-  color: #fff;
-  padding: 12px 18px;
-  border-radius: 12px;
-  font-weight: 600;
-  z-index: 9999;
-  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+/* Pills */
+.rc__pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 1px; }
+.rc__pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600;
+  padding: 3px 10px; border-radius: 20px;
+  background: var(--rc-b50); color: var(--rc-b600); border: 1px solid var(--rc-b200);
+}
+.rc__pill--day {
+  background: #f0fdf4; color: #166534; border-color: #86efac;
 }
 
-/* ── TABLET ── */
-@media (max-width: 1024px) {
-  .restaurant-grid {
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    column-gap: 16px;
-    row-gap: 20px;
-  }
+/* Footer */
+.rc__footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 9px; margin-top: 3px;
+  border-top: 1px solid var(--rc-b100);
 }
-
-/* ── MOBILE ── */
-@media (max-width: 768px) {
-  .restaurant-grid {
-    grid-template-columns: repeat(2, 1fr); /* ← FORCE 2 columns */
-    column-gap: 10px;
-    row-gap: 14px;
-    padding: 10px 0;
-  }
-
-  .image-wrapper {
-    aspect-ratio: 1 / 1; /* square images on mobile like Swiggy */
-    border-radius: 12px 12px 0 0;
-  }
-
-  .restaurant-card {
-    border-radius: 12px;
-  }
-
-  .card-name {
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  .meta-row {
-    font-size: 11px;
-  }
-
-  .cuisine {
-    font-size: 11px;
-  }
-
-  .description {
-    display: none; /* hide on mobile to save space */
-  }
-
-  .price {
-    font-size: 13px;
-  }
-
-  .food-badge {
-    font-size: 9px;
-    padding: 2px 6px;
-  }
-
-  .card-body {
-    padding: 8px 9px 10px;
-    gap: 2px;
-  }
-
-  .card-footer {
-    margin-top: 4px;
-    padding-top: 6px;
-  }
-
-  .add-cart-btn {
-    bottom: 7px;
-    right: 7px;
-    height: 26px;
-    min-width: 54px;
-    font-size: 11px;
-    border-radius: 6px;
-  }
-
-  .add-cart-btn.qty-mode {
-    min-width: 72px;
-  }
-
-  .qty-inline span {
-    font-size: 16px;
-  }
-
-  .qty-inline strong {
-    font-size: 12px;
-  }
-
-  .offer-strip {
-    font-size: 11px;
-    padding: 8px 9px;
-    font-weight: 800;
-  }
+.rc__price {
+  font-family: 'DM Serif Display', serif;
+  font-size: 19px; color: var(--rc-text); letter-spacing: -0.2px;
 }
+.rc__avail {
+  font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; letter-spacing: 0.2px;
+}
+.rc__avail--on  { background: #f0fdf4; color: #166534; border: 1px solid #86efac; }
+.rc__avail--off { background: #fff1f2; color: #9f1239; border: 1px solid #fca5a5; }
 
-/* ── VERY SMALL MOBILE ── */
-@media (max-width: 360px) {
-  .restaurant-grid {
-    column-gap: 8px;
-    row-gap: 12px;
-  }
-
-  .card-name {
-    font-size: 12px;
-  }
+@media (max-width: 400px) {
+  .rc { max-width: 100%; }
+  .rc__name { font-size: 13.5px; }
+  .rc__price { font-size: 17px; }
 }
