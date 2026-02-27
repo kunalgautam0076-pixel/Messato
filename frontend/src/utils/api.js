@@ -13,6 +13,7 @@ API.interceptors.request.use(
 
     config.headers = config.headers || {};
 
+    // Priority: Admin → User/Vendor
     if (adminToken) {
       config.headers.Authorization = `Bearer ${adminToken}`;
     } else if (userToken) {

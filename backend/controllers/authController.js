@@ -252,10 +252,16 @@ exports.login = async (req, res) => {
         message: "Login successful",
         role: "vendor",
         token,
-        user: {
+
+        /* ⭐ IMPORTANT — send vendor key */
+        vendor: {
           id: vendor.vendor_id,
-          name: vendor.shop_name,
+          shop_name: vendor.shop_name,
           email: vendor.email,
+          is_active: vendor.is_active,
+          breakfast: vendor.breakfast,
+          lunch: vendor.lunch,
+          dinner: vendor.dinner,
         },
       });
     }
@@ -291,6 +297,8 @@ exports.login = async (req, res) => {
       message: "Login successful",
       role: "user",
       token,
+
+      /* keep user for normal users */
       user: {
         id: user.id,
         name: user.name,
