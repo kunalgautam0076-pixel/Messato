@@ -199,25 +199,30 @@ await new Promise((resolve, reject) => {
      PAID BADGE (Bottom Right)
   ========================= */
 
-  const badgeTop = 680;
+  /* =========================
+   PAID BADGE (Bottom Right Clean)
+========================= */
+
 const stampPath = path.join(__dirname, "../assets/paid-stamp.png");
 
-// bottom right position
-doc.image(stampPath, 360, 660, {
-  width: 140,
-  opacity: 0.9
-});
+if (fs.existsSync(stampPath)) {
+  const pageWidth = doc.page.width;
+  const pageHeight = doc.page.height;
 
-doc.save();
+  const stampWidth = 140;
+  const x = pageWidth - stampWidth - 60;   // right margin
+  const y = pageHeight - 180;              // bottom spacing
 
-doc.rotate(-20, { origin: [430, 720] });
+  doc.save();
+  doc.rotate(-18, { origin: [x + stampWidth / 2, y + 40] });
 
-doc.image(stampPath, 360, 660, {
-  width: 150,
-  opacity: 0.85
-});
+  doc.image(stampPath, x, y, {
+    width: stampWidth,
+    opacity: 0.85,
+  });
 
-doc.restore();
+  doc.restore();
+}
 
   /* =========================
      FOOTER

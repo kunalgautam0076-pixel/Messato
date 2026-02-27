@@ -8,14 +8,24 @@ const withdrawalModel = require("../models/withdrawalModel");
 ===================================================== */
 exports.updateOrderStatus = async (req, res) => {
   try {
-    const { orderId, status } = req.body;
-    await db.query("UPDATE orders SET status=? WHERE id=?", [status, orderId]);
-    if (status === "Delivered") {
-      await earningService.handleDeliveredOrder(orderId);
-    }
-    res.json({ message: "Order updated successfully" });
+    const orderId = req.params.id;
+    const { order_status, reason } = req.body;
+
+    await db.query(
+      "UPDATE orders SET status=?, cancel_reason=? WHERE id=?",
+      [order_status, reason || null, orderId]
+    );
+
+    // 🔥 SOCKET EMIT TO USER ROOM
+    req.io.to(`order_${orderId}`).emit("orderStatusUpdated", {
+      orderId,
+      status: order_status,
+    });
+
+    res.json({ success: true });
+
   } catch (err) {
-    console.error("UPDATE ORDER STATUS ERROR:", err);
+    console.error("STATUS UPDATE ERROR:", err);
     res.status(500).json({ message: "Failed to update order" });
   }
 };
