@@ -210,18 +210,19 @@ http://localhost:5000${bill.bill_url}`;
                       ₹{Number(b.total_amount).toLocaleString()}
                     </td>
                     <td>
-                      <a
-  href={`http://localhost:5000${b.bill_url}`}
-  target="_blank"
-  rel="noreferrer"
-  className="pdf-link"
->
-  <FaFilePdf className="pdf-icon" />
-  View
-</a>
-
-
-                    </td>
+  <a
+    href={
+      b.bill_url?.startsWith("http")
+        ? b.bill_url
+        : `http://localhost:5000${b.bill_url}`
+    }
+    target="_blank"
+    rel="noopener noreferrer"
+    className="pdf-link"
+  >
+    <FaFilePdf /> View
+  </a>
+</td>
                     <td>
                      <button
   onClick={() => sendBillWhatsApp(b)}
