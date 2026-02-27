@@ -767,6 +767,7 @@ const generateOtp = () => {
 const updateOrderStatus = async (req, res) => {
   try {
     console.log("📦 updateOrderStatus called with:", req.body);
+
     const vendorId = req.auth.id;
     const orderId = req.params.id;
     const { order_status, reason } = req.body;
@@ -788,6 +789,7 @@ const updateOrderStatus = async (req, res) => {
     };
 
     const nextStatus = STATUS_MAP[order_status];
+
     if (!nextStatus) {
       return res.status(400).json({ message: "Invalid status" });
     }
@@ -801,7 +803,7 @@ const updateOrderStatus = async (req, res) => {
       return res.status(404).json({ message: "Order not found" });
     }
 
-    const currentStatus = order.status
+    const currentStatus = (order.status || "")
       .toLowerCase()
       .replaceAll(" ", "_");
 
@@ -813,15 +815,21 @@ const updateOrderStatus = async (req, res) => {
     }
 
     if (order_status === "cancelled" && !reason) {
-      return res.status(400).json({ message: "Cancellation reason required" });
+      return res
+        .status(400)
+        .json({ message: "Cancellation reason required" });
     }
 
-// ✅ OTP GENERATION
-let otp = null;
-if (order_status === "out_for_delivery") {
-  otp = generateOtp();
-  console.log("🔐 DELIVERY OTP:", otp);
-}
+    /* ================= OTP ================= */
+
+    let otp = null;
+
+    if (order_status === "out_for_delivery") {
+      otp = generateOtp();
+      console.log("🔐 DELIVERY OTP:", otp);
+    }
+
+    /* ================= UPDATE STATUS ================= */
 
     await db.query(
       `UPDATE orders
@@ -832,11 +840,78 @@ if (order_status === "out_for_delivery") {
       [nextStatus, otp, orderId, vendorId]
     );
 
+    /* ================= EARNING LOGIC ================= */
+
+    if (nextStatus === "Delivered") {
+      const [[orderData]] = await db.query(
+        `SELECT item_total, delivery_charge,
+                commission_percentage, vendor_earning
+         FROM orders
+         WHERE id = ?`,
+        [orderId]
+      );
+
+      if (!orderData) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+
+      // 🛑 prevent duplicate earning
+      if (Number(orderData.vendor_earning) > 0) {
+        return res.json({ message: "Status updated" });
+      }
+
+      const itemTotal = Number(orderData.item_total || 0);
+      const deliveryCharge = Number(orderData.delivery_charge || 0);
+      const commissionPercent = Number(
+        orderData.commission_percentage || 10
+      );
+
+      const adminCommission =
+        (itemTotal * commissionPercent) / 100;
+
+      const vendorEarning =
+        itemTotal - adminCommission + deliveryCharge;
+
+      await db.query(
+        `UPDATE orders
+         SET admin_commission = ?, vendor_earning = ?
+         WHERE id = ?`,
+        [adminCommission, vendorEarning, orderId]
+      );
+await db.query(
+  `UPDATE orders
+   SET settlement_date = DATE_ADD(NOW(), INTERVAL 2 DAY),
+       settlement_status = 'Pending'
+   WHERE id = ?`,
+  [orderId]
+);
+
+      await db.query(
+        `INSERT INTO vendor_wallet_transactions
+         (vendor_id, order_id, type, amount, status,
+          settlement_date, source, notes)
+         SELECT ?, ?, 'ONLINE_EARNING', ?, 'Processing',
+                DATE_ADD(NOW(), INTERVAL 2 DAY),
+                'SYSTEM',
+                CONCAT('Earning for order #', ?)
+         FROM DUAL
+         WHERE NOT EXISTS (
+           SELECT 1 FROM vendor_wallet_transactions
+           WHERE order_id = ?
+           AND type = 'ONLINE_EARNING'
+         )`,
+        [vendorId, orderId, vendorEarning, orderId, orderId]
+      );
+
+      console.log("💰 EARNING CREATED");
+    }
+
+    /* ================= RESPONSE ================= */
+
     res.json({
       message: "Status updated",
-      otp, // returned for testing (later SMS)
+      otp,
     });
-
   } catch (err) {
     console.error("UPDATE STATUS ERROR:", err);
     res.status(500).json({ message: "Server error" });
@@ -848,7 +923,6 @@ if (order_status === "out_for_delivery") {
 const verifyDeliveryOtp = async (req, res) => {
   try {
     const vendorId = req.auth.id;
-
     const orderId = req.params.id;
     const { otp } = req.body;
 
@@ -866,6 +940,7 @@ const verifyDeliveryOtp = async (req, res) => {
       return res.status(400).json({ message: "Invalid OTP" });
     }
 
+    // ✅ mark delivered
     await db.query(
       `UPDATE orders
        SET status = 'Delivered',
@@ -873,6 +948,9 @@ const verifyDeliveryOtp = async (req, res) => {
        WHERE id = ? AND vendor_id = ?`,
       [orderId, vendorId]
     );
+
+    // ✅ ADD THIS LINE (THIS IS THE MAIN THING)
+    await earningService.handleDeliveredOrder(orderId);
 
     res.json({ message: "Order delivered successfully" });
 
@@ -942,18 +1020,22 @@ const deleteOrder = async (req, res) => {
   res.json({ message: "Order deleted" });
 };
 
-// jvnjdvjdjvndfjvndjnbvndfbmndfvmnd
+const cleanObject = (obj) => {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([_, v]) => v !== undefined)
+  );
+};
 
-     /* =================================================
-   🔹 SAVE / UPDATE VENDOR SHOP PROFILE  ✅ NEW
-================================================= */
 const saveVendorProfile = async (req, res) => {
   try {
-    const vendorId = req.auth.id;
+    const vendorId = req.auth?.id;
 
     if (!vendorId) {
       return res.status(401).json({ message: "Unauthorized" });
     }
+
+    console.log("BODY 👉", req.body);
+    console.log("LAT LNG 👉", req.body.latitude, req.body.longitude);
 
     const {
       shopName,
@@ -962,7 +1044,8 @@ const saveVendorProfile = async (req, res) => {
       mobile,
       experience,
       description,
-      location,
+      fullAddress,
+      location: detectedLocation,
       town,
       radius,
       pureVeg,
@@ -978,98 +1061,126 @@ const saveVendorProfile = async (req, res) => {
       accountNumber,
       ifsc,
       branch,
+      latitude,
+      longitude,
+      city,
+      area,
+      mealType
     } = req.body;
 
+    /* ✅ PARSE MEAL TYPE */
+    let parsedMealType = null;
+    try {
+      parsedMealType = mealType ? JSON.parse(mealType) : null;
+    } catch {
+      parsedMealType = null;
+    }
+
+    const location = detectedLocation || fullAddress || null;
+
+    /* ================= FILES ================= */
     const files = req.files || {};
 
-    const profileImage = files.profileImage?.[0]?.path || null;
-    const fssaiCert = files.fssaiCert?.[0]?.path || null;
-    const gstCert = files.gstCert?.[0]?.path || null;
-    const shopAct = files.shopAct?.[0]?.path || null;
+    const profileImage = files?.profileImage?.[0]?.path || null;
+    const fssaiCert   = files?.fssaiCert?.[0]?.path || null;
+    const gstCert     = files?.gstCert?.[0]?.path || null;
+    const shopAct     = files?.shopAct?.[0]?.path || null;
+    const aadhaarDoc  = files?.aadhaarDoc?.[0]?.path || null;
+    const panDoc      = files?.panDoc?.[0]?.path || null;
 
-    const sql = `
-      INSERT INTO vendor_profiles (
-        vendor_id, shop_name, owner_name, email, mobile, experience, description,
-        profile_image, location, town, service_radius,
-        pure_veg, jain_food, satvik, special_diet,
-        cuisine, onion_garlic, operating_days,
-        fssai_number, fssai_certificate, gst_certificate, shop_act_license,
-        account_holder, bank_name, account_number, ifsc_code, branch_name
-      )
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-      ON DUPLICATE KEY UPDATE
-        shop_name = VALUES(shop_name),
-        owner_name = VALUES(owner_name),
-        email = VALUES(email),
-        mobile = VALUES(mobile),
-        experience = VALUES(experience),
-        description = VALUES(description),
-        profile_image = COALESCE(VALUES(profile_image), profile_image),
-        location = VALUES(location),
-        town = VALUES(town),
-        service_radius = VALUES(service_radius),
-        pure_veg = VALUES(pure_veg),
-        jain_food = VALUES(jain_food),
-        satvik = VALUES(satvik),
-        special_diet = VALUES(special_diet),
-        cuisine = VALUES(cuisine),
-        onion_garlic = VALUES(onion_garlic),
-        operating_days = VALUES(operating_days),
-        fssai_number = VALUES(fssai_number),
-        fssai_certificate = COALESCE(VALUES(fssai_certificate), fssai_certificate),
-        gst_certificate = COALESCE(VALUES(gst_certificate), gst_certificate),
-        shop_act_license = COALESCE(VALUES(shop_act_license), shop_act_license),
-        account_holder = VALUES(account_holder),
-        bank_name = VALUES(bank_name),
-        account_number = VALUES(account_number),
-        ifsc_code = VALUES(ifsc_code),
-        branch_name = VALUES(branch_name)
-    `;
+    /* ================= PROFILE DATA ================= */
+    let profileData = {
+      vendor_id: vendorId,
 
-    const values = [
-      vendorId,
-      shopName,
-      ownerName,
-      email,
-      mobile,
-      experience,
-      description,
-      profileImage,
+      shop_name: shopName || null,
+      owner_name: ownerName || null,
+      email: email || null,
+      mobile: mobile || null,
+      experience: experience || null,
+      description: description || null,
+
+      profile_image: profileImage,
+
       location,
-      town,
-      radius,
-      pureVeg === "true" || pureVeg === true,
-      jainFood === "true" || jainFood === true,
-      satvik === "true" || satvik === true,
-      specialDiet === "true" || specialDiet === true,
-      cuisine,
-      onionGarlic,
-      operatingDays,
-      fssaiNumber,
-      fssaiCert,
-      gstCert,
-      shopAct,
-      accountHolder,
-      bankName,
-      accountNumber,
-      ifsc,
-      branch,
-    ];
+      town: town || null,
+      service_radius: radius || null,
 
-    await db.query(sql, values);
+      /* ✅ SAVE LAT LNG IN PROFILE TABLE */
+      latitude: latitude ? Number(latitude) : null,
+      longitude: longitude ? Number(longitude) : null,
 
-    // 🔥 RESET STATUS
+      pure_veg: pureVeg === "true" || pureVeg === true,
+      jain_food: jainFood === "true" || jainFood === true,
+      satvik: satvik === "true" || satvik === true,
+      special_diet: specialDiet === "true" || specialDiet === true,
+
+      meal_type: parsedMealType
+        ? JSON.stringify(parsedMealType)
+        : null,
+
+      cuisine: cuisine || null,
+      onion_garlic: onionGarlic || null,
+      operating_days: operatingDays || null,
+
+      fssai_number: fssaiNumber || null,
+      fssai_certificate: fssaiCert,
+      gst_certificate: gstCert,
+      shop_act_license: shopAct,
+
+      aadhaar_doc: aadhaarDoc,
+      pan_doc: panDoc,
+
+      account_holder: accountHolder || null,
+      bank_name: bankName || null,
+      account_number: accountNumber || null,
+      ifsc_code: ifsc || null,
+      branch_name: branch || null,
+    };
+
+    /* ✅ REMOVE ONLY UNDEFINED (NOT NULL) */
+    profileData = Object.fromEntries(
+      Object.entries(profileData).filter(([_, v]) => v !== undefined)
+    );
+
+    /* ================= INSERT / UPDATE PROFILE ================= */
     await db.query(
-      `UPDATE vendors 
-       SET status='pending',
-           reject_reason=NULL
-       WHERE vendor_id=?`,
+      `INSERT INTO vendor_profiles SET ?
+       ON DUPLICATE KEY UPDATE ?`,
+      [profileData, profileData]
+    );
+
+    /* ================= UPDATE MAIN VENDOR TABLE ================= */
+    await db.query(
+      `UPDATE vendors SET
+        latitude = ?,
+        longitude = ?,
+        location = ?,
+        city = ?,
+        area = ?
+       WHERE vendor_id = ?`,
+      [
+        latitude ? Number(latitude) : null,
+        longitude ? Number(longitude) : null,
+        location,
+        city || null,
+        area || null,
+        vendorId
+      ]
+    );
+
+    /* ================= RESET STATUS ================= */
+    await db.query(
+      `UPDATE vendors
+       SET status = 'pending',
+           reject_reason = NULL
+       WHERE vendor_id = ?`,
       [vendorId]
     );
 
     res.json({
       success: true,
-      message: "Profile submitted successfully. Waiting for admin approval.",
+      message:
+        "Profile submitted successfully. Waiting for admin approval.",
     });
 
   } catch (err) {
@@ -1077,6 +1188,11 @@ const saveVendorProfile = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
+
+
+
+
+
 
 /* =================================================
    📊 GET VENDOR REPORTS
@@ -1212,7 +1328,37 @@ const getVendorPayments = async (req, res) => {
     res.status(500).json({ message: "Failed to fetch payments" });
   }
 };
+const getVendorEarningsDashboard = async (req, res) => {
+  const vendorId = req.auth.id;
 
+  const [[total]] = await db.query(`
+    SELECT SUM(vendor_earning) totalEarned
+    FROM orders
+    WHERE vendor_id=? AND status='Delivered'
+  `,[vendorId]);
+
+  const [recentOrders] = await db.query(`
+    SELECT id, total_amount, status, created_at
+    FROM orders
+    WHERE vendor_id=?
+    ORDER BY created_at DESC
+    LIMIT 5
+  `,[vendorId]);
+
+  const [weekly] = await db.query(`
+    SELECT WEEK(created_at) week,
+    SUM(vendor_earning) amount
+    FROM orders
+    WHERE vendor_id=? AND status='Delivered'
+    GROUP BY week
+  `,[vendorId]);
+
+  res.json({
+    totalEarned: total.totalEarned || 0,
+    recentOrders,
+    weekly
+  });
+};
 
 module.exports = {
   vendorSignup,
@@ -1230,6 +1376,7 @@ module.exports = {
   verifyDeliveryOtp,
   sendDeliveryOtp,
   getVendorPayments,
+  getVendorEarningsDashboard,
 
 };
 
