@@ -23,6 +23,7 @@ const AdminLogin = () => {
     console.log("LOGIN RESPONSE 👉", res.data);
 
     // localStorage.setItem("adminToken", res.data.token);
+    // sessionStorage.setItem("adminToken", res.data.token);
     sessionStorage.setItem("adminToken", res.data.token);
     navigate("/admin");
   } catch (err) {
