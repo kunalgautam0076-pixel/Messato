@@ -7,7 +7,9 @@ import {
   FaGift,
   FaCog,
   FaTimes,
-  FaClipboardList   // 🆕 Audit icon
+  FaClipboardList,
+  FaChartLine
+    // 🆕 Audit icon
 } from "react-icons/fa";
 import "./adminLayout.css";
 
@@ -55,8 +57,8 @@ const logout = () => {
     <FaGift /> <span>Subscriptions</span>
   </NavLink>
 
-  <NavLink to="/admin/audit-logs" onClick={closeSidebar}>
-    <FaClipboardList /> <span>Audit Logs</span>
+  <NavLink to="/admin/earnings" onClick={closeSidebar}>
+  <FaChartLine /> <span>Earnings</span>
   </NavLink>
 
   <NavLink to="/admin/settings" onClick={closeSidebar}>

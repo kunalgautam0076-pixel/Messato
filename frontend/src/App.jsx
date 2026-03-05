@@ -22,7 +22,7 @@ import SelectLocation from "./pages/location";
 /* ================= VENDOR PAGES ================= */
 // import VendorAuth from "./pages/VendorAuth";
 import VendorDashboard from "./pages/vendorDashboard";
-import VendorDashboardHome from "./pages/VendorDahboardHome";
+import VendorDashboardHome from "./pages/VendorDashboardHome"; // ✅ FIXED HERE
 import VendorOrdersPage from "./pages/VendorOrdersPage";
 import VendorSubscriptionsPage from "./pages/VendorSubscriptionsPage";
 import VendorMenuPage from "./pages/VendorMenupage";

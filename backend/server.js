@@ -22,6 +22,7 @@ const { URL } = require("url");
 const { Server } = require("socket.io");
 const db = require("./config/db");
 const MySQLStore = require("express-mysql-session")(session);
+const adminEarnings = require("./routes/adminEarnings");
 
 /* =========================
    🔹 CRON JOBS
@@ -181,6 +182,7 @@ app.use("/api/admin/charts", require("./routes/adminCharts"));
 app.use("/api/admin/notifications", require("./routes/adminNotifications"));
 app.use("/api/admin/audit", require("./routes/adminAudit"));
 app.use("/api/admin/bills", require("./routes/billRoutes"));
+app.use("/api/admin/earnings", adminEarnings);
 
 // Static
 app.use("/uploads", express.static("uploads"));
