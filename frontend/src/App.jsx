@@ -88,7 +88,11 @@ function App() {
 
         <Route
           path="/vendor-dashboard"
-          element={<VendorDashboard />}
+          element={
+            <ProtectedRoute role="vendor">
+              <VendorDashboard />
+            </ProtectedRoute>
+          }
         >
           {/* 🔥 DEFAULT DASHBOARD ROUTE */}
           <Route index element={<VendorDashboardHome />} />

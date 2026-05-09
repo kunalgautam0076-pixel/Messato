@@ -14,6 +14,8 @@ const {
 // AUTH ROUTES
 // ============================
 
+const verifyToken = require("../middleware/verifytoken");
+
 // SIGNUP
 router.post("/signup", signup);
 
@@ -21,7 +23,7 @@ router.post("/signup", signup);
 router.post("/login", login);
 
 // AUTH CHECK
-router.get("/check", authCheck);
+router.get("/check", verifyToken, authCheck);
 
 // LOGOUT
 router.post("/logout", logout);

@@ -453,8 +453,6 @@ export default function VendorProfile() {
     </div>
   </div>
 )}
-
-
-    </div>
+   </div>
   );
 }

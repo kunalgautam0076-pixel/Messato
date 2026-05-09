@@ -1,8 +1,15 @@
-const Vendor = require("../models/vendorModel");
+const Vendor = require("../models/Vendor");
+const Menu = require("../models/Menu");
+const VendorProfile = require("../models/VendorProfile");
+const Order = require("../models/Order");
+const Review = require("../models/Review");
+const Payment = require("../models/Payment");
+const WalletTransaction = require("../models/WalletTransaction");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const db = require("../config/db");
+const mongoose = require("mongoose");
 const cloudinary = require("../config/cloudinary");
+const earningService = require("../utils/earningService");
 
 const vendorSignup = async (req, res) => {
   try {
@@ -12,30 +19,33 @@ const vendorSignup = async (req, res) => {
       return res.status(400).json({ message: "All fields required" });
     }
 
-    await Vendor.createVendor({
-      shopName,
-      ownerName,
-      email: email.trim().toLowerCase(),
-      phone,
-      location,
-      password,
-    });
-
-    return res.status(201).json({
-      success: true,
-      message: "Vendor registered successfully",
-    });
-
-  } catch (err) {
-
-    // ✅ HANDLE CUSTOM ERROR
-    if (err.code === "VENDOR_EXISTS") {
+    const lowerEmail = email.trim().toLowerCase();
+    const existing = await Vendor.findOne({ email: lowerEmail });
+    if (existing) {
       return res.status(400).json({
         success: false,
         message: "Vendor already exists with this email",
       });
     }
 
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const newVendor = await Vendor.create({
+      shop_name: shopName,
+      owner_name: ownerName,
+      email: lowerEmail,
+      phone,
+      location,
+      password: hashedPassword,
+      status: "incomplete"
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Vendor registered successfully",
+      vendorId: newVendor._id
+    });
+
+  } catch (err) {
     console.error("❌ VENDOR SIGNUP ERROR:", err);
     return res.status(500).json({ message: "Signup failed" });
   }
@@ -49,7 +59,7 @@ const vendorLogin = async (req, res) => {
       return res.status(400).json({ message: "Email and password required" });
     }
 
-    const vendor = await Vendor.findVendorByEmail(email);
+    const vendor = await Vendor.findOne({ email: email.toLowerCase() });
 
     if (!vendor) {
       return res.status(404).json({ message: "Vendor not found" });
@@ -61,19 +71,19 @@ const vendorLogin = async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: vendor.vendor_id, role: "vendor" },
+      { id: vendor._id, role: "vendor" },
       process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES }
+      { expiresIn: process.env.JWT_EXPIRES || "7d" }
     );
 
     res.json({
       success: true,
       token,
       vendor: {
-        id: vendor.vendor_id,
+        id: vendor._id,
         shopName: vendor.shop_name,
-        status: vendor.status,                // ✅ IMPORTANT
-        reject_reason: vendor.reject_reason,  // ✅ IMPORTANT
+        status: vendor.status,
+        reject_reason: vendor.reject_reason,
       },
     });
 
@@ -93,102 +103,98 @@ const vendorDashboard = async (req, res) => {
     }
 
     /* TOTAL ORDERS */
-    const [totalRows] = await db.query(
-      `SELECT COUNT(*) as totalOrders
-       FROM orders
-       WHERE vendor_id = ?`,
-      [vendorId]
-    );
-
-    const totalOrders = totalRows[0]?.totalOrders || 0;
+    const totalOrders = await Order.countDocuments({ vendor_id: vendorId });
 
     /* STATUS COUNTS */
-    const [statusRows] = await db.query(
-      `SELECT status, COUNT(*) as count
-       FROM orders
-       WHERE vendor_id = ?
-       GROUP BY status`,
-      [vendorId]
-    );
+    const statusCounts = await Order.aggregate([
+      { $match: { vendor_id: new mongoose.Types.ObjectId(vendorId) } },
+      { $group: { _id: "$status", count: { $sum: 1 } } }
+    ]);
 
     const orderStatus = {};
     let delivered = 0;
     let pending = 0;
 
-    statusRows.forEach((row) => {
-      orderStatus[row.status] = row.count;
-
-      if (row.status.toLowerCase() === "delivered")
-        delivered = row.count;
-
-      if (row.status.toLowerCase() === "pending")
-        pending = row.count;
+    statusCounts.forEach((item) => {
+      orderStatus[item._id] = item.count;
+      if (item._id.toLowerCase() === "delivered") delivered = item.count;
+      if (item._id.toLowerCase() === "pending") pending = item.count;
     });
 
     /* TOTAL REVENUE */
-    const [revenueRows] = await db.query(
-      `SELECT COALESCE(SUM(total_amount),0) as revenue
-       FROM orders
-       WHERE vendor_id = ?
-       AND status = 'Delivered'`,
-      [vendorId]
-    );
+    const revenueData = await Order.aggregate([
+      { 
+        $match: { 
+          vendor_id: new mongoose.Types.ObjectId(vendorId), 
+          $or: [
+            { payment_status: { $in: ["Paid", "paid", "Success", "success"] } },
+            { status: "Delivered" }
+          ]
+        } 
+      },
+      { $group: { _id: null, total: { $sum: "$total_amount" } } }
+    ]);
+    const revenue = revenueData[0]?.total || 0;
 
-    const revenue = revenueRows[0]?.revenue || 0;
+    /* ORDERS BY DATE (Last 30 days) */
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    /* ORDERS BY DATE */
-    const [dateRows] = await db.query(
-      `SELECT DATE(created_at) as day,
-              COUNT(*) as orders
-       FROM orders
-       WHERE vendor_id = ?
-       GROUP BY DATE(created_at)
-       ORDER BY day ASC`,
-      [vendorId]
-    );
+    const dateWiseOrders = await Order.aggregate([
+      { 
+        $match: { 
+          vendor_id: new mongoose.Types.ObjectId(vendorId),
+          created_at: { $gte: thirtyDaysAgo }
+        } 
+      },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%d %b", date: "$created_at" } },
+          count: { $sum: 1 }
+        }
+      },
+      { $sort: { "_id": 1 } }
+    ]);
 
     const ordersByTime = {};
-    dateRows.forEach((row) => {
-      const label = new Date(row.day).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-      });
-      ordersByTime[label] = row.orders;
+    dateWiseOrders.forEach(item => {
+      ordersByTime[item._id] = item.count;
     });
 
-    /* MONTHLY REVENUE (FIXED) */
-    const [monthlyRows] = await db.query(
-      `
-      SELECT 
-        DATE_FORMAT(created_at, '%Y-%m') as month_key,
-        DATE_FORMAT(created_at, '%b %Y') as month,
-        SUM(total_amount) as revenue
-      FROM orders
-      WHERE vendor_id = ?
-      AND status = 'Delivered'
-      GROUP BY month_key, month
-      ORDER BY month_key ASC
-      `,
-      [vendorId]
-    );
+    /* MONTHLY REVENUE */
+    const monthlyRevenueData = await Order.aggregate([
+      { 
+        $match: { 
+          vendor_id: new mongoose.Types.ObjectId(vendorId),
+          status: "Delivered"
+        } 
+      },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%b %Y", date: "$created_at" } },
+          revenue: { $sum: "$total_amount" },
+          sort_date: { $min: "$created_at" }
+        }
+      },
+      { $sort: { "sort_date": 1 } }
+    ]);
 
-    const monthlyRevenue = monthlyRows.map((row) => ({
-      month: row.month,
-      revenue: Number(row.revenue),
+    const monthlyRevenue = monthlyRevenueData.map(item => ({
+      month: item._id,
+      revenue: item.revenue
     }));
 
     /* LATEST REVIEWS */
-    const [reviews] = await db.query(
-      `
-      SELECT r.rating, r.comment, u.name AS user_name
-      FROM reviews r
-      JOIN users u ON u.id = r.user_id
-      WHERE r.vendor_id = ?
-      ORDER BY r.created_at DESC
-      LIMIT 5
-      `,
-      [vendorId]
-    );
+    const reviews = await Review.find({ vendor_id: vendorId })
+      .populate("user_id", "name")
+      .sort({ created_at: -1 })
+      .limit(5);
+
+    const formattedReviews = reviews.map(r => ({
+      rating: r.rating,
+      comment: r.comment,
+      user_name: r.user_id?.name || "Anonymous"
+    }));
 
     res.json({
       totalOrders,
@@ -198,7 +204,7 @@ const vendorDashboard = async (req, res) => {
       orderStatus,
       ordersByTime,
       monthlyRevenue,
-      reviews,
+      reviews: formattedReviews,
     });
 
   } catch (err) {
@@ -328,56 +334,48 @@ const addMenu = async (req, res) => {
       return res.status(400).json({ message: "At least one image is required" });
     }
 
-    /* ── 5. Auto-derive day_of_week and month_name from menu_date ── */
-    const { dayOfWeek, monthName } = deriveDateFields(menu_date);
+    /* ── 5. Location Fallback ── */
+    let finalLat = latitude ? Number(latitude) : null;
+    let finalLng = longitude ? Number(longitude) : null;
 
-    //  Daily  → save dayOfWeek, no monthName
-    //  Weekly → save dayOfWeek, no monthName  (week is already identified by menu_date)
-    //  Monthly→ save dayOfWeek + monthName
+    if (!finalLat || !finalLng) {
+      const vendor = await Vendor.findById(vendorId);
+      if (vendor) {
+        finalLat = vendor.latitude || null;
+        finalLng = vendor.longitude || null;
+      }
+    }
+
+    /* ── 6. Auto-derive day_of_week and month_name from menu_date ── */
+    const { dayOfWeek, monthName } = deriveDateFields(menu_date);
     const parsedDayOfWeek = dayOfWeek;
     const parsedMonthName = menuScope === "Monthly" ? monthName : null;
 
-    /* ── 6. Insert into DB ── */
-    const sql = `
-      INSERT INTO menu
-        (vendor_id,
-         name, description, price, cuisine,
-         meal_type, food_type, menu_scope,
-         day_of_week, month_name, menu_date,
-         latitude, longitude, image)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `;
-
-    const values = [
-      vendorId,
-      name.trim(),
-      description   || null,
-      price         ? Number(price) : null,
-      cuisine       || null,
-      mealType,
-      foodType      || "Veg",
-      menuScope,
-      parsedDayOfWeek,          // always saved — "Monday", "Tuesday" etc
-      parsedMonthName,          // only for Monthly scope — "March" etc
-      menu_date,                // always saved — "2025-03-10"
-      latitude      ? Number(latitude)  : null,
-      longitude     ? Number(longitude) : null,
-      JSON.stringify(imageUrls),
-    ];
-
-    // Safety check — must be 14 values for 14 columns
-    console.log("INSERT VALUES COUNT:", values.length); // must be 14
-
-    await db.query(sql, values);
+    /* ── 7. Insert into MongoDB ── */
+    const newMenu = await Menu.create({
+      vendor_id: vendorId,
+      name: name.trim(),
+      description: description || null,
+      price: price ? Number(price) : null,
+      cuisine: cuisine || null,
+      meal_type: mealType,
+      food_type: foodType || "Veg",
+      menu_scope: menuScope,
+      day_of_week: parsedDayOfWeek,
+      month_name: parsedMonthName,
+      menu_date: menu_date,
+      latitude: finalLat,
+      longitude: finalLng,
+      image: imageUrls,
+    });
 
     return res.status(201).json({
       success : true,
       message : "Menu added successfully",
       saved   : {
-        menuScope,
-        menu_date,
-        day_of_week : parsedDayOfWeek,
-        month_name  : parsedMonthName,
+        ...newMenu.toObject(),
+        image: newMenu.image[0] || null,
+        images: newMenu.image
       },
     });
 
@@ -400,12 +398,19 @@ const getMenu = async (req, res) => {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    const [rows] = await db.query(
-      `SELECT * FROM menu WHERE vendor_id = ? ORDER BY menu_date ASC`,
-      [vendorId]
-    );
+    const rows = await Menu.find({ vendor_id: vendorId }).sort({ menu_date: 1 });
 
-    return res.status(200).json(rows);
+    const formattedRows = rows.map(item => {
+      const itemObj = item.toObject();
+      const images = Array.isArray(itemObj.image) ? itemObj.image : [itemObj.image].filter(Boolean);
+      return {
+        ...itemObj,
+        image: images[0] || null,
+        images: images
+      };
+    });
+
+    return res.status(200).json(formattedRows);
 
   } catch (err) {
     console.error("GET MENU ERROR:", err);
@@ -428,17 +433,11 @@ const updateMenu = async (req, res) => {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    /* ── Fetch existing record ── */
-    const [rows] = await db.query(
-      "SELECT * FROM menu WHERE id = ? AND vendor_id = ?",
-      [menuId, vendorId]
-    );
+    const existing = await Menu.findOne({ _id: menuId, vendor_id: vendorId });
 
-    if (!rows || rows.length === 0) {
+    if (!existing) {
       return res.status(404).json({ message: "Menu item not found" });
     }
-
-    const existing = rows[0];
 
     /* ── Block edits on today or past dates ── */
     const today        = new Date(); today.setHours(0, 0, 0, 0);
@@ -488,7 +487,7 @@ const updateMenu = async (req, res) => {
     const parsedMonthName = targetScope === "Monthly" ? monthName : null;
 
     /* ── Optional new images ── */
-    let imageUrls = null;
+    let imageUrls = existing.image;
     if (req.files && req.files.length > 0) {
       imageUrls = [];
       for (const file of req.files) {
@@ -498,52 +497,29 @@ const updateMenu = async (req, res) => {
     }
 
     /* ── Update ── */
-    const sql = `
-      UPDATE menu SET
-        name        = COALESCE(?, name),
-        description = COALESCE(?, description),
-        price       = COALESCE(?, price),
-        cuisine     = COALESCE(?, cuisine),
-        meal_type   = COALESCE(?, meal_type),
-        food_type   = COALESCE(?, food_type),
-        menu_scope  = ?,
-        day_of_week = ?,
-        month_name  = ?,
-        menu_date   = ?,
-        latitude    = COALESCE(?, latitude),
-        longitude   = COALESCE(?, longitude),
-        image       = COALESCE(?, image)
-      WHERE id = ? AND vendor_id = ?
-    `;
+    existing.name = name || existing.name;
+    existing.description = description || existing.description;
+    existing.price = price ? Number(price) : existing.price;
+    existing.cuisine = cuisine || existing.cuisine;
+    existing.meal_type = mealType || existing.meal_type;
+    existing.food_type = foodType || existing.food_type;
+    existing.menu_scope = targetScope;
+    existing.day_of_week = parsedDayOfWeek;
+    existing.month_name = parsedMonthName;
+    existing.menu_date = targetDate;
+    existing.latitude = latitude ? Number(latitude) : existing.latitude;
+    existing.longitude = longitude ? Number(longitude) : existing.longitude;
+    existing.image = imageUrls;
 
-    const values = [
-      name        || null,
-      description || null,
-      price       ? Number(price) : null,
-      cuisine     || null,
-      mealType    || null,
-      foodType    || null,
-      targetScope,
-      parsedDayOfWeek,
-      parsedMonthName,
-      targetDate,
-      latitude    ? Number(latitude)  : null,
-      longitude   ? Number(longitude) : null,
-      imageUrls   ? JSON.stringify(imageUrls) : null,
-      menuId,
-      vendorId,
-    ];
-
-    await db.query(sql, values);
+    await existing.save();
 
     return res.status(200).json({
       success : true,
       message : "Menu updated successfully",
       saved   : {
-        menuScope   : targetScope,
-        menu_date   : targetDate,
-        day_of_week : parsedDayOfWeek,
-        month_name  : parsedMonthName,
+        ...existing.toObject(),
+        image: existing.image[0] || null,
+        images: existing.image
       },
     });
 
@@ -568,16 +544,12 @@ const deleteMenu = async (req, res) => {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    const [rows] = await db.query(
-      "SELECT * FROM menu WHERE id = ? AND vendor_id = ?",
-      [menuId, vendorId]
-    );
+    const item = await Menu.findOne({ _id: menuId, vendor_id: vendorId });
 
-    if (!rows || rows.length === 0) {
+    if (!item) {
       return res.status(404).json({ message: "Menu item not found" });
     }
 
-    const item  = rows[0];
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const itemDate = new Date(item.menu_date); itemDate.setHours(0, 0, 0, 0);
 
@@ -587,10 +559,7 @@ const deleteMenu = async (req, res) => {
       });
     }
 
-    await db.query(
-      "DELETE FROM menu WHERE id = ? AND vendor_id = ?",
-      [menuId, vendorId]
-    );
+    await Menu.deleteOne({ _id: menuId });
 
     return res.status(200).json({
       success : true,
@@ -623,51 +592,40 @@ const addWeeklyMenu = async (req, res) => {
       });
     }
 
-    // Derive weekNumber from the first item's date
-    const firstDate = weeklyItems[0]?.menu_date;
-    if (!firstDate) {
-      return res.status(400).json({ message: "menu_date is required for each item" });
-    }
-
-    const { weekNumber } = deriveDateFields(firstDate);
-
     // Delete existing items for this vendor + week (for re-editing)
-    await db.query(
-      "DELETE FROM menu WHERE vendor_id = ? AND menu_scope = 'Weekly' AND week_number = ?",
-      [vendorId, weekNumber]
-    );
+    // Note: Mongoose doesn't have a direct 'week_number' in schema unless we add it.
+    // For now, let's just delete by vendor and scope if needed, or based on the dates provided.
+    const dates = weeklyItems.map(item => item.menu_date);
+    await Menu.deleteMany({
+      vendor_id: vendorId,
+      menu_scope: "Weekly",
+      menu_date: { $in: dates }
+    });
 
-    const sql = `
-      INSERT INTO menu
-        (vendor_id, name, description, price, cuisine,
-         meal_type, food_type, menu_scope,
-         day_of_week, week_number, month_name, menu_date, image)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'Weekly', ?, ?, ?, ?, ?)
-    `;
+    const menusToSave = weeklyItems.map(item => {
+      const { dayOfWeek, monthName } = deriveDateFields(item.menu_date);
+      return {
+        vendor_id: vendorId,
+        name: item.name,
+        description: item.description || null,
+        price: item.price,
+        cuisine: item.cuisine || null,
+        meal_type: item.mealType,
+        food_type: item.foodType || "Veg",
+        menu_scope: "Weekly",
+        day_of_week: dayOfWeek,
+        month_name: item.menuScope === "Monthly" ? monthName : null,
+        menu_date: item.menu_date,
+        image: item.images || []
+      };
+    });
 
-    for (const item of weeklyItems) {
-      const { dayOfWeek, weekNumber: wn, monthName } = deriveDateFields(item.menu_date);
-
-      await db.query(sql, [
-        vendorId,
-        item.name,
-        item.description || null,
-        item.price,
-        item.cuisine     || null,
-        item.mealType,
-        item.foodType    || "Veg",
-        dayOfWeek,   // auto-derived
-        wn,          // auto-derived
-        monthName,   // auto-derived
-        item.menu_date,
-        JSON.stringify(item.images || []),
-      ]);
-    }
+    const savedMenus = await Menu.insertMany(menusToSave);
 
     return res.status(201).json({
       success: true,
-      message: `Weekly menu for week ${weekNumber} saved successfully`,
-      weekNumber,
+      message: `Weekly menu saved successfully`,
+      savedMenus
     });
 
   } catch (err) {
@@ -686,22 +644,24 @@ module.exports = { addMenu, updateMenu, addWeeklyMenu };
 ================================================= */
 const getVendorMenu = async (req, res) => {
   try {
-    console.log("AUTH 👉", req.auth);
-
     const vendorId = req.auth?.id;
-
     if (!vendorId) {
       return res.status(401).json({ message: "Vendor not logged in" });
     }
 
-    const [menu] = await db.query(
-      `SELECT * FROM menu WHERE vendor_id = ? ORDER BY id DESC`,
-      [vendorId]
-    );
+    const menu = await Menu.find({ vendor_id: vendorId }).sort({ created_at: -1 });
+    
+    const formattedMenu = menu.map(item => {
+      const itemObj = item.toObject();
+      const images = Array.isArray(itemObj.image) ? itemObj.image : [itemObj.image].filter(Boolean);
+      return {
+        ...itemObj,
+        image: images[0] || null,
+        images: images
+      };
+    });
 
-    console.log("MENU RESULT 👉", menu);
-
-    return res.json(menu);
+    return res.json(formattedMenu);
 
   } catch (err) {
     console.error("❌ FETCH MENU ERROR FULL:", err);
@@ -724,32 +684,28 @@ const getVendorOrders = async (req, res) => {
 
     const vendorId = req.auth.id;
 
-    const [orders] = await db.query(
-  `
-  SELECT
-    o.id,
-    o.user_id,
-    o.vendor_id,
-    LOWER(o.meal_time) AS meal_type,
-    o.status AS order_status,
-    o.payment_status,
-    o.payment_method,
-    o.total_amount AS amount,
-    o.address,
-    o.latitude,
-    o.longitude,
-    o.reject_reason,
-    o.created_at,
-    u.name AS user_name
-  FROM orders o
-  LEFT JOIN users u ON u.id = o.user_id
-  WHERE o.vendor_id = ?
-  ORDER BY o.created_at DESC
-  `,
-  [vendorId]
-);
+    const orders = await Order.find({ vendor_id: vendorId })
+      .populate("user_id", "name")
+      .sort({ created_at: -1 });
 
-    return res.json(orders);
+    const formattedOrders = orders.map(o => ({
+      id: o._id,
+      user_id: o.user_id?._id,
+      vendor_id: o.vendor_id,
+      meal_type: (o.meal_time || "").toLowerCase(),
+      order_status: o.status,
+      payment_status: o.payment_status,
+      payment_method: o.payment_method,
+      amount: o.total_amount,
+      address: o.address,
+      latitude: o.latitude,
+      longitude: o.longitude,
+      reject_reason: o.reject_reason,
+      created_at: o.created_at,
+      user_name: o.user_id?.name || "Customer"
+    }));
+
+    return res.json(formattedOrders);
 
   } catch (err) {
     console.error("❌ GET VENDOR ORDERS ERROR:", err);
@@ -774,97 +730,85 @@ const generateOtp = () => {
 ================================ */
 const updateOrderStatus = async (req, res) => {
   try {
-    console.log("📦 updateOrderStatus called with:", req.body);
-
     const vendorId = req.auth.id;
     const orderId = req.params.id;
     let { order_status, reason } = req.body;
 
-// 🔥 Normalize status format
-if (order_status) {
-  order_status = order_status
-    .toLowerCase()
-    .replace(/\b\w/g, l => l.toUpperCase()); 
-}
+    if (order_status) {
+      order_status = order_status
+        .toLowerCase()
+        .replace(/\b\w/g, l => l.toUpperCase()); 
+    }
 
     const STATUS_MAP = {
       pending: "Pending",
       accepted: "Accepted",
       preparing: "Preparing",
       out_for_delivery: "Out for Delivery",
-      arriving: "Arriving",          // ✅ ADDED
+      arriving: "Arriving",
       delivered: "Delivered",
       cancelled: "Cancelled",
     };
 
     const STATUS_FLOW = {
-      pending: ["accepted", "cancelled"],
+      pending: ["accepted", "preparing", "cancelled"],
       accepted: ["preparing", "cancelled"],
       preparing: ["out_for_delivery"],
-      out_for_delivery: ["arriving", "delivered"], // ✅ UPDATED
-      arriving: ["delivered"],                     // ✅ ADDED
+      out_for_delivery: ["arriving", "delivered"],
+      arriving: ["delivered"],
     };
 
- const formattedStatus = order_status
-  ?.toLowerCase()
-  .replaceAll(" ", "_");
-
-const nextStatus = STATUS_MAP[formattedStatus];
+    const formattedStatus = order_status?.toLowerCase().replaceAll(" ", "_");
+    const nextStatus = STATUS_MAP[formattedStatus];
 
     if (!nextStatus) {
       return res.status(400).json({ message: "Invalid status" });
     }
 
-    const [[order]] = await db.query(
-      `SELECT status FROM orders WHERE id = ? AND vendor_id = ?`,
-      [orderId, vendorId]
-    );
+    const order = await Order.findOne({ _id: orderId, vendor_id: vendorId });
 
     if (!order) {
       return res.status(404).json({ message: "Order not found" });
     }
 
-    const currentStatus = (order.status || "")
-      .toLowerCase()
-      .replaceAll(" ", "_");
+    const currentStatus = (order.status || "").toLowerCase().replaceAll(" ", "_");
 
     if (
-  STATUS_FLOW[currentStatus] &&
-  !STATUS_FLOW[currentStatus].includes(formattedStatus)
-) {
+      STATUS_FLOW[currentStatus] &&
+      !STATUS_FLOW[currentStatus].includes(formattedStatus)
+    ) {
       return res.status(400).json({ message: "Invalid status flow" });
     }
 
     if (order_status === "cancelled" && !reason) {
-      return res
-        .status(400)
-        .json({ message: "Cancellation reason required" });
+      return res.status(400).json({ message: "Cancellation reason required" });
     }
 
-    /* ================= OTP DISABLED ================= */
-    let otp = null;
+    order.status = nextStatus;
+    order.reject_reason = reason || null;
+    order.updated_at = Date.now();
 
-    // ❌ Removed OTP generation
-    // if (order_status === "out_for_delivery") {
-    //   otp = generateOtp();
-    // }
+    // ✅ If marked as Delivered, ensure payment_status is also Paid
+    if (nextStatus === "Delivered") {
+      order.payment_status = "Paid";
+    }
 
-    await db.query(
-      `
-      UPDATE orders 
-      SET status = ?, 
-          reject_reason = ?, 
-          updated_at = NOW()
-      WHERE id = ? AND vendor_id = ?
-      `,
-      [nextStatus, reason || null, orderId, vendorId]
-    );
+    await order.save();
+
+    // 💰 Handle Vendor Earnings if Delivered
+    if (nextStatus === "Delivered") {
+      try {
+        await earningService.handleDeliveredOrder(orderId);
+      } catch (earnErr) {
+        console.error("⚠️ EARNING CALCULATION FAILED:", earnErr.message);
+      }
+    }
 
     // 🔥 Realtime emit
     req.io.to(`order_${orderId}`).emit("orderStatusUpdated", {
-  orderId,
-  status: nextStatus,
-});
+      orderId,
+      status: nextStatus,
+    });
 
     return res.json({
       success: true,
@@ -903,11 +847,14 @@ const nextStatus = STATUS_MAP[formattedStatus];
    DELETE ORDER
 ================================ */
 const deleteOrder = async (req, res) => {
-  const { id } = req.params;
-
-  await db.query("DELETE FROM orders WHERE id = ?", [id]);
-
-  res.json({ message: "Order deleted" });
+  try {
+    const { id } = req.params;
+    await Order.findByIdAndDelete(id);
+    res.json({ message: "Order deleted" });
+  } catch (err) {
+    console.error("❌ DELETE ORDER ERROR:", err);
+    res.status(500).json({ message: "Failed to delete order" });
+  }
 };
 
 const cleanObject = (obj) => {
@@ -919,56 +866,23 @@ const cleanObject = (obj) => {
 const saveVendorProfile = async (req, res) => {
   try {
     const vendorId = req.auth?.id;
-
-    if (!vendorId) {
-      return res.status(401).json({ message: "Unauthorized" });
-    }
-
-    console.log("BODY 👉", req.body);
-    console.log("LAT LNG 👉", req.body.latitude, req.body.longitude);
+    if (!vendorId) return res.status(401).json({ message: "Unauthorized" });
 
     const {
-      shopName,
-      ownerName,
-      email,
-      mobile,
-      experience,
-      description,
-      fullAddress,
-      location: detectedLocation,
-      town,
-      radius,
-      pureVeg,
-      jainFood,
-      satvik,
-      specialDiet,
-      cuisine,
-      onionGarlic,
-      operatingDays,
-      fssaiNumber,
-      accountHolder,
-      bankName,
-      accountNumber,
-      ifsc,
-      branch,
-      latitude,
-      longitude,
-      city,
-      area,
-      mealType
+      shopName, ownerName, email, mobile, experience, description, fullAddress, location: detectedLocation,
+      town, radius, pureVeg, jainFood, satvik, specialDiet, cuisine, onionGarlic, operatingDays,
+      fssaiNumber, accountHolder, bankName, accountNumber, ifsc, branch, latitude, longitude, city, area, mealType
     } = req.body;
 
-    /* ✅ PARSE MEAL TYPE */
-    let parsedMealType = null;
-    try {
-      parsedMealType = mealType ? JSON.parse(mealType) : null;
-    } catch {
-      parsedMealType = null;
+    let parsedMealType = [];
+    try { 
+      const mealObj = mealType ? JSON.parse(mealType) : {}; 
+      parsedMealType = Object.keys(mealObj).filter(key => mealObj[key] === true || mealObj[key] === "true");
+    } catch { 
+      parsedMealType = []; 
     }
 
     const location = detectedLocation || fullAddress || null;
-
-    /* ================= FILES ================= */
     const files = req.files || {};
 
     const profileImage = files?.profileImage?.[0]?.path || null;
@@ -978,104 +892,70 @@ const saveVendorProfile = async (req, res) => {
     const aadhaarDoc  = files?.aadhaarDoc?.[0]?.path || null;
     const panDoc      = files?.panDoc?.[0]?.path || null;
 
-    /* ================= PROFILE DATA ================= */
-    let profileData = {
+    const profileData = {
       vendor_id: vendorId,
-
-      shop_name: shopName || null,
-      owner_name: ownerName || null,
-      email: email || null,
-      mobile: mobile || null,
-      experience: experience || null,
-      description: description || null,
-
+      shop_name: shopName,
+      owner_name: ownerName,
+      email: email,
+      mobile: mobile,
+      experience: experience,
+      description: description,
       profile_image: profileImage,
-
       location,
-      town: town || null,
-      service_radius: radius || null,
-
-      /* ✅ SAVE LAT LNG IN PROFILE TABLE */
+      town: town,
+      service_radius: radius ? Number(radius) : null,
       latitude: latitude ? Number(latitude) : null,
       longitude: longitude ? Number(longitude) : null,
-
       pure_veg: pureVeg === "true" || pureVeg === true,
       jain_food: jainFood === "true" || jainFood === true,
       satvik: satvik === "true" || satvik === true,
       special_diet: specialDiet === "true" || specialDiet === true,
-
-      meal_type: parsedMealType
-        ? JSON.stringify(parsedMealType)
-        : null,
-
-      cuisine: cuisine || null,
-      onion_garlic: onionGarlic || null,
-      operating_days: operatingDays || null,
-
-      fssai_number: fssaiNumber || null,
+      meal_type: parsedMealType,
+      cuisine: cuisine,
+      onion_garlic: onionGarlic,
+      operating_days: operatingDays,
+      fssai_number: fssaiNumber,
       fssai_certificate: fssaiCert,
       gst_certificate: gstCert,
       shop_act_license: shopAct,
-
       aadhaar_doc: aadhaarDoc,
       pan_doc: panDoc,
-
-      account_holder: accountHolder || null,
-      bank_name: bankName || null,
-      account_number: accountNumber || null,
-      ifsc_code: ifsc || null,
-      branch_name: branch || null,
+      account_holder: accountHolder,
+      bank_name: bankName,
+      account_number: accountNumber,
+      ifsc_code: ifsc,
+      branch_name: branch,
     };
 
-    /* ✅ REMOVE ONLY UNDEFINED (NOT NULL) */
-    profileData = Object.fromEntries(
-      Object.entries(profileData).filter(([_, v]) => v !== undefined)
+    // Use upsert
+    await VendorProfile.findOneAndUpdate(
+      { vendor_id: vendorId },
+      profileData,
+      { upsert: true, new: true }
     );
 
-    /* ================= INSERT / UPDATE PROFILE ================= */
-    await db.query(
-      `INSERT INTO vendor_profiles SET ?
-       ON DUPLICATE KEY UPDATE ?`,
-      [profileData, profileData]
-    );
-
-    /* ================= UPDATE MAIN VENDOR TABLE ================= */
-    await db.query(
-      `UPDATE vendors SET
-        latitude = ?,
-        longitude = ?,
-        location = ?,
-        city = ?,
-        area = ?
-       WHERE vendor_id = ?`,
-      [
-        latitude ? Number(latitude) : null,
-        longitude ? Number(longitude) : null,
-        location,
-        city || null,
-        area || null,
-        vendorId
-      ]
-    );
-
-    /* ================= RESET STATUS ================= */
-    await db.query(
-      `UPDATE vendors
-       SET status = 'pending',
-           reject_reason = NULL
-       WHERE vendor_id = ?`,
-      [vendorId]
-    );
+    await Vendor.findByIdAndUpdate(vendorId, {
+      latitude: latitude ? Number(latitude) : null,
+      longitude: longitude ? Number(longitude) : null,
+      location,
+      city: city || null,
+      area: area || null,
+      status: "pending",
+      reject_reason: null
+    });
 
     res.json({
       success: true,
-      message:
-        "Profile submitted successfully. Waiting for admin approval.",
+      message: "Profile submitted successfully. Waiting for admin approval.",
     });
 
   } catch (err) {
-    console.error("❌ SAVE VENDOR PROFILE ERROR:", err);
-    res.status(500).json({ message: err.message });
+    console.error("❌ FULL SAVE PROFILE ERROR:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Vendor profile save failed",
+      error: err.message,
+    });
   }
 };
 
@@ -1090,81 +970,33 @@ const saveVendorProfile = async (req, res) => {
 const getVendorReports = async (req, res) => {
   try {
     const vendorId = req.auth.id;
+    if (!vendorId) return res.status(401).json({ message: "Vendor not logged in" });
 
-    if (!vendorId) {
-      return res.status(401).json({ message: "Vendor not logged in" });
-    }
+    const revenueResult = await Order.aggregate([
+      { $match: { vendor_id: new mongoose.Types.ObjectId(vendorId), status: "Delivered" } },
+      { $group: { _id: null, revenue: { $sum: "$total_amount" } } }
+    ]);
 
-    /* ======================
-       TOTAL REVENUE
-    ====================== */
-    const [[revenueRow]] = await db.query(
-      `
-      SELECT COALESCE(SUM(total_amount),0) as revenue
-      FROM orders
-      WHERE vendor_id = ?
-      AND status = 'Delivered'
-      `,
-      [vendorId]
-    );
+    const totalOrders = await Order.countDocuments({ vendor_id: vendorId });
+    const pendingOrders = await Order.countDocuments({ vendor_id: vendorId, status: "Pending" });
+    const completedOrders = await Order.countDocuments({ vendor_id: vendorId, status: "Delivered" });
 
-    /* ======================
-       TOTAL ORDERS
-    ====================== */
-    const [[totalRow]] = await db.query(
-      `SELECT COUNT(*) as totalOrders
-       FROM orders
-       WHERE vendor_id = ?`,
-      [vendorId]
-    );
-
-    /* ======================
-       PENDING ORDERS
-    ====================== */
-    const [[pendingRow]] = await db.query(
-      `SELECT COUNT(*) as pendingOrders
-       FROM orders
-       WHERE vendor_id = ?
-       AND status = 'Pending'`,
-      [vendorId]
-    );
-
-    /* ======================
-       COMPLETED ORDERS
-    ====================== */
-    const [[completedRow]] = await db.query(
-      `SELECT COUNT(*) as completedOrders
-       FROM orders
-       WHERE vendor_id = ?
-       AND status = 'Delivered'`,
-      [vendorId]
-    );
-
-    /* ======================
-       RECENT ORDERS
-    ====================== */
-    const [recentOrders] = await db.query(
-      `
-      SELECT
-        o.id,
-        u.name AS customer,
-        o.status,
-        o.total_amount AS amount
-      FROM orders o
-      LEFT JOIN users u ON u.id = o.user_id
-      WHERE o.vendor_id = ?
-      ORDER BY o.created_at DESC
-      LIMIT 5
-      `,
-      [vendorId]
-    );
+    const recentOrders = await Order.find({ vendor_id: vendorId })
+      .populate("user_id", "name")
+      .sort({ created_at: -1 })
+      .limit(5);
 
     res.json({
-      revenue: revenueRow.revenue || 0,
-      totalOrders: totalRow.totalOrders || 0,
-      pendingOrders: pendingRow.pendingOrders || 0,
-      completedOrders: completedRow.completedOrders || 0,
-      recentOrders: recentOrders || [],
+      revenue: revenueResult[0]?.revenue || 0,
+      totalOrders,
+      pendingOrders,
+      completedOrders,
+      recentOrders: recentOrders.map(o => ({
+        id: o._id,
+        customer: o.user_id?.name || "Customer",
+        status: o.status,
+        amount: o.total_amount
+      })),
     });
 
   } catch (err) {
@@ -1183,71 +1015,105 @@ const getVendorReports = async (req, res) => {
 const getVendorPayments = async (req, res) => {
   try {
     const vendorId = req.auth.id;
+    if (!vendorId) return res.status(401).json({ message: "Vendor not logged in" });
 
+    // Fetch orders to populate the payments table
+    const orders = await Order.find({ vendor_id: vendorId })
+      .populate("user_id", "name")
+      .sort({ created_at: -1 });
 
-    if (!vendorId) {
-      return res.status(401).json({ message: "Vendor not logged in" });
-    }
+    /* Calculate Summary Stats for Cards */
+    const totalOrders = orders.length;
+    
+    let totalEarnings = 0;
+    let pendingAmount = 0;
 
-    const [payments] = await db.query(
-      `
-      SELECT
-        payment_id,
-        order_id,
-       customer_name,
-        amount,
-        vendor_earning,
-        payment_method,
-        payment_mode,
-        payment_status,
-        delivery_status,
-        txn_id,
-        address,
-        DATE_FORMAT(paid_at, '%d %b %Y, %h:%i %p') AS paidAt,
-        DATE_FORMAT(order_time, '%d %b %Y, %h:%i %p') AS orderTime
-      FROM payments
-      WHERE vendor_id = ?
-      ORDER BY created_at DESC
-      `,
-      [vendorId]
-    );
+    const formattedPayments = orders.map(o => {
+      const isPaid = ["Paid", "paid", "Success", "success"].includes(o.payment_status) || o.status === "Delivered";
+      
+      if (isPaid) {
+        totalEarnings += (o.vendor_earning || 0);
+      } else if (o.status !== "Cancelled") {
+        pendingAmount += (o.vendor_earning || 0);
+      }
 
-    res.json(payments);
+      return {
+        id: o._id,
+        order_id: o.order_id || o._id,
+        customer_name: o.user_id?.name || "Customer",
+        amount: o.total_amount,
+        vendor_earning: o.vendor_earning,
+        payment_method: o.payment_method,
+        payment_mode: o.payment_method === "COD" ? "Offline" : "Online",
+        payment_status: o.payment_status,
+        status: o.status,
+        paidAt: isPaid ? (o.updatedAt || o.created_at).toLocaleString() : "Pending",
+      };
+    });
+
+    res.json({
+      stats: {
+        totalOrders,
+        totalEarnings,
+        pendingAmount
+      },
+      payments: formattedPayments
+    });
   } catch (err) {
     console.error("❌ GET PAYMENTS ERROR:", err);
     res.status(500).json({ message: "Failed to fetch payments" });
   }
 };
 const getVendorEarningsDashboard = async (req, res) => {
-  const vendorId = req.auth.id;
+  try {
+    const vendorId = req.auth.id;
 
-  const [[total]] = await db.query(`
-    SELECT SUM(vendor_earning) totalEarned
-    FROM orders
-    WHERE vendor_id=? AND status='Delivered'
-  `,[vendorId]);
+    const totalResult = await Order.aggregate([
+      { 
+        $match: { 
+          vendor_id: new mongoose.Types.ObjectId(vendorId), 
+          $or: [
+            { payment_status: { $in: ["Paid", "paid", "Success", "success"] } },
+            { status: "Delivered" }
+          ]
+        } 
+      },
+      { $group: { _id: null, totalEarned: { $sum: "$vendor_earning" } } }
+    ]);
 
-  const [recentOrders] = await db.query(`
-    SELECT id, total_amount, status, created_at
-    FROM orders
-    WHERE vendor_id=?
-    ORDER BY created_at DESC
-    LIMIT 5
-  `,[vendorId]);
+    const recentOrders = await Order.find({ vendor_id: vendorId })
+      .select("total_amount status created_at")
+      .sort({ created_at: -1 })
+      .limit(5);
 
-  const [weekly] = await db.query(`
-    SELECT WEEK(created_at) week,
-    SUM(vendor_earning) amount
-    FROM orders
-    WHERE vendor_id=? AND status='Delivered'
-    GROUP BY week
-  `,[vendorId]);
+    const weekly = await Order.aggregate([
+      { 
+        $match: { 
+          vendor_id: new mongoose.Types.ObjectId(vendorId), 
+          $or: [
+            { payment_status: { $in: ["Paid", "paid", "Success", "success"] } },
+            { status: "Delivered" }
+          ]
+        } 
+      },
+      {
+        $group: {
+          _id: { $week: "$created_at" },
+          amount: { $sum: "$vendor_earning" }
+        }
+      },
+      { $project: { week: "$_id", amount: 1, _id: 0 } }
+    ]);
 
-  res.json({
-    totalEarned: total.totalEarned || 0,
-    recentOrders,
-    weekly
-  });
+    res.json({
+      totalEarned: totalResult[0]?.totalEarned || 0,
+      recentOrders,
+      weekly
+    });
+  } catch (err) {
+    console.error("❌ EARNINGS DASHBOARD ERROR:", err);
+    res.status(500).json({ message: "Failed to fetch earnings dashboard" });
+  }
 };
 
 module.exports = {

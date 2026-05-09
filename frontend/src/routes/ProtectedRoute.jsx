@@ -1,15 +1,19 @@
 import { Navigate } from "react-router-dom";
+import { useAuth } from "../components/AuthContext";
 
 const ProtectedRoute = ({ children, role }) => {
-  const user = JSON.parse(localStorage.getItem("user"));
-  const token = localStorage.getItem("token");
+  const { user, vendor, token, role: roleInStorage, loading } = useAuth();
 
-  if (!user || !token) {
+  if (loading) {
+    return <div style={{ textAlign: "center", padding: "50px" }}>Loading...</div>;
+  }
+
+  if ((!user && !vendor) || !token) {
     return <Navigate to="/" replace />;
   }
 
   // Optional role check
-  if (role && user.role !== role) {
+  if (role && roleInStorage !== role) {
     return <Navigate to="/user-login" replace />;
   }
 

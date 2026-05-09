@@ -61,7 +61,7 @@ return(
 
 <div className="card-info">
 <span>Total Revenue</span>
-<h3>₹{s.revenue.toLocaleString("en-IN")}</h3>
+<h3>₹{(s.revenue || 0).toLocaleString("en-IN")}</h3>
 </div>
 </div>
 
@@ -85,7 +85,7 @@ return(
 
 <div className="card-info">
 <span>Total GST</span>
-<h3>₹{s.gst.toLocaleString("en-IN")}</h3>
+<h3>₹{(s.gst || 0).toLocaleString("en-IN")}</h3>
 </div>
 </div>
 
@@ -97,7 +97,7 @@ return(
 
 <div className="card-info">
 <span>Vendor Earnings</span>
-<h3>₹{s.vendorEarn.toLocaleString("en-IN")}</h3>
+<h3>₹{(s.vendorEarn || 0).toLocaleString("en-IN")}</h3>
 </div>
 </div>
 
@@ -109,7 +109,7 @@ return(
 
 <div className="card-info">
 <span>Admin Commission</span>
-<h3>₹{s.adminComm.toLocaleString("en-IN")}</h3>
+<h3>₹{(s.adminComm || 0).toLocaleString("en-IN")}</h3>
 </div>
 </div>
 

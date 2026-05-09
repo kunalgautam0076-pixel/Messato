@@ -1,164 +1,123 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../config/db");
+const Order = require("../models/Order");
+const User = require("../models/User");
+const Vendor = require("../models/Vendor");
+const VendorProfile = require("../models/VendorProfile");
+const mongoose = require("mongoose");
 
 /* ===============================
    📦 GET ORDERS (ADMIN DASHBOARD)
-   ✅ ONLY:
-   - PAYMENT SUCCESS
-   - VENDOR ACCEPTED
 =============================== */
-router.get("/", (req, res) => {
-  let {
-    status,
-    from,
-    to,
-    search,
-    page = 1,
-    limit = 10,
-  } = req.query;
+router.get("/", async (req, res) => {
+  try {
+    let { status, from, to, search, page = 1, limit = 10 } = req.query;
 
-  page = parseInt(page);
-  limit = parseInt(limit);
-  const offset = (page - 1) * limit;
+    page = parseInt(page);
+    limit = parseInt(limit);
+    const skip = (page - 1) * limit;
 
-  let baseQuery = `
-    FROM orders o
-    LEFT JOIN users u ON o.user_id = u.id
-    LEFT JOIN vendors v ON o.vendor_id = v.id
-    WHERE 
-      o.payment_status = 'Paid'
-      AND o.status IN ('Preparing', 'Accepted', 'Delivered')
-  `;
+    const filter = {
+      payment_status: { $in: ["Paid", "paid", "Success", "success"] },
+      status: { $in: ["Pending", "Accepted", "Preparing", "Out for Delivery", "Arriving", "Delivered", "Cancelled"] }
+    };
 
-  const values = [];
-
-  // 🔹 optional status filter (admin dropdown)
-  if (status) {
-    baseQuery += " AND o.status = ?";
-    values.push(status);
-  }
-
-  // 🔹 date filter
-  if (from && to) {
-    baseQuery += " AND DATE(o.created_at) BETWEEN ? AND ?";
-    values.push(from, to);
-  }
-
-  // 🔍 search
-  if (search) {
-    baseQuery += `
-      AND (
-        o.id LIKE ?
-        OR u.name LIKE ?
-        OR v.shop_name LIKE ?
-      )
-    `;
-    values.push(`%${search}%`, `%${search}%`, `%${search}%`);
-  }
-
-  /* 🔢 TOTAL COUNT */
-  db.query(
-    `SELECT COUNT(*) AS total ${baseQuery}`,
-    values,
-    (err, countResult) => {
-      if (err) {
-        console.error("❌ Orders count error:", err);
-        return res.status(500).json({ message: "Orders count failed" });
-      }
-
-      const total = countResult[0]?.total || 0;
-      const totalPages = Math.ceil(total / limit);
-
-      /* 📦 DATA */
-      db.query(
-        `
-        SELECT
-          o.id,
-          o.total_amount,
-          o.payment_status,
-          o.status,
-          o.cancel_reason,
-          o.created_at,
-          u.name AS user_name,
-          v.shop_name AS vendor_name
-        ${baseQuery}
-        ORDER BY o.id DESC
-        LIMIT ? OFFSET ?
-        `,
-        [...values, limit, offset],
-        (err, data) => {
-          if (err) {
-            console.error("❌ Orders fetch error:", err);
-            return res.status(500).json({ message: "Orders fetch failed" });
-          }
-
-          res.json({
-            data: data || [],
-            pagination: {
-              total,
-              page,
-              limit,
-              totalPages,
-            },
-          });
-        }
-      );
+    if (status) {
+      filter.status = status;
     }
-  );
+
+    if (from && to) {
+      filter.created_at = { $gte: new Date(from), $lte: new Date(to) };
+    }
+
+    if (search) {
+      // For MongoDB, searching by name requires a join (populate) and then filtering, 
+      // or using aggregations. Here we'll search by order ID or simplified name search if possible.
+      // Since order ID in Mongoose is a string, we can do a partial match.
+      filter.$or = [
+        { _id: mongoose.isValidObjectId(search) ? search : undefined },
+      ].filter(Boolean);
+      
+      if (filter.$or.length === 0) delete filter.$or;
+    }
+
+    const total = await Order.countDocuments(filter);
+    const totalPages = Math.ceil(total / limit);
+
+    const orders = await Order.find(filter)
+      .populate("user_id", "name")
+      .populate("vendor_id", "shop_name") // This joins with Vendor model, but shop_name is in VendorProfile
+      .sort({ created_at: -1 })
+      .skip(skip)
+      .limit(limit);
+
+    // If shop_name is missing (because it's in VendorProfile), we might need to fetch it separately or update the populate
+    const result = await Promise.all(orders.map(async (o) => {
+      const orderObj = o.toObject();
+      const profile = await VendorProfile.findOne({ vendor_id: o.vendor_id });
+      return {
+        ...orderObj,
+        id: o._id,
+        user_name: o.user_id?.name || "N/A",
+        vendor_name: profile?.shop_name || "N/A"
+      };
+    }));
+
+    res.json({
+      data: result,
+      pagination: { total, page, limit, totalPages }
+    });
+  } catch (err) {
+    console.error("❌ Orders fetch error:", err);
+    res.status(500).json({ message: "Orders fetch failed" });
+  }
 });
 
 /* ===============================
    ✅ VENDOR ACCEPT ORDER
 =============================== */
-router.put("/:id/accept", (req, res) => {
-  db.query(
-    `UPDATE orders SET status='Accepted' WHERE id=? AND payment_status='Paid'`,
-    [req.params.id],
-    (err) => {
-      if (err)
-        return res.status(500).json({ message: "Accept failed" });
-      res.json({ message: "Order accepted by vendor" });
-    }
-  );
+router.put("/:id/accept", async (req, res) => {
+  try {
+    await Order.findOneAndUpdate(
+      { _id: req.params.id, payment_status: { $in: ["Paid", "paid"] } },
+      { status: "Accepted" }
+    );
+    res.json({ message: "Order accepted by vendor" });
+  } catch (err) {
+    res.status(500).json({ message: "Accept failed" });
+  }
 });
 
 /* ===============================
    🚚 DELIVER ORDER
 =============================== */
-router.put("/:id/deliver", (req, res) => {
-  db.query(
-    `UPDATE orders SET status='Delivered' WHERE id=?`,
-    [req.params.id],
-    (err) => {
-      if (err)
-        return res.status(500).json({ message: "Deliver failed" });
-      res.json({ message: "Order delivered" });
-    }
-  );
+router.put("/:id/deliver", async (req, res) => {
+  try {
+    await Order.findByIdAndUpdate(req.params.id, { status: "Delivered" });
+    res.json({ message: "Order delivered" });
+  } catch (err) {
+    res.status(500).json({ message: "Deliver failed" });
+  }
 });
 
 /* ===============================
    ❌ CANCEL ORDER
 =============================== */
-router.put("/:id/cancel", (req, res) => {
-  const { reason } = req.body;
-
-  if (!reason || reason.trim().length < 3) {
-    return res.status(400).json({
-      message: "Cancel reason required",
-    });
-  }
-
-  db.query(
-    `UPDATE orders SET status='Cancelled', cancel_reason=? WHERE id=?`,
-    [reason.trim(), req.params.id],
-    (err) => {
-      if (err)
-        return res.status(500).json({ message: "Cancel failed" });
-      res.json({ message: "Order cancelled" });
+router.put("/:id/cancel", async (req, res) => {
+  try {
+    const { reason } = req.body;
+    if (!reason || reason.trim().length < 3) {
+      return res.status(400).json({ message: "Cancel reason required" });
     }
-  );
+
+    await Order.findByIdAndUpdate(req.params.id, {
+      status: "Cancelled",
+      cancel_reason: reason.trim()
+    });
+    res.json({ message: "Order cancelled" });
+  } catch (err) {
+    res.status(500).json({ message: "Cancel failed" });
+  }
 });
 
 module.exports = router;

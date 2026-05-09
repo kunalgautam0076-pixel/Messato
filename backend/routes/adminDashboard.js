@@ -1,82 +1,86 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../config/db");
+const User = require("../models/User");
+const Vendor = require("../models/Vendor");
+const Order = require("../models/Order");
 const { verifyUser } = require("../middleware/authMiddleware");
-
-/* =====================================================
-   🔥 GLOBAL DEBUG (ADD ONLY – helps trace 401 issues)
-===================================================== */
-
 
 /* =============================
    📊 DASHBOARD STATS (ADMIN)
-   🔐 Protected Route
 ============================= */
 router.get("/stats", verifyUser("admin"), async (req, res) => {
-  const stats = {};
-
-  // 🔍 DEBUG (will run ONLY if token is valid)
-  console.log("✅ Admin authenticated:", req.user);
-
   try {
-    const [[users]] = await db.query(
-  "SELECT COUNT(*) AS total FROM users"
-);
+    const totalUsers = await User.countDocuments({});
+    const totalVendors = await Vendor.countDocuments({});
+    const totalOrders = await Order.countDocuments({ 
+      $or: [
+        { payment_status: { $in: ["Paid", "paid", "Success", "success"] } },
+        { status: "Delivered" }
+      ]
+    });
 
-    stats.users = users?.total || 0;
+    const revenueData = await Order.aggregate([
+      { 
+        $match: { 
+          $or: [
+            { payment_status: { $in: ["Paid", "paid", "Success", "success"] } },
+            { status: "Delivered" }
+          ] 
+        } 
+      },
+      { $group: { _id: null, total: { $sum: "$total_amount" } } }
+    ]);
 
-    const [[vendors]] = await db.query(
-      "SELECT COUNT(*) AS total FROM vendors"
-    );
-    stats.vendors = vendors?.total || 0;
-
-    const [[orders]] = await db.query(
-      "SELECT COUNT(*) AS total FROM orders WHERE payment_status IN ('Paid','paid')"
-    );
-    stats.orders = orders?.total || 0;
-
-    const [[revenue]] = await db.query(
-      `
-      SELECT COALESCE(SUM(total_amount), 0) AS revenue
-      FROM orders
-      WHERE payment_status IN ('Paid', 'paid')
-      `
-    );
-    stats.revenue = revenue?.revenue || 0;
-
-    return res.json(stats);
+    res.json({
+      users: totalUsers,
+      vendors: totalVendors,
+      orders: totalOrders,
+      revenue: revenueData[0]?.total || 0
+    });
   } catch (err) {
     console.error("❌ Admin dashboard error:", err);
-    return res.status(500).json({ message: "Dashboard error" });
+    res.status(500).json({ message: "Dashboard error" });
   }
 });
 
 /* =============================
    📈 MONTHLY REVENUE (CHART)
-   🔐 Admin only
 ============================= */
-router.get("/stats", verifyUser("admin"), async (req, res) => {
-  const sql = `
-    SELECT 
-      YEAR(created_at) AS year,
-      MONTH(created_at) AS month,
-      DATE_FORMAT(created_at, '%b') AS label,
-      SUM(total_amount) AS value
-    FROM orders
-    WHERE payment_status IN ('Paid', 'paid')
-    GROUP BY 
-      YEAR(created_at),
-      MONTH(created_at),
-      DATE_FORMAT(created_at, '%b')
-    ORDER BY year, month
-  `;
-
+router.get("/revenue-chart", verifyUser("admin"), async (req, res) => {
   try {
-    const [rows] = await db.query(sql);
-    res.json(rows);
+    const revenueByMonth = await Order.aggregate([
+      { 
+        $match: { 
+          $or: [
+            { payment_status: { $in: ["Paid", "paid", "Success", "success"] } },
+            { status: "Delivered" }
+          ] 
+        } 
+      },
+      {
+        $group: {
+          _id: {
+            year: { $year: "$created_at" },
+            month: { $month: "$created_at" }
+          },
+          value: { $sum: "$total_amount" }
+        }
+      },
+      { $sort: { "_id.year": 1, "_id.month": 1 } }
+    ]);
+
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const formatted = revenueByMonth.map(item => ({
+      year: item._id.year,
+      month: item._id.month,
+      label: monthNames[item._id.month - 1],
+      value: item.value
+    }));
+
+    res.json(formatted);
   } catch (err) {
     console.error("❌ Monthly revenue error:", err);
-    return res.status(500).json({ message: "DB error" });
+    res.status(500).json({ message: "DB error" });
   }
 });
 

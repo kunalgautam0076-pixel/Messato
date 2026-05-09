@@ -1,14 +1,13 @@
 const express = require("express");
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const db = require("../config/db");
-const logAdminAction = require("../utils/auditLogger");
+const Admin = require("../models/Admin");
 
 const router = express.Router();
 
 /* =====================
    ADMIN LOGIN
-===================== */
+ ===================== */
 router.post("/login", async (req, res) => {
   const { email, password } = req.body;
 
@@ -17,14 +16,11 @@ router.post("/login", async (req, res) => {
   }
 
   try {
-    const [rows] = await db
-      .query("SELECT * FROM admins WHERE email = ?", [email]);
+    const admin = await Admin.findOne({ email: email.toLowerCase() });
 
-    if (rows.length === 0) {
+    if (!admin) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
-
-    const admin = rows[0];
 
     const match = await bcrypt.compare(password, admin.password);
     if (!match) {
@@ -32,15 +28,15 @@ router.post("/login", async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: admin.id, role: "admin" },
+      { id: admin._id, role: "admin" },
       process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES }
+      { expiresIn: process.env.JWT_EXPIRES || "24h" }
     );
 
     return res.json({
       token,
       admin: {
-        id: admin.id,
+        id: admin._id,
         email: admin.email,
       },
     });
@@ -49,6 +45,5 @@ router.post("/login", async (req, res) => {
     return res.status(500).json({ message: "Server error" });
   }
 });
-
 
 module.exports = router;

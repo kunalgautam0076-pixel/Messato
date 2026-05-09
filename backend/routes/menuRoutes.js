@@ -1,19 +1,10 @@
 const express = require("express");
 const router = express.Router();
-const mysql = require("mysql2/promise");
-const { URL } = require("url");
+const Menu = require("../models/Menu");
+const Vendor = require("../models/Vendor");
+const Review = require("../models/Review");
 const { verifyUser } = require("../middleware/authMiddleware");
-
-const dbUrl = new URL(process.env.MYSQL_SERVICE_URL);
-
-const db = mysql.createPool({
-  host: dbUrl.hostname,
-  port: dbUrl.port,
-  user: dbUrl.username,
-  password: dbUrl.password,
-  database: dbUrl.pathname.replace("/", ""),
-  ssl: { rejectUnauthorized: false },
-});
+const mongoose = require("mongoose");
 
 /* =========================
    GET SINGLE MENU ITEM BY ID
@@ -22,54 +13,29 @@ router.get("/item/:id", async (req, res) => {
   try {
     const { id } = req.params;
 
-    const [rows] = await db.query(
-      `
-      SELECT
-        m.id AS id,
-        m.vendor_id AS vendor_id,
-        m.name AS name,
-        m.description AS description,
-        m.price AS price,
-        m.image AS image,
-        m.cuisine AS cuisine,
-        m.food_type AS food_type,
-        m.meal_type AS meal_type,
-        m.category AS category,
-        m.meal_type AS time,
+    const menu = await Menu.findOne({ _id: id, is_available: true })
+      .populate("vendor_id", "shop_name latitude longitude status is_active");
 
-        v.shop_name AS shop_name,
-        v.latitude AS latitude,
-        v.longitude AS longitude,
-
-        /* ⭐ REAL RATING */
-        COALESCE(ROUND(AVG(r.rating), 1), 0) AS rating,
-        COUNT(r.review_id) AS total_reviews
-
-      FROM menu m
-
-      JOIN vendors v 
-        ON m.vendor_id = v.vendor_id
-
-      LEFT JOIN reviews r 
-        ON r.menu_id = m.id
-        AND r.status = 'active'
-
-      WHERE
-        m.id = ?
-        AND m.is_available = 1
-        AND v.status = 'approved'
-        AND v.is_active = 1
-
-      GROUP BY m.id
-      `,
-      [id]
-    );
-
-    if (!rows.length) {
+    if (!menu || menu.vendor_id?.status !== "approved" || !menu.vendor_id?.is_active) {
       return res.status(404).json({ message: "Item not found" });
     }
 
-    res.json(rows[0]);
+    // Get average rating
+    const ratingData = await Review.aggregate([
+      { $match: { menu_id: new mongoose.Types.ObjectId(id), status: "active" } },
+      { $group: { _id: null, avgRating: { $avg: "$rating" }, total: { $sum: 1 } } }
+    ]);
+
+    const result = menu.toObject();
+    result.id = result._id;
+    result.shop_name = menu.vendor_id?.shop_name;
+    result.latitude = menu.vendor_id?.latitude;
+    result.longitude = menu.vendor_id?.longitude;
+    result.rating = ratingData[0]?.avgRating ? Number(ratingData[0].avgRating.toFixed(1)) : 0;
+    result.total_reviews = ratingData[0]?.total || 0;
+    result.time = result.meal_type;
+
+    res.json(result);
 
   } catch (err) {
     console.error("Menu item fetch error:", err);
@@ -80,971 +46,129 @@ router.get("/item/:id", async (req, res) => {
 /* =========================
    ADMIN → UPDATE FULL MENU
 ========================= */
-router.put(
-  "/menus/:menuId",
-  verifyUser("admin"),
-  async (req, res) => {
-    try {
-      let {
-        name,
-        description,
-        price,
-        cuisine,
-        meal_type,
-        food_type,
-        category,
-        is_available
-      } = req.body;
-
-      // 🔒 ENUM SAFETY
-      if (!["Indian","South Indian","Punjabi","Maharashtrian","Other"].includes(cuisine)) {
-        cuisine = "Indian";
-      }
-
-      if (!["Breakfast","Lunch","Dinner"].includes(meal_type)) {
-        meal_type = "Lunch";
-      }
-
-      if (!["Veg","Non-Veg"].includes(food_type)) {
-        food_type = "Veg";
-      }
-
-      // 🔒 NULL SAFETY
-      description = description || null;
-      category = category || null;
-      is_available = is_available ? 1 : 0;
-
-      await db.query(
-        `
-        UPDATE menu SET
-          name = ?,
-          description = ?,
-          price = ?,
-          cuisine = ?,
-          meal_type = ?,
-          food_type = ?,
-          category = ?,
-          is_available = ?
-        WHERE id = ?
-        `,
-        [
-          name,
-          description,
-          price,
-          cuisine,
-          meal_type,
-          food_type,
-          category,
-          is_available,
-          req.params.menuId
-        ]
-      );
-
-      res.json({ success: true });
-    } catch (err) {
-      console.error("❌ MENU UPDATE ERROR:", err);
-      res.status(500).json({
-        message: "Menu update failed",
-        error: err.message
-      });
+router.put("/menus/:menuId", verifyUser("admin"), async (req, res) => {
+  try {
+    const { menuId } = req.params;
+    const updateData = { ...req.body };
+    
+    // Normalize enums if needed
+    if (updateData.is_available !== undefined) {
+      updateData.is_available = !!updateData.is_available;
     }
+
+    const updated = await Menu.findByIdAndUpdate(menuId, updateData, { new: true });
+    if (!updated) return res.status(404).json({ message: "Menu not found" });
+
+    res.json({ success: true, menu: updated });
+  } catch (err) {
+    console.error("❌ MENU UPDATE ERROR:", err);
+    res.status(500).json({ message: "Menu update failed", error: err.message });
   }
-);
-
-
+});
 
 /* =========================
    ADMIN → DELETE MENU
 ========================= */
-router.delete(
-  "/menus/:menuId",
-  verifyUser("admin"),
-  async (req, res) => {
-    try {
-      const { menuId } = req.params;
+router.delete("/menus/:menuId", verifyUser("admin"), async (req, res) => {
+  try {
+    const { menuId } = req.params;
+    const result = await Menu.findByIdAndDelete(menuId);
+    if (!result) return res.status(404).json({ message: "Menu not found" });
 
-      const [result] = await db.query(
-        "DELETE FROM menu WHERE id = ?",
-        [menuId]
-      );
-
-      if (result.affectedRows === 0) {
-        return res.status(404).json({ message: "Menu not found" });
-      }
-
-      res.json({ success: true, message: "Menu deleted successfully" });
-    } catch (err) {
-      console.error("❌ DELETE ERROR:", err);
-      res.status(500).json({ message: "Delete failed" });
-    }
+    res.json({ success: true, message: "Menu deleted successfully" });
+  } catch (err) {
+    console.error("❌ DELETE ERROR:", err);
+    res.status(500).json({ message: "Delete failed" });
   }
-);
-
+});
 
 /* =========================
-   GET MENU BY MEAL TYPE
-   breakfast | lunch | dinner
-   ⚠️ MUST BE LAST
+   GET NEARBY MENUS
 ========================= */
-
-//   try {
-//     const mealType = req.params.mealType;
-
-//     const allowedMeals = ["Breakfast", "Lunch", "Dinner"];
-//     const formattedMeal =
-//       mealType.charAt(0).toUpperCase() +
-//       mealType.slice(1).toLowerCase();
-
-//     if (!allowedMeals.includes(formattedMeal)) {
-//       return res.status(400).json({ message: "Invalid meal type" });
-//     }
-
-//     const [rows] = await db.query(
-//       `
-//       SELECT
-//         m.id AS id,
-//         m.vendor_id AS vendor_id,
-//         m.name AS name,
-//         m.price AS price,
-//         m.image AS image,
-//         m.cuisine AS cuisine,
-//         m.meal_type AS time,
-//         v.rating AS rating
-//       FROM menu m
-//       JOIN vendors v ON m.vendor_id = v.vendor_id
-//       WHERE
-//         m.is_available = 1
-//         AND m.meal_type = ?
-//         AND v.status = 'approved'
-//         AND v.is_active = 1
-//       `,
-//       [formattedMeal]
-//     );
-
-//     res.json(rows);
-//   } catch (err) {
-//     console.error("Menu fetch error:", err);
-//     res.status(500).json({ message: "Server error" });
-//   }
-// });
-/* =========================
-   GET SINGLE MENU ITEM BY ID
-========================= */
-// router.get("/item/:id", async (req, res) => {
-//   try {
-//     const [rows] = await db.query(
-//       `
-//       SELECT
-//         m.id AS id,
-//         m.vendor_id AS vendor_id,
-//         m.description AS description,
-//         m.name AS name,
-//         m.price AS price,
-//         m.image AS image,
-//         m.cuisine AS cuisine,
-//         m.meal_type AS time,
-//          m.meal_type AS time,
-
-//         v.rating AS rating,
-//         v.shop_name AS restaurant_name,
-//         v.phone AS vendor_phone,
-//         v.location,
-//         v.area,
-//         v.city
-//       FROM menu m
-//       JOIN vendors v ON m.vendor_id = v.vendor_id
-//       WHERE
-//         m.id = ?
-//         AND m.is_available = 1
-//         AND v.status = 'approved'
-//         AND v.is_active = 1
-//       `,
-//       [req.params.id]
-//     );
-
-//     if (!rows.length) {
-//       return res.status(404).json({ message: "Item not found" });
-//     }
-
-//     res.json(rows[0]);
-//   } catch (err) {
-//     console.error("MENU ITEM ERROR:", err);
-//     res.status(500).json({ error: "Server error" });
-//   }by
-
-
-// });
-
-// router.get("/nearby", async (req, res) => {
-//   try {
-//     const { lat, lng, radius = 1 } = req.query;
-
-//     if (!lat || !lng) {
-//       return res.status(400).json({ message: "Lat & Lng required" });
-//     }
-
-//     const [rows] = await db.query(
-//       `
-//       SELECT *,
-//       (
-//         6371 * acos(
-//           cos(radians(?)) *
-//           cos(radians(latitude)) *
-//           cos(radians(longitude) - radians(?)) +
-//           sin(radians(?)) *
-//           sin(radians(latitude))
-//         )
-//       ) AS distance
-//       FROM vendors
-//       HAVING distance <= ?
-//       ORDER BY distance
-//       `,
-//       [lat, lng, lat, radius]
-//     );
-
-//     res.json({ services: rows });
-//   } catch (err) {
-//     console.error("Nearby vendors error:", err);
-//     res.status(500).json({ message: "Server error" });
-//   }
-// });
-/* =========================
-   GET BREAKFAST NEARBY (WITHIN RADIUS)
-========================= */
-// router.get("/breakfast/nearby", async (req, res) => {
-//   try {
-//     let {
-//       lat,
-//       lng,
-//       radius = 1,
-//       menuScope,
-//       date,
-//       weekNumber,
-//       dayOfWeek,
-//       monthName
-//     } = req.query;
-
-//     if (!lat || !lng) {
-//       return res
-//         .status(400)
-//         .json({ message: "Latitude and longitude required" });
-//     }
-
-//     lat = Number(lat);
-//     lng = Number(lng);
-//     const r = Number(radius) || 1;
-
-//     /* 🧠 MENU SCOPE CONDITION */
-//     let scopeCondition = "";
-//     let scopeValues = [];
-
-//     if (menuScope === "daily") {
-//       scopeCondition = `AND m.menu_scope = 'Daily' AND m.menu_date >= ?`;
-//       scopeValues.push(date);
-//     }
-
-//     if (menuScope === "weekly") {
-//       scopeCondition = `AND m.menu_scope = 'Weekly'
-//                         AND m.week_number = ?
-//                         AND m.day_of_week = ?`;
-//       scopeValues.push(weekNumber, dayOfWeek);
-//     }
-
-//     if (menuScope === "monthly") {
-//       scopeCondition = `AND m.menu_scope = 'Monthly'
-//                         AND m.month_name = ?`;
-//       scopeValues.push(monthName);
-//     }
-
-//     const [rows] = await db.query(
-//       `
-//       SELECT
-//         m.id,
-//         m.vendor_id,
-//         m.name,
-//         m.price,
-//         m.image AS images,
-//         m.cuisine,
-//         m.meal_type AS time,
-//         m.menu_scope,
-//         m.menu_date,
-
-//         vp.shop_name,
-//         vp.location,
-//         vp.town,
-
-//         COALESCE(ROUND(AVG(r.rating),1),0) AS rating,
-//         COUNT(r.review_id) AS total_reviews,
-
-//         (
-//           6371 * ACOS(
-//             LEAST(1,
-//               COS(RADIANS(?)) *
-//               COS(RADIANS(vp.latitude)) *
-//               COS(RADIANS(vp.longitude) - RADIANS(?)) +
-//               SIN(RADIANS(?)) *
-//               SIN(RADIANS(vp.latitude))
-//             )
-//           )
-//         ) AS distance
-
-//       FROM menu m
-//       JOIN vendor_profiles vp ON m.vendor_id = vp.vendor_id
-//       JOIN vendors v ON m.vendor_id = v.vendor_id
-//       LEFT JOIN reviews r 
-//         ON r.menu_id = m.id
-//         AND r.status = 'active'
-
-//       WHERE
-//         m.is_available = 1
-//         AND LOWER(m.meal_type) = 'breakfast'
-//         AND v.status = 'approved'
-//         AND v.is_active = 1
-//         AND vp.latitude IS NOT NULL
-//         AND vp.longitude IS NOT NULL
-//         ${scopeCondition}
-
-//       GROUP BY m.id
-//       HAVING distance <= ?
-//       ORDER BY distance ASC
-//       `,
-//       [lat, lng, lat, ...scopeValues, r]
-//     );
-
-//     /* ✅ IMAGE PARSE (UNCHANGED) */
-//     const formatted = rows.map(row => {
-//       let parsedImages = [];
-
-//       try {
-//         parsedImages = row.images ? JSON.parse(row.images) : [];
-//       } catch {
-//         parsedImages = [];
-//       }
-
-//       return {
-//         ...row,
-//         images: parsedImages
-//       };
-//     });
-
-//     res.json(formatted);
-
-//   } catch (err) {
-//     console.error("Breakfast nearby error:", err);
-//     res.status(500).json({ message: "Server error" });
-//   }
-// });
-
-// router.get("/lunch/nearby", async (req, res) => {
-//   try {
-//     let {
-//       lat,
-//       lng,
-//       radius = 1,
-//       menuScope,
-//       date,
-//       weekNumber,
-//       dayOfWeek,
-//       monthName
-//     } = req.query;
-
-//     if (!lat || !lng) {
-//       return res
-//         .status(400)
-//         .json({ message: "Latitude and longitude required" });
-//     }
-
-//     lat = Number(lat);
-//     lng = Number(lng);
-//     const r = Number(radius) || 1;
-
-//     /* 🧠 MENU SCOPE FILTER */
-//     let scopeCondition = "";
-//     let scopeValues = [];
-
-//     if (menuScope === "daily") {
-//       scopeCondition = `AND m.menu_scope = 'Daily' AND m.menu_date >= ?`;
-//       scopeValues.push(date);
-//     }
-
-//     if (menuScope === "weekly") {
-//       scopeCondition = `AND m.menu_scope = 'Weekly'
-//                         AND m.week_number = ?
-//                         AND m.day_of_week = ?`;
-//       scopeValues.push(weekNumber, dayOfWeek);
-//     }
-
-//     if (menuScope === "monthly") {
-//       scopeCondition = `AND m.menu_scope = 'Monthly'
-//                         AND m.month_name = ?`;
-//       scopeValues.push(monthName);
-//     }
-
-//     const [rows] = await db.query(
-//       `
-//       SELECT
-//         m.id,
-//         m.vendor_id,
-//         m.name,
-//         m.price,
-//         m.image AS images,
-//         m.cuisine,
-//         m.food_type,
-//         m.meal_type AS time,
-//         m.menu_scope,
-//         m.menu_date,
-
-//         vp.shop_name,
-//         vp.location,
-//         vp.town,
-
-//         COALESCE(ROUND(AVG(r.rating),1),0) AS rating,
-//         COUNT(r.review_id) AS total_reviews,
-
-//         (
-//           6371 * ACOS(
-//             LEAST(1,
-//               COS(RADIANS(?)) *
-//               COS(RADIANS(vp.latitude)) *
-//               COS(RADIANS(vp.longitude) - RADIANS(?)) +
-//               SIN(RADIANS(?)) *
-//               SIN(RADIANS(vp.latitude))
-//             )
-//           )
-//         ) AS distance
-
-//       FROM menu m
-//       JOIN vendor_profiles vp ON m.vendor_id = vp.vendor_id
-//       JOIN vendors v ON m.vendor_id = v.vendor_id
-//       LEFT JOIN reviews r 
-//         ON r.menu_id = m.id
-//         AND r.status = 'active'
-
-//       WHERE
-//         m.is_available = 1
-//         AND LOWER(m.meal_type) = 'lunch'
-//         AND v.status = 'approved'
-//         AND v.is_active = 1
-//         AND vp.latitude IS NOT NULL
-//         AND vp.longitude IS NOT NULL
-//         ${scopeCondition}
-
-//       GROUP BY m.id
-//       HAVING distance <= ?
-//       ORDER BY distance ASC
-//       `,
-//       [lat, lng, lat, ...scopeValues, r]
-//     );
-
-//     /* ✅ IMAGE PARSE (UNCHANGED) */
-//     const formatted = rows.map(row => {
-//       let parsedImages = [];
-
-//       try {
-//         parsedImages = row.images ? JSON.parse(row.images) : [];
-//       } catch {
-//         parsedImages = [];
-//       }
-
-//       return {
-//         ...row,
-//         images: parsedImages
-//       };
-//     });
-
-//     res.json(formatted);
-
-//   } catch (err) {
-//     console.error("Lunch nearby error:", err);
-//     res.status(500).json({ message: "Server error" });
-//   }
-// });
-
-// router.get("/lunch/nearby", async (req, res) => {
-//   try {
-//     const { lat, lng, radius } = req.query;
-//     if (!lat || !lng) {
-//       return res.status(400).json({ message: "Latitude and longitude required" });
-//     }
-
-//     const r = Number(radius) || 1;
-
-//     const [rows] = await db.query(
-//       `
-//       SELECT
-//         m.id,
-//         m.vendor_id,
-//         m.name,
-//         m.price,
-//         m.image,
-//         m.cuisine,
-//         m.meal_type AS time,
-//         v.rating,
-//         (
-//           6371 * ACOS(
-//             COS(RADIANS(?)) *
-//             COS(RADIANS(m.latitude)) *
-//             COS(RADIANS(m.longitude) - RADIANS(?)) +
-//             SIN(RADIANS(?)) *
-//             SIN(RADIANS(m.latitude))
-//           )
-//         ) AS distance
-//       FROM menu m
-//       JOIN vendors v ON m.vendor_id = v.vendor_id
-//       WHERE
-//         m.is_available = 1
-//         AND m.meal_type = 'Lunch'
-//         AND v.status = 'approved'
-//         AND v.is_active = 1
-//         AND m.latitude IS NOT NULL
-//         AND m.longitude IS NOT NULL
-//       HAVING distance <= ?
-//       ORDER BY distance
-//       `,
-//       [lat, lng, lat, r]
-//     );
-
-//     res.json(rows);
-//   } catch (err) {
-//     console.error("Lunch nearby error:", err);
-//     res.status(500).json({ message: "Server error" });
-//   }
-// });
-// router.get("/dinner/nearby", async (req, res) => {
-//   try {
-//     let {
-//       lat,
-//       lng,
-//       radius = 1,
-//       menuScope,
-//       date,
-//       weekNumber,
-//       dayOfWeek,
-//       monthName
-//     } = req.query;
-
-//     if (!lat || !lng) {
-//       return res
-//         .status(400)
-//         .json({ message: "Latitude and longitude required" });
-//     }
-
-//     lat = Number(lat);
-//     lng = Number(lng);
-//     const r = Number(radius) || 1;
-
-//     /* 🧠 MENU SCOPE FILTER */
-//     let scopeCondition = "";
-//     let scopeValues = [];
-
-//     if (menuScope === "daily") {
-//       scopeCondition = `AND m.menu_scope = 'Daily' AND m.menu_date >= ?`;
-//       scopeValues.push(date);
-//     }
-
-//     if (menuScope === "weekly") {
-//       scopeCondition = `AND m.menu_scope = 'Weekly'
-//                         AND m.week_number = ?
-//                         AND m.day_of_week = ?`;
-//       scopeValues.push(weekNumber, dayOfWeek);
-//     }
-
-//     if (menuScope === "monthly") {
-//       scopeCondition = `AND m.menu_scope = 'Monthly'
-//                         AND m.month_name = ?`;
-//       scopeValues.push(monthName);
-//     }
-
-//     const [rows] = await db.query(
-//       `
-//       SELECT
-//         m.id,
-//         m.vendor_id,
-//         m.name,
-//         m.price,
-//         m.image AS images,
-//         m.cuisine,
-//         m.food_type,
-//         m.meal_type AS time,
-//         m.menu_scope,
-//         m.menu_date,
-
-//         vp.shop_name,
-//         vp.location,
-//         vp.town,
-
-//         COALESCE(ROUND(AVG(r.rating),1),0) AS rating,
-//         COUNT(r.review_id) AS total_reviews,
-
-//         (
-//           6371 * ACOS(
-//             LEAST(1,
-//               COS(RADIANS(?)) *
-//               COS(RADIANS(vp.latitude)) *
-//               COS(RADIANS(vp.longitude) - RADIANS(?)) +
-//               SIN(RADIANS(?)) *
-//               SIN(RADIANS(vp.latitude))
-//             )
-//           )
-//         ) AS distance
-
-//       FROM menu m
-//       JOIN vendor_profiles vp ON m.vendor_id = vp.vendor_id
-//       JOIN vendors v ON m.vendor_id = v.vendor_id
-//       LEFT JOIN reviews r 
-//         ON r.menu_id = m.id
-//         AND r.status = 'active'
-
-//       WHERE
-//         m.is_available = 1
-//         AND LOWER(m.meal_type) = 'dinner'
-//         AND v.status = 'approved'
-//         AND v.is_active = 1
-//         AND vp.latitude IS NOT NULL
-//         AND vp.longitude IS NOT NULL
-//         ${scopeCondition}
-
-//       GROUP BY m.id
-//       HAVING distance <= ?
-//       ORDER BY distance ASC
-//       `,
-//       [lat, lng, lat, ...scopeValues, r]
-//     );
-
-//     /* ✅ IMAGE PARSE (UNCHANGED) */
-//     const formatted = rows.map(row => {
-//       let parsedImages = [];
-
-//       try {
-//         parsedImages = row.images ? JSON.parse(row.images) : [];
-//       } catch {
-//         parsedImages = [];
-//       }
-
-//       return {
-//         ...row,
-//         images: parsedImages
-//       };
-//     });
-
-//     res.json(formatted);
-
-//   } catch (err) {
-//     console.error("Dinner nearby error:", err);
-//     res.status(500).json({ message: "Server error" });
-//   }
-// });
-
-
-// router.get("/nearby", async (req, res) => {
-//   try {
-//     let {
-//       mealType,
-//       lat,
-//       lng,
-//       radius = 1,
-//       menuScope,
-//       date,
-//       weekNumber,
-//       dayOfWeek,
-//       monthName
-//     } = req.query;
-
-//     if (!mealType || !lat || !lng) {
-//       return res.status(400).json({ message: "Missing parameters" });
-//     }
-
-//     lat = Number(lat);
-//     lng = Number(lng);
-//     const r = Number(radius) || 1;
-
-//     /* 🧠 MENU SCOPE FILTER */
-//     let scopeCondition = "";
-//     let scopeValues = [];
-
-//     if (menuScope === "daily") {
-//       scopeCondition = `AND m.menu_scope = 'Daily' AND m.menu_date >= ?`;
-//       scopeValues.push(date);
-//     }
-
-//     if (menuScope === "weekly") {
-//       scopeCondition = `AND m.menu_scope = 'Weekly'
-//                         AND m.week_number = ?
-//                         AND m.day_of_week = ?`;
-//       scopeValues.push(weekNumber, dayOfWeek);
-//     }
-
-//     if (menuScope === "monthly") {
-//       scopeCondition = `AND m.menu_scope = 'Monthly'
-//                         AND m.month_name = ?`;
-//       scopeValues.push(monthName);
-//     }
-
-//     const [rows] = await db.query(
-//       `
-//       SELECT
-//         m.id,
-//         m.vendor_id,
-//         m.name,
-//         m.price,
-//         m.image AS images,
-//         m.cuisine,
-//         m.food_type,
-//         m.meal_type AS time,
-//         m.menu_scope,
-//         m.menu_date,
-
-//         vp.shop_name,
-//         vp.location,
-//         vp.town,
-
-//         COALESCE(ROUND(AVG(r.rating),1),0) AS rating,
-//         COUNT(r.review_id) AS total_reviews,
-
-//         (
-//           6371 * ACOS(
-//             LEAST(1,
-//               COS(RADIANS(?)) *
-//               COS(RADIANS(vp.latitude)) *
-//               COS(RADIANS(vp.longitude) - RADIANS(?)) +
-//               SIN(RADIANS(?)) *
-//               SIN(RADIANS(vp.latitude))
-//             )
-//           )
-//         ) AS distance
-
-//       FROM menu m
-//       JOIN vendor_profiles vp ON m.vendor_id = vp.vendor_id
-//       JOIN vendors v ON m.vendor_id = v.vendor_id
-//       LEFT JOIN reviews r 
-//         ON r.menu_id = m.id
-//         AND r.status = 'active'
-
-//       WHERE
-//         m.is_available = 1
-//         AND LOWER(TRIM(m.meal_type)) = LOWER(TRIM(?))
-//         AND v.status = 'approved'
-//         AND v.is_active = 1
-//         AND vp.latitude IS NOT NULL
-//         AND vp.longitude IS NOT NULL
-//         ${scopeCondition}
-
-//       GROUP BY m.id
-//       HAVING distance <= ?
-//       ORDER BY distance ASC
-//       `,
-//       [lat, lng, lat, mealType, ...scopeValues, r]
-//     );
-
-//     /* ✅ IMAGE PARSE (UNCHANGED) */
-//     const formatted = rows.map(row => {
-//       let parsedImages = [];
-
-//       try {
-//         parsedImages = row.images ? JSON.parse(row.images) : [];
-//       } catch {
-//         parsedImages = [];
-//       }
-
-//       return {
-//         ...row,
-//         images: parsedImages
-//       };
-//     });
-
-//     res.json(formatted);
-
-//   } catch (err) {
-//     console.error("Nearby error:", err);
-//     res.status(500).json({ message: "Server error" });
-//   }
-// });
 router.get("/nearby", async (req, res) => {
   try {
-    let {
-      mealType,
-      lat,
-      lng,
-      radius = 1,
-      menuScope,
-      date,
-      monthName,
-    } = req.query;
+    let { mealType, lat, lng, radius = 1, menuScope, date, monthName } = req.query;
 
-    /* ─── VALIDATION ─── */
     if (!mealType || !lat || !lng) {
-      return res.status(400).json({
-        message: "Missing required parameters: mealType, lat, lng",
-      });
+      return res.status(400).json({ message: "Missing required parameters" });
     }
 
     lat = Number(lat);
     lng = Number(lng);
     const radiusKm = Number(radius) || 1;
 
-    if (isNaN(lat) || isNaN(lng)) {
-      return res.status(400).json({ message: "lat and lng must be valid numbers" });
+    // Filter logic
+    const filter = {
+      is_available: true,
+      meal_type: new RegExp(`^${mealType.trim()}$`, "i")
+    };
+
+    console.log("🔍 NEARBY SEARCH QUERY:", req.query);
+
+    if (menuScope === "daily" && date) {
+      filter.menu_scope = "Daily";
+      // filter.menu_date = { $lte: new Date(date) };
+    } else if (menuScope === "weekly") {
+      filter.menu_scope = "Weekly";
+    } else if (menuScope === "monthly" && monthName) {
+      filter.menu_scope = "Monthly";
+      filter.month_name = new RegExp(`^${monthName.trim()}$`, "i");
     }
 
-    /* ─────────────────────────────────────────────
-       SCOPE LOGIC:
-       daily   → menu_scope = 'Daily'
-                 AND menu_date <= today  (today + all past)
+    console.log("🔍 GENERATED FILTER:", filter);
 
-       weekly  → menu_scope = 'Weekly'
-                 show ALL days (Mon–Sun), no day filter
+    // Find menus and join with vendors
+    const menus = await Menu.find(filter).populate("vendor_id");
+    console.log("🔍 MENUS FOUND:", menus.length);
 
-       monthly → menu_scope = 'Monthly'
-                 AND month_name = current month (e.g "March")
-    ───────────────────────────────────────────── */
-    let scopeCondition = "";
-    let scopeValues    = [];
+    const formatted = menus
+      .map(m => {
+        const v = m.vendor_id;
+        if (!v) { console.log("❌ REJECTED: No vendor_id for menu", m.name); return null; }
+        if (v.status !== "approved") { console.log("❌ REJECTED: Vendor status is", v.status, "for menu", m.name); return null; }
+        if (!v.is_active) { console.log("❌ REJECTED: Vendor is inactive for menu", m.name); return null; }
+        if (!v.latitude || !v.longitude) { console.log("❌ REJECTED: Vendor missing coords for menu", m.name); return null; }
 
-    if (menuScope === "daily") {
-      if (!date) {
-        return res.status(400).json({ message: "date required for daily scope" });
-      }
-      scopeCondition = `AND m.menu_scope = 'Daily' AND DATE(m.menu_date) <= ?`;
-      scopeValues.push(date); // "YYYY-MM-DD"
-    }
+        // Calculate distance (Haversine)
+        const R = 6371;
+        const dLat = (v.latitude - lat) * Math.PI / 180;
+        const dLon = (v.longitude - lng) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(lat * Math.PI / 180) * Math.cos(v.latitude * Math.PI / 180) *
+                  Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        const distance = R * c;
 
-    else if (menuScope === "weekly") {
-      // All weekly items — every day Mon–Sun, no filter on day_of_week
-      scopeCondition = `AND m.menu_scope = 'Weekly'`;
-    }
+        console.log(`📏 DISTANCE for ${m.name}: ${distance.toFixed(2)} KM (Radius: ${radiusKm} KM)`);
 
-    else if (menuScope === "monthly") {
-      if (!monthName) {
-        return res.status(400).json({ message: "monthName required for monthly scope" });
-      }
-      scopeCondition = `AND m.menu_scope = 'Monthly' AND LOWER(TRIM(m.month_name)) = LOWER(TRIM(?))`;
-      scopeValues.push(monthName); // "March"
-    }
+        if (distance > radiusKm) {
+          console.log(`❌ REJECTED: Outside radius (${distance.toFixed(2)} > ${radiusKm})`);
+          return null;
+        }
 
-    /* ─── QUERY VALUES ORDER ───
-       1. lat       → COS(RADIANS(?)) first
-       2. lng       → COS(RADIANS(v.longitude) - RADIANS(?))
-       3. lat       → SIN(RADIANS(?)) second
-       4. mealType  → WHERE meal_type = ?
-       5. ...scopeValues (date / monthName if needed)
-       6. radiusKm  → HAVING distance <= ?
-    ─────────────────────────── */
-    const queryValues = [lat, lng, lat, mealType, ...scopeValues, radiusKm];
-
-    console.log("🔍 /nearby called:", {
-      mealType, lat, lng, radiusKm,
-      menuScope, date, monthName,
-      scopeCondition, scopeValues,
-    });
-
-    const [rows] = await db.query(
-      `
-      SELECT
-        m.id,
-        m.vendor_id,
-        m.name,
-        m.price,
-        m.image          AS images,
-        m.cuisine,
-        m.food_type,
-        m.meal_type      AS time,
-        m.menu_scope,
-        m.menu_date,
-        m.day_of_week,
-        m.month_name,
-        m.description,
-        m.category,
-
-        v.shop_name,
-        v.location,
-        v.area           AS town,
-        v.vendor_id      AS vid,
-
-        COALESCE(ROUND(AVG(r.rating), 1), 0)  AS rating,
-        COUNT(r.review_id)                     AS total_reviews,
-
-        (
-          6371 * ACOS(
-            LEAST(1,
-              COS(RADIANS(?)) * COS(RADIANS(v.latitude)) *
-              COS(RADIANS(v.longitude) - RADIANS(?)) +
-              SIN(RADIANS(?)) * SIN(RADIANS(v.latitude))
-            )
-          )
-        ) AS distance
-
-      FROM menu m
-
-      JOIN vendors v
-        ON m.vendor_id = v.vendor_id
-
-      LEFT JOIN reviews r
-        ON r.menu_id   = m.id
-        AND r.status   = 'active'
-
-      WHERE
-        m.is_available   = 1
-        AND LOWER(TRIM(m.meal_type)) = LOWER(TRIM(?))
-        AND v.status     = 'approved'
-        AND v.is_active  = 1
-        AND v.latitude   IS NOT NULL
-        AND v.longitude  IS NOT NULL
-        ${scopeCondition}
-
-      GROUP BY
-        m.id,
-        m.vendor_id,
-        m.name,
-        m.price,
-        m.image,
-        m.cuisine,
-        m.food_type,
-        m.meal_type,
-        m.menu_scope,
-        m.menu_date,
-        m.day_of_week,
-        m.month_name,
-        m.description,
-        m.category,
-        v.shop_name,
-        v.location,
-        v.area,
-        v.vendor_id
-
-      HAVING distance <= ?
-      ORDER BY distance ASC
-      `,
-      queryValues
-    );
-
-    console.log(`✅ Rows returned: ${rows.length}`);
-
-    /* ─── FORMAT IMAGES ─── */
-    const formatted = rows.map((row) => {
-      let parsedImages = [];
-      try {
-        parsedImages = row.images ? JSON.parse(row.images) : [];
-        if (!Array.isArray(parsedImages)) parsedImages = [parsedImages];
-      } catch {
-        parsedImages = row.images ? [row.images] : [];
-      }
-      return { ...row, images: parsedImages };
-    });
+        return {
+          ...m.toObject(),
+          id: m._id,
+          image: m.image?.[0] || null,
+          images: m.image,
+          time: m.meal_type,
+          shop_name: v.shop_name,
+          location: v.location,
+          town: v.area,
+          vid: v._id,
+          distance: Number(distance.toFixed(2))
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.distance - b.distance);
 
     res.json(formatted);
 
   } catch (err) {
     console.error("❌ /nearby error:", err);
-    res.status(500).json({
-      message: "Server error",
-      error: err.message,
-    });
+    res.status(500).json({ message: "Server error", error: err.message });
   }
 });
-
-
-
-
 
 /* =========================
    GET SUGGESTED ITEMS
@@ -1052,252 +176,100 @@ router.get("/nearby", async (req, res) => {
 router.get("/suggestions/:id", async (req, res) => {
   try {
     const { id } = req.params;
+    const currentMenu = await Menu.findById(id);
+    if (!currentMenu) return res.status(404).json({ message: "Item not found" });
 
-    const [rows] = await db.query(
-      `
-      SELECT
-        m.id,
-        m.name,
-        m.price,
-        m.image,
-        m.cuisine,
-        m.meal_type,
-        v.shop_name,
-        v.rating
-      FROM menu m
-      JOIN vendors v ON m.vendor_id = v.vendor_id
-      WHERE
-        m.cuisine = (
-          SELECT cuisine FROM menu WHERE id = ?
-        )
-        AND m.id != ?
-        AND m.is_available = 1
-        AND v.status = 'approved'
-        AND v.is_active = 1
-      LIMIT 6
-      `,
-      [id, id]
-    );
+    const suggestions = await Menu.find({
+      cuisine: currentMenu.cuisine,
+      _id: { $ne: id },
+      is_available: true
+    })
+    .populate("vendor_id", "shop_name rating status is_active")
+    .limit(6);
 
-    res.json(rows);
+    const filtered = suggestions
+      .filter(s => s.vendor_id?.status === "approved" && s.vendor_id?.is_active)
+      .map(s => ({
+        id: s._id,
+        name: s.name,
+        price: s.price,
+        image: s.image[0],
+        cuisine: s.cuisine,
+        meal_type: s.meal_type,
+        shop_name: s.vendor_id?.shop_name,
+        rating: 0 // Placeholder
+      }));
+
+    res.json(filtered);
   } catch (err) {
     console.error("Suggestion fetch error:", err);
     res.status(500).json({ message: "Server error" });
   }
 });
+
 /* =========================
-   GET MENU BY MEAL TYPE
-   breakfast | lunch | dinner
-   ⚠️ MUST BE LAST ROUTE
+   POST /cart-details
+========================= */
+router.post("/cart-details", async (req, res) => {
+  try {
+    let { ids } = req.body;
+    if (!Array.isArray(ids) || ids.length === 0) return res.json([]);
+
+    ids = [...new Set(ids)];
+    const items = await Menu.find({ _id: { $in: ids } }).populate("vendor_id", "shop_name area");
+
+    const formatted = items.map(item => ({
+      id: item._id,
+      name: item.name,
+      image: item.image[0],
+      price: item.price,
+      description: item.description,
+      is_available: item.is_available,
+      vendor_name: item.vendor_id?.shop_name,
+      area: item.vendor_id?.area,
+      rating: 0 // Placeholder
+    }));
+
+    // Keep order
+    const ordered = ids.map(id => formatted.find(item => item.id.toString() === id)).filter(Boolean);
+    res.json(ordered);
+  } catch (err) {
+    console.error("Cart details error:", err);
+    res.status(500).json({ message: "Failed to fetch cart details" });
+  }
+});
+
+/* =========================
+   GET MENU BY MEAL TYPE (Dynamic)
 ========================= */
 router.get("/:mealType", async (req, res) => {
   try {
     const mealType = req.params.mealType.toLowerCase();
-
-    const mealMap = {
-      breakfast: "Breakfast",
-      lunch: "Lunch",
-      dinner: "Dinner",
-    };
-
-    // ❌ If invalid meal type
-    if (!mealMap[mealType]) {
-      return res.status(400).json({
-        message: "Invalid meal type. Use breakfast, lunch, or dinner.",
-      });
-    }
+    const mealMap = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
+    if (!mealMap[mealType]) return res.status(400).json({ message: "Invalid meal type" });
 
     const formattedMeal = mealMap[mealType];
+    const items = await Menu.find({ meal_type: formattedMeal, is_available: true })
+      .populate("vendor_id", "status is_active rating")
+      .sort({ _id: -1 });
 
-    const [rows] = await db.query(
-      `
-      SELECT
-        m.id,
-        m.vendor_id,
-        m.name,
-        m.price,
-        m.image,
-        m.cuisine,
-        m.food_type,
-        m.meal_type AS time,
-        v.rating
-      FROM menu m
-      JOIN vendors v ON m.vendor_id = v.vendor_id
-      WHERE
-        m.is_available = 1
-        AND m.meal_type = ?
-        AND v.status = 'approved'
-        AND v.is_active = 1
-      ORDER BY m.id DESC
-      `,
-      [formattedMeal]
-    );
+    const filtered = items
+      .filter(i => i.vendor_id?.status === "approved" && i.vendor_id?.is_active)
+      .map(i => ({
+        id: i._id,
+        vendor_id: i.vendor_id?._id,
+        name: i.name,
+        price: i.price,
+        image: i.image,
+        cuisine: i.cuisine,
+        food_type: i.food_type,
+        time: i.meal_type,
+        rating: 0 // Placeholder
+      }));
 
-    res.json(rows);
+    res.json(filtered);
   } catch (err) {
     console.error("Meal type fetch error:", err);
-    res.status(500).json({ message: "Server error" });
-  }
-});
-
-
-router.post("/cart-details", async (req, res) => {
-  try {
-    let { ids } = req.body;
-
-    if (!Array.isArray(ids) || ids.length === 0) {
-      return res.json([]);
-    }
-
-    ids = [...new Set(ids)];
-
-    const [items] = await db.query(
-      `
-      SELECT 
-        m.id,
-        m.name,
-        m.image,
-        m.price,
-        m.description,
-        m.is_available,
-
-        v.shop_name AS vendor_name,
-        v.area,
-
-        /* ⭐ LIVE RATING */
-        COALESCE(ROUND(AVG(r.rating),1),0) AS rating,
-        COUNT(r.review_id) AS total_reviews
-
-      FROM menu m
-
-      JOIN vendors v 
-        ON m.vendor_id = v.vendor_id
-
-      LEFT JOIN reviews r 
-        ON r.menu_id = m.id
-        AND r.status = 'active'
-
-      WHERE m.id IN (?)
-
-      GROUP BY m.id
-      `,
-      [ids]
-    );
-
-    /* ✅ FIX IMAGE → JSON STRING → FIRST IMAGE */
-    const formattedItems = items.map(item => {
-      let firstImage = null;
-
-      try {
-        const parsed = item.image ? JSON.parse(item.image) : [];
-        firstImage = parsed[0] || null;
-      } catch {
-        firstImage = item.image; // fallback if single string
-      }
-
-      return {
-        ...item,
-        image: firstImage
-      };
-    });
-
-    /* ✅ KEEP ORIGINAL CART ORDER */
-    const orderedItems = ids
-      .map(id => formattedItems.find(item => item.id === id))
-      .filter(Boolean);
-
-    res.json(orderedItems);
-
-  } catch (err) {
-    console.error("Cart details error:", err);
-    res.status(500).json({
-      message: "Failed to fetch cart details",
-      error: err.message,
-    });
-  }
-});
-
-router.get("/menus/by-scope", async (req, res) => {
-  try {
-    let {
-      menuScope,
-      date,
-      weekNumber,
-      dayOfWeek,
-      monthName,
-      mealType
-    } = req.query;
-
-    if (!menuScope) {
-      return res.status(400).json({ message: "menuScope required" });
-    }
-
-    let condition = "";
-    let values = [];
-
-    /* 🟢 DAILY */
-    if (menuScope === "daily") {
-      condition = `m.menu_scope = 'Daily' AND m.menu_date = ?`;
-      values.push(date);
-    }
-
-    /* 🟡 WEEKLY */
-    if (menuScope === "weekly") {
-      condition = `m.menu_scope = 'Weekly' AND m.week_number = ?`;
-      values.push(weekNumber);
-
-      if (dayOfWeek) {
-        condition += ` AND m.day_of_week = ?`;
-        values.push(dayOfWeek);
-      }
-    }
-
-    /* 🔵 MONTHLY */
-    if (menuScope === "monthly") {
-      condition = `m.menu_scope = 'Monthly' AND m.month_name = ?`;
-      values.push(monthName);
-    }
-
-    /* 🍽 Meal filter */
-    if (mealType) {
-      condition += ` AND LOWER(m.meal_type) = LOWER(?)`;
-      values.push(mealType);
-    }
-
-    const [rows] = await db.query(
-      `
-      SELECT
-        m.id,
-        m.name,
-        m.price,
-        m.image,
-        m.cuisine,
-        m.food_type,
-        m.menu_scope,
-        m.menu_date,
-        m.day_of_week,
-        m.week_number,
-        m.month_name,
-        v.shop_name
-
-      FROM menu m
-      JOIN vendors v ON m.vendor_id = v.vendor_id
-
-      WHERE
-        m.is_available = 1
-        AND v.status = 'approved'
-        AND v.is_active = 1
-        AND ${condition}
-
-      ORDER BY m.menu_date ASC
-      `,
-      values
-    );
-
-    res.json(rows);
-
-  } catch (err) {
-    console.error(err);
     res.status(500).json({ message: "Server error" });
   }
 });

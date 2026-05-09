@@ -1,51 +1,49 @@
-const db = require("../config/db");
+const Order = require("../models/Order");
+const WalletTransaction = require("../models/WalletTransaction");
 
 const runSettlement = async () => {
   try {
     console.log("⏳ Running settlement job...");
 
-    /* ==============================
-       ✅ SETTLE ORDER EARNINGS
-    ============================== */
- const [result] = await db.query(`
-  UPDATE vendor_wallet_transactions vwt
-  INNER JOIN orders o 
-    ON o.id = vwt.order_id
-  SET 
-    vwt.status = 'Completed',
-    o.settlement_status = 'Settled'
-  WHERE 
-    LOWER(vwt.status) = 'processing'
-    AND LOWER(vwt.type) = 'online_earning'
-    AND o.settlement_date IS NOT NULL
-    AND o.settlement_date <= NOW()
-    AND (o.settlement_status IS NULL OR o.settlement_status != 'Settled')
-`);
+    const now = new Date();
 
-    console.log(`✅ Settlement done — Rows affected: ${result.affectedRows}`);
+    // Find processing wallet transactions whose settlement date has passed
+    const pendingTransactions = await WalletTransaction.find({
+      status: "Processing",
+      type: "online_earning"
+    }).populate("order_id");
 
-    /* ==============================
-       🔍 DEBUG — WHAT IS STILL PENDING?
-    ============================== */
-const [pending] = await db.query(`
-  SELECT 
-    vwt.id,
-    vwt.status,
-    vwt.type,
-    o.settlement_date,
-    NOW() AS nowTime,
-    TIMESTAMPDIFF(SECOND, NOW(), o.settlement_date) AS seconds_left
-  FROM vendor_wallet_transactions vwt
-  INNER JOIN orders o ON o.id = vwt.order_id
-  WHERE LOWER(vwt.status) = 'processing'
-  AND LOWER(vwt.type) = 'online_earning'
-`);
-console.log(pending);
+    let settled = 0;
 
-    if (pending.length > 0) {
+    for (const txn of pendingTransactions) {
+      const order = txn.order_id;
+      if (!order) continue;
+
+      const settlementDate = order.settlement_date;
+      if (settlementDate && new Date(settlementDate) <= now && order.settlement_status !== "Settled") {
+        // Settle this transaction
+        await WalletTransaction.findByIdAndUpdate(txn._id, { status: "Completed" });
+        await Order.findByIdAndUpdate(order._id, { settlement_status: "Settled" });
+        settled++;
+      }
+    }
+
+    console.log(`✅ Settlement done — ${settled} transactions settled`);
+
+    // Debug: what is still pending?
+    const stillPending = await WalletTransaction.find({
+      status: "Processing",
+      type: "online_earning"
+    }).populate("order_id");
+
+    if (stillPending.length > 0) {
       console.log("⚠️ Still waiting for settlement:");
-      pending.forEach(row => {
-        console.log(row);
+      stillPending.forEach(txn => {
+        const order = txn.order_id;
+        const secondsLeft = order?.settlement_date
+          ? Math.floor((new Date(order.settlement_date) - now) / 1000)
+          : "N/A";
+        console.log({ txnId: txn._id, status: txn.status, settlement_date: order?.settlement_date, seconds_left: secondsLeft });
       });
     } else {
       console.log("🎉 No pending settlements");

@@ -1,76 +1,47 @@
-const db = require("../config/db");
+const Order = require("../models/Order");
+const VendorProfile = require("../models/VendorProfile");
 
-exports.getVendorOrders = async (req,res) => {
+exports.getVendorOrders = async (req, res) => {
+  try {
+    const { vendorId } = req.params;
+    const filter = req.query.filter || "all";
 
-try{
+    const now = new Date();
+    const matchFilter = { vendor_id: vendorId };
 
-const { vendorId } = req.params;
+    if (filter === "today") {
+      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      matchFilter.created_at = { $gte: startOfDay };
+    } else if (filter === "month") {
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      matchFilter.created_at = { $gte: startOfMonth };
+    }
 
-/* ================= VENDOR INFO ================= */
+    const orders = await Order.find(matchFilter).sort({ created_at: -1 });
 
-const [vendor] = await db.query(`
-SELECT shop_name
-FROM vendors
-WHERE vendor_id = ?
-`,[vendorId]);
+    let totalRevenue = 0, totalVendorEarnings = 0, totalAdminCommission = 0, totalGST = 0;
 
-/* ================= ORDERS ================= */
+    orders.forEach(order => {
+      totalRevenue += Number(order.total_amount || 0);
+      totalVendorEarnings += Number(order.vendor_earning || 0);
+      totalAdminCommission += Number(order.admin_commission || 0);
+      totalGST += Number(order.gst_amount || 0);
+    });
 
-const [orders] = await db.query(`
-SELECT
-o.id AS order_id,
-o.total_amount,
-o.gst_amount,
-o.vendor_earning,
-o.admin_commission,
-o.payment_method,
-o.payment_status,
-o.created_at,
-u.name AS customer_name
-FROM orders o
-LEFT JOIN users u ON o.user_id = u.id
-WHERE o.vendor_id = ?
-ORDER BY o.created_at DESC
-`,[vendorId]);
+    res.json({
+      success: true,
+      summary: {
+        totalOrders: orders.length,
+        revenue: totalRevenue,
+        vendorEarn: totalVendorEarnings,
+        adminComm: totalAdminCommission,
+        gst: totalGST
+      },
+      orders: orders.map(o => ({ ...o.toObject(), id: o._id }))
+    });
 
-/* ================= SUMMARY ================= */
-
-let revenue = 0;
-let gst = 0;
-let vendorEarn = 0;
-let adminComm = 0;
-
-orders.forEach(o=>{
-revenue += Number(o.total_amount || 0);
-gst += Number(o.gst_amount || 0);
-vendorEarn += Number(o.vendor_earning || 0);
-adminComm += Number(o.admin_commission || 0);
-});
-
-res.json({
-
-vendorName: vendor[0]?.shop_name || "Vendor",
-
-summary:{
-totalOrders:orders.length,
-revenue,
-gst,
-vendorEarn,
-adminComm
-},
-
-orders
-
-});
-
-}catch(err){
-
-console.error(err);
-
-res.status(500).json({
-message:"Vendor orders error"
-});
-
-}
-
+  } catch (error) {
+    console.error("Vendor Orders Error:", error);
+    res.status(500).json({ success: false, message: "Vendor orders fetch failed", error: error.message });
+  }
 };

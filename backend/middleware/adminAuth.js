@@ -1,28 +1,24 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../config/db");
+const Admin = require("../models/Admin");
+const AuditLog = require("../models/AuditLog");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const crypto = require("crypto");
-const sendEmail = require("../utils/sendEmail");
+const mongoose = require("mongoose");
 
 /* =====================
    ADMIN LOGIN
-===================== */
+ ===================== */
 router.post("/login", async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const [rows] = await db.query(
-      "SELECT * FROM admins WHERE email = ? LIMIT 1",
-      [email]
-    );
+    const admin = await Admin.findOne({ email: email.toLowerCase() });
 
-    if (rows.length === 0) {
+    if (!admin) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    const admin = rows[0];
     const match = await bcrypt.compare(password, admin.password);
 
     if (!match) {
@@ -30,9 +26,9 @@ router.post("/login", async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: admin.id, role: "admin" },
+      { id: admin._id, role: "admin" },
       process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES }
+      { expiresIn: process.env.JWT_EXPIRES || "24h" }
     );
 
     return res.json({ token });
@@ -46,29 +42,33 @@ router.post("/login", async (req, res) => {
 
 /* =====================
    ADMIN LOGOUT
-===================== */
-router.post("/logout", (req, res) => {
+ ===================== */
+router.post("/logout", async (req, res) => {
   const auth = req.headers.authorization || "";
   if (auth.startsWith("Bearer ")) {
     try {
       const decoded = jwt.verify(auth.split(" ")[1], process.env.JWT_SECRET);
 
-      db.query(
-        `INSERT INTO admin_audit_logs
-         (admin_id, entity, action, description, ip_address)
-         VALUES (?, 'admin', 'logout', 'Admin logged out', ?)`,
-        [decoded.id, req.ip]
-      );
+      await AuditLog.create({
+        admin_id: decoded.id,
+        entity: "admin",
+        action: "logout",
+        description: "Admin logged out",
+        ip_address: req.ip
+      });
     } catch {}
   }
 
   res.json({ success: true });
 });
 
-app.get("/api/health/db", async (req, res) => {
+router.get("/health/db", async (req, res) => {
   try {
-    await db.query("SELECT 1");
-    res.json({ db: "OK" });
+    if (mongoose.connection.readyState === 1) {
+      res.json({ db: "OK" });
+    } else {
+      res.status(500).json({ db: "DOWN" });
+    }
   } catch (err) {
     res.status(500).json({ db: "DOWN" });
   }

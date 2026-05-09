@@ -1,7 +1,10 @@
-const db = require("../config/db");
+const Order = require("../models/Order");
+const Vendor = require("../models/Vendor");
+const VendorProfile = require("../models/VendorProfile");
+const WalletTransaction = require("../models/WalletTransaction");
+const Withdrawal = require("../models/Withdrawal");
 const earningService = require("../utils/earningService");
-const walletModel = require("../models/walletModel");
-const withdrawalModel = require("../models/withdrawalModel");
+const mongoose = require("mongoose");
 
 /* =====================================================
    📌 UPDATE ORDER STATUS
@@ -11,18 +14,24 @@ const updateOrderStatus = async (req, res) => {
     const orderId = req.params.id;
     const { order_status, reason } = req.body;
 
-    await db.query(
-      "UPDATE orders SET status=?, cancel_reason=? WHERE id=?",
-      [order_status, reason || null, orderId]
+    const order = await Order.findByIdAndUpdate(orderId, 
+      { status: order_status, cancel_reason: reason || null },
+      { new: true }
     );
 
-    // 🔥 SOCKET EMIT TO USER ROOM
-    req.io.to(`order_${orderId}`).emit("orderStatusUpdated", {
-      orderId,
-      status: order_status,
-    });
+    if (order_status === "Delivered") {
+      await earningService.handleDeliveredOrder(orderId);
+    }
 
-    res.json({ success: true });
+    // 🔥 SOCKET EMIT
+    if (req.io) {
+      req.io.to(`order_${orderId}`).emit("orderStatusUpdated", {
+        orderId,
+        status: order_status,
+      });
+    }
+
+    res.json({ success: true, order: { ...order.toObject(), id: order._id } });
 
   } catch (err) {
     console.error("STATUS UPDATE ERROR:", err);
@@ -32,7 +41,6 @@ const updateOrderStatus = async (req, res) => {
 
 /* =====================================================
    📌 REQUEST WITHDRAWAL
-   Rules: Min ₹100, Max ₹500 per request
 ===================================================== */
 const requestWithdrawal = async (req, res) => {
   try {
@@ -46,13 +54,24 @@ const requestWithdrawal = async (req, res) => {
       return res.status(400).json({ message: "Maximum withdrawal per request is ₹500" });
     }
 
-    const summary = await walletModel.getWalletSummary(vendorId);
-    if (amount > summary.availableBalance) {
+    // Calculate Available Balance
+    const balanceData = await WalletTransaction.aggregate([
+      { $match: { vendor_id: new mongoose.Types.ObjectId(vendorId), status: "Completed" } },
+      { $group: { _id: null, total: { $sum: "$amount" } } }
+    ]);
+    const availableBalance = balanceData[0]?.total || 0;
+
+    if (amount > availableBalance) {
       return res.status(400).json({ message: "Insufficient available balance" });
     }
 
-    await withdrawalModel.createRequest(vendorId, amount);
-    await walletModel.insertTransaction({
+    await Withdrawal.create({
+      vendor_id: vendorId,
+      amount: amount,
+      status: "Pending"
+    });
+
+    await WalletTransaction.create({
       vendor_id: vendorId,
       type: "WITHDRAWAL",
       amount: -amount,
@@ -68,7 +87,6 @@ const requestWithdrawal = async (req, res) => {
 
 /* =====================================================
    📌 DEPOSIT COD CASH
-   Moves amount from COD Holding → Available Balance
 ===================================================== */
 const depositCod = async (req, res) => {
   try {
@@ -80,35 +98,35 @@ const depositCod = async (req, res) => {
     }
 
     // Check COD holding balance
-    const [[cod]] = await db.query(
-      `SELECT COALESCE(SUM(ABS(amount)),0) AS total
-       FROM vendor_wallet_transactions
-       WHERE vendor_id=? AND type='COD_COMMISSION' AND LOWER(status)='pending'`,
-      [vendorId]
-    );
+    const codData = await WalletTransaction.aggregate([
+      { 
+        $match: { 
+          vendor_id: new mongoose.Types.ObjectId(vendorId), 
+          type: "COD_COMMISSION", 
+          status: "Pending" 
+        } 
+      },
+      { $group: { _id: null, total: { $sum: { $abs: "$amount" } } } }
+    ]);
+    const codTotal = codData[0]?.total || 0;
 
-    if (amount > Number(cod.total)) {
+    if (amount > codTotal) {
       return res.status(400).json({
-        message: `Deposit amount exceeds COD holding of ₹${cod.total}`,
+        message: `Deposit amount exceeds COD holding of ₹${codTotal}`,
       });
     }
 
-    // Update COD commissions to 'Completed' (up to amount)
-    // and add a COD_DEPOSIT credit to wallet
-    await walletModel.insertTransaction({
+    await WalletTransaction.create({
       vendor_id: vendorId,
       type: "COD_DEPOSIT",
       amount: amount,
       status: "Completed",
     });
 
-    // Mark equivalent COD_COMMISSION rows as completed
-    await db.query(
-      `UPDATE vendor_wallet_transactions
-       SET status='Completed'
-       WHERE vendor_id=? AND type='COD_COMMISSION' AND LOWER(status)='pending'
-       LIMIT 1`,
-      [vendorId]
+    // Mark one COD_COMMISSION as completed (simplified logic)
+    await WalletTransaction.findOneAndUpdate(
+      { vendor_id: vendorId, type: "COD_COMMISSION", status: "Pending" },
+      { status: "Completed" }
     );
 
     res.json({ message: "COD deposited successfully", amount });
@@ -119,20 +137,15 @@ const depositCod = async (req, res) => {
 };
 
 /* =====================================================
-   📌 GET VENDOR PAYMENT METHODS (Bank from vendor_profiles)
+   📌 GET VENDOR PAYMENT METHODS
 ===================================================== */
 const getPaymentMethods = async (req, res) => { 
   try {
     const vendorId = req.auth.id;
 
-    const [[profile]] = await db.query(
-      `SELECT account_holder, bank_name, account_number, ifsc_code, branch_name
-       FROM vendor_profiles WHERE vendor_id = ?`,
-      [vendorId]
-    );
+    const profile = await VendorProfile.findOne({ vendor_id: vendorId });
 
     const methods = [];
-
     if (profile?.account_number) {
       const masked = String(profile.account_number).slice(-4);
       methods.push({
@@ -150,7 +163,6 @@ const getPaymentMethods = async (req, res) => {
       });
     }
 
-    // If no bank details found, return a helpful message
     if (methods.length === 0) {
       return res.status(404).json({
         message: "No payment methods found. Please update your bank details in your vendor profile.",
@@ -166,144 +178,114 @@ const getPaymentMethods = async (req, res) => {
 };
 
 /* =====================================================
-   📌 COMPLETE EARNING PANEL (ALL IN ONE)
+   📌 GET VENDOR EARNING PANEL
 ===================================================== */
 const getVendorEarningPanel = async (req, res) => {
   try {
     const vendorId = req.auth.id;
+    const profile = await VendorProfile.findOne({ vendor_id: vendorId });
 
-    /* Vendor info */
-    const [[vendor]] = await db.query(
-      `SELECT shop_name AS name, owner_name FROM vendor_profiles WHERE vendor_id=?`,
-      [vendorId]
-    );
+    /* 1. Wallet Balances from Transactions */
+    const walletStats = await WalletTransaction.aggregate([
+      { $match: { vendor_id: new mongoose.Types.ObjectId(vendorId) } },
+      {
+        $group: {
+          _id: null,
+          availableBalance: {
+            $sum: { $cond: [{ $eq: ["$status", "Completed"] }, "$amount", 0] }
+          },
+          processingBalance: {
+            $sum: { $cond: [{ $and: [{ $eq: ["$status", "Processing"] }, { $gt: ["$amount", 0] }] }, "$amount", 0] }
+          },
+          withdrawn: {
+            $sum: { $cond: [{ $and: [{ $eq: ["$type", "WITHDRAWAL"] }, { $eq: ["$status", "Completed"] }] }, { $abs: "$amount" }, 0] }
+          },
+          codHolding: {
+            $sum: { $cond: [{ $and: [{ $eq: ["$type", "COD_COMMISSION"] }, { $eq: ["$status", "Pending"] }] }, { $abs: "$amount" }, 0] }
+          }
+        }
+      }
+    ]);
 
-    /* Wallet balances */
-    const [[wallet]] = await db.query(
-      `SELECT
-  COALESCE(SUM(
-    CASE 
-      WHEN LOWER(status)='completed' THEN amount
-      ELSE 0 
-    END
-  ),0) AS availableBalance,
+    const wallet = walletStats[0] || { availableBalance: 0, processingBalance: 0, withdrawn: 0, codHolding: 0 };
 
- COALESCE(SUM(
-  CASE 
-    WHEN LOWER(status)='processing' AND amount > 0 THEN amount
-    ELSE 0
-  END
-),0) AS processingBalance
+    /* 2. Order Revenue (Standardized: Paid or Delivered) */
+    const revenueMatch = { 
+      vendor_id: new mongoose.Types.ObjectId(vendorId), 
+      $or: [
+        { payment_status: { $in: ["Paid", "paid", "Success", "success"] } },
+        { status: "Delivered" }
+      ]
+    };
 
-FROM vendor_wallet_transactions
-WHERE vendor_id = ?`,
-      [vendorId]
-    );
+    const totalEarnedData = await Order.aggregate([
+      { $match: revenueMatch },
+      { $group: { _id: null, total: { $sum: "$vendor_earning" } } }
+    ]);
 
-    /* Total earned from delivered orders */
-    const [[total]] = await db.query(
-      `SELECT COALESCE(SUM(vendor_earning),0) AS total
-       FROM orders WHERE vendor_id=? AND status='Delivered'`,
-      [vendorId]
-    );
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const todayEarnedData = await Order.aggregate([
+      { $match: { ...revenueMatch, created_at: { $gte: today } } },
+      { $group: { _id: null, total: { $sum: "$vendor_earning" } } }
+    ]);
 
-    /* Today */
-    const [[today]] = await db.query(
-      `SELECT COALESCE(SUM(vendor_earning),0) AS amount
-       FROM orders
-       WHERE vendor_id=? AND status='Delivered' AND DATE(created_at)=CURDATE()`,
-      [vendorId]
-    );
+    const last7Days = new Date();
+    last7Days.setDate(last7Days.getDate() - 7);
+    const weeklyEarnedData = await Order.aggregate([
+      { $match: { ...revenueMatch, created_at: { $gte: last7Days } } },
+      { $group: { _id: null, total: { $sum: "$vendor_earning" } } }
+    ]);
 
-    /* Weekly */
-    const [[weekly]] = await db.query(
-      `SELECT COALESCE(SUM(vendor_earning),0) AS amount
-       FROM orders
-       WHERE vendor_id=? AND status='Delivered'
-       AND YEARWEEK(created_at,1)=YEARWEEK(CURDATE(),1)`,
-      [vendorId]
-    );
+    const firstOfMonth = new Date();
+    firstOfMonth.setDate(1);
+    firstOfMonth.setHours(0,0,0,0);
+    const monthlyEarnedData = await Order.aggregate([
+      { $match: { ...revenueMatch, created_at: { $gte: firstOfMonth } } },
+      { $group: { _id: null, total: { $sum: "$vendor_earning" } } }
+    ]);
 
-    /* Monthly */
-    const [[monthly]] = await db.query(
-      `SELECT COALESCE(SUM(vendor_earning),0) AS amount
-       FROM orders
-       WHERE vendor_id=? AND status='Delivered'
-       AND MONTH(created_at)=MONTH(CURDATE())
-       AND YEAR(created_at)=YEAR(CURDATE())`,
-      [vendorId]
-    );
+    /* 3. Trend Graph */
+    const graphData = await Order.aggregate([
+      { $match: { ...revenueMatch, created_at: { $gte: last7Days } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$created_at" } },
+          amount: { $sum: "$vendor_earning" }
+        }
+      },
+      { $sort: { _id: 1 } },
+      { $project: { date: "$_id", amount: 1, _id: 0 } }
+    ]);
 
-    /* Graph – last 7 days */
-    const [graph] = await db.query(
-      `SELECT DATE(created_at) AS date, SUM(vendor_earning) AS amount
-       FROM orders
-       WHERE vendor_id=? AND status='Delivered'
-       GROUP BY DATE(created_at)
-       ORDER BY date DESC
-       LIMIT 7`,
-      [vendorId]
-    );
-
-    /* Withdrawn */
-    const [[withdrawn]] = await db.query(
-      `SELECT COALESCE(SUM(ABS(amount)),0) AS total
-       FROM vendor_wallet_transactions
-       WHERE vendor_id=? AND type='WITHDRAWAL' AND LOWER(status)='completed'`,
-      [vendorId]
-    );
-
-    /* COD Holding (pending COD commissions not yet deposited) */
-    const [[cod]] = await db.query(
-      `SELECT COALESCE(SUM(ABS(amount)),0) AS total
-       FROM vendor_wallet_transactions
-       WHERE vendor_id=? AND type='COD_COMMISSION' AND LOWER(status)='pending'`,
-      [vendorId]
-    );
-
-    /* COD Commissions total deducted */
-    const [[codCommission]] = await db.query(
-      `SELECT COALESCE(SUM(ABS(amount)),0) AS total
-       FROM vendor_wallet_transactions
-       WHERE vendor_id=? AND type='COD_COMMISSION'`,
-      [vendorId]
-    );
-
-    /* Recent transactions */
-    const [transactions] = await db.query(
-      `SELECT type, amount, status, created_at,
-              COALESCE(reference_id, CONCAT('TXN-', id)) AS ref
-       FROM vendor_wallet_transactions
-       WHERE vendor_id=?
-       ORDER BY created_at DESC
-       LIMIT 20`,
-      [vendorId]
-    );
+    /* 4. Recent Transactions */
+    const transactions = await WalletTransaction.find({ vendor_id: vendorId })
+      .sort({ created_at: -1 })
+      .limit(20);
 
     res.json({
-      vendor: { name: vendor?.name || "My Store" },
+      vendor: { name: profile?.shop_name || "My Store" },
       wallet: {
-        totalEarned:      Number(total.total),
-        availableBalance: Number(wallet.availableBalance),
-        processingBalance:Number(wallet.processingBalance),
-        withdrawn:        Number(withdrawn.total),
-        codHolding:       Number(cod.total),
-        codCommission:    Number(codCommission.total),
+        totalEarned: totalEarnedData[0]?.total || 0,
+        availableBalance: wallet.availableBalance,
+        processingBalance: wallet.processingBalance,
+        withdrawn: wallet.withdrawn,
+        codHolding: wallet.codHolding,
       },
       stats: {
-        today:   Number(today.amount),
-        weekly:  Number(weekly.amount),
-        monthly: Number(monthly.amount),
+        today: todayEarnedData[0]?.total || 0,
+        weekly: weeklyEarnedData[0]?.total || 0,
+        monthly: monthlyEarnedData[0]?.total || 0,
       },
-      graph: graph.reverse(), // ASC order for chart
+      graph: graphData,
       transactions,
     });
   } catch (err) {
-    console.error("EARNING PANEL ERROR:", err);
-    res.status(500).json({ message: "Panel error" });
+    console.error("❌ EARNING PANEL ERROR:", err.message);
+    console.error(err.stack);
+    res.status(500).json({ message: "Panel error", error: err.message });
   }
 };
-
 
 module.exports = {
   updateOrderStatus,

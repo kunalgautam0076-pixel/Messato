@@ -1,22 +1,17 @@
-const db = require("../config/db");
+const Vendor = require("../models/Vendor");
 
 const checkVendorApproved = async (req, res, next) => {
   try {
-    const [rows] = await db.query(
-      "SELECT status FROM vendors WHERE vendor_id=?",
-      [req.auth.id]
-    );
+    const vendor = await Vendor.findById(req.auth.id);
 
-    if (!rows.length) {
+    if (!vendor) {
       return res.status(404).json({ message: "Vendor not found" });
     }
 
-    const status = rows[0].status;
-
-    if (status !== "approved") {
+    if (vendor.status !== "approved") {
       return res.status(403).json({
         message: "Account not approved",
-        status
+        status: vendor.status
       });
     }
 

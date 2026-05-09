@@ -4,18 +4,20 @@ import axios from "axios";
 import "../pages/userLogin.css";
 import { useNavigate } from "react-router-dom";
 import "./userSignup.css";
+import { useAuth } from "../components/AuthContext";
 
 function UserLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
+  const { login } = useAuth();
 
 const handleLogin = async (e) => {
   e.preventDefault();
 
   try {
     const res = await axios.post(
-      "http://localhost:5000/api/auth/login",
+      "/api/auth/login",
       { email, password },
       {
         headers: { "Content-Type": "application/json" },
@@ -25,17 +27,7 @@ const handleLogin = async (e) => {
 
     console.log("✅ LOGIN RESPONSE:", res.data);
 
-  if (res.data.role === "vendor") {
-  localStorage.setItem("vendor", JSON.stringify(res.data.vendor));
-} else {
-  localStorage.setItem("user", JSON.stringify(res.data.user));
-}
-    localStorage.setItem("isLoggedIn", "true");
-    localStorage.setItem("token", res.data.token);
-    localStorage.setItem("role", res.data.role);
-
-    /* ⭐ ADD THIS LINE */
-    window.dispatchEvent(new Event("auth-changed"));
+    login(res.data);
 
     alert(res.data.message || "Login successful");
 

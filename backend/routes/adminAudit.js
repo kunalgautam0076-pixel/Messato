@@ -1,12 +1,21 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../config/db");
+const mongoose = require("mongoose");
 const { verifyUser } = require("../middleware/authMiddleware");
+
+const auditLogSchema = new mongoose.Schema({
+  admin_id: { type: mongoose.Schema.Types.ObjectId },
+  entity: { type: String },
+  action: { type: String },
+  description: { type: String },
+  ip_address: { type: String },
+  created_at: { type: Date, default: Date.now }
+});
+
+const AuditLog = mongoose.models.AuditLog || mongoose.model("AuditLog", auditLogSchema);
 
 router.get("/", verifyUser("admin"), async (req, res) => {
   const { entity } = req.query;
-
-  // ✅ Only allow these entities
   const allowedEntities = ["admin", "user", "vendor"];
 
   if (!allowedEntities.includes(entity)) {
@@ -14,27 +23,10 @@ router.get("/", verifyUser("admin"), async (req, res) => {
   }
 
   try {
-    const [rows] = await db.query(
-      `
-      SELECT 
-        a.id,
-        a.entity,
-        a.action,
-        a.description,
-        a.ip_address,
-        a.created_at,
-        ad.email
-      FROM admin_audit_logs a
-      LEFT JOIN admins ad ON ad.id = a.admin_id
-      WHERE a.entity = ?
-      ORDER BY a.created_at DESC
-      LIMIT 200
-      `,
-      [entity]
-    );
-
-    res.json(rows);
-
+    const logs = await AuditLog.find({ entity })
+      .sort({ created_at: -1 })
+      .limit(200);
+    res.json(logs);
   } catch (err) {
     console.error("AUDIT ERROR:", err);
     res.status(500).json({ message: "Audit fetch failed" });

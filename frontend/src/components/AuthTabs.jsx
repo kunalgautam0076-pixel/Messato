@@ -2,9 +2,11 @@
 import { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "./AuthContext";
 
 const AuthTabs = ({ role }) => {
   const [tab, setTab] = useState("login");
+  const { login } = useAuth();
 
   // login state
   const [email, setEmail] = useState("");
@@ -22,23 +24,22 @@ const AuthTabs = ({ role }) => {
 
   try {
     const res = await axios.post(
-      "http://localhost:5000/api/auth/login",
+      "/api/auth/login",
       {
         email,
         password
       }
     );
 
-    // 🔥 STORE USER (IMPORTANT FOR PROFILE PAGE)
-    localStorage.setItem("user", JSON.stringify(res.data.user));
-
-    // (Optional) store token if you are using JWT
-    if (res.data.token) {
-      localStorage.setItem("token", res.data.token);
-    }
+    login(res.data);
 
     alert(res.data.message);
-    navigate("/user-dashboard");
+    
+    if (res.data.role === "vendor") {
+      navigate("/vendor-dashboard/home");
+    } else {
+      navigate("/select-location");
+    }
 
   } catch (err) {
     alert(err.response?.data?.message || "Login failed");

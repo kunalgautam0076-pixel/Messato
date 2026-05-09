@@ -4,6 +4,7 @@ import "./VendorPaymentsPage.css";
 
 const VendorPaymentsPage = () => {
   const [paymentsData, setPaymentsData] = useState([]);
+  const [stats, setStats] = useState({ totalOrders: 0, totalEarnings: 0, pendingAmount: 0 });
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -29,7 +30,12 @@ const VendorPaymentsPage = () => {
           }
         );
 
-        setPaymentsData(Array.isArray(res.data) ? res.data : []);
+        if (res.data.payments) {
+          setPaymentsData(res.data.payments);
+          setStats(res.data.stats);
+        } else {
+          setPaymentsData(Array.isArray(res.data) ? res.data : []);
+        }
       } catch (err) {
         console.error("FETCH PAYMENTS ERROR:", err.response?.data || err.message);
 
@@ -46,19 +52,7 @@ const VendorPaymentsPage = () => {
     fetchPayments();
   }, []);
 
-  /* ===========================
-     🔹 SUMMARY CALCULATION
-  ============================ */
-
-  const totalOrders = paymentsData.length;
-
-  const totalEarnings = paymentsData
-    .filter((p) => p.payment_status === "Paid")
-    .reduce((sum, p) => sum + Number(p.amount || 0), 0);
-
-  const pendingAmount = paymentsData
-    .filter((p) => p.payment_status !== "Paid")
-    .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const { totalOrders, totalEarnings, pendingAmount } = stats;
 
   if (loading) {
     return <div className="payments-page">Loading payments...</div>;
@@ -89,6 +83,7 @@ const VendorPaymentsPage = () => {
         <table className="payment-table">
           <thead>
             <tr>
+              <th>S.No</th>
               <th>Order ID</th>
               <th>Customer</th>
               <th>Amount</th>
@@ -103,13 +98,14 @@ const VendorPaymentsPage = () => {
           <tbody>
             {paymentsData.length === 0 ? (
               <tr>
-                <td colSpan="8" style={{ textAlign: "center" }}>
+                <td colSpan="10" style={{ textAlign: "center" }}>
                   No payments found
                 </td>
               </tr>
             ) : (
-              paymentsData.map((p) => (
+              paymentsData.map((p, index) => (
                 <tr key={p.payment_id || p.order_id}>
+                  <td>{index + 1}</td>
                   <td>{p.order_id}</td>
                   <td>{p.customer_name}</td>
                   <td>₹ {p.amount}</td>

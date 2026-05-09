@@ -473,6 +473,7 @@ const Orders = () => {
         <table>
           <thead>
             <tr>
+              <th>S.No</th>
               <th>ID</th>
               <th>User</th>
               <th>Vendor</th>
@@ -492,8 +493,9 @@ const Orders = () => {
               </tr>
             )}
 
-            {orders.map((o) => (
+            {orders.map((o, index) => (
               <tr key={o.id}>
+                <td>{(page - 1) * limit + index + 1}</td>
                 <td>{o.id}</td>
                 <td>{o.user_name}</td>
                 <td>{o.vendor_name}</td>

@@ -21,9 +21,10 @@ const fs = require("fs");
 const { URL } = require("url");
 const { Server } = require("socket.io");
 const db = require("./config/db");
-const MySQLStore = require("express-mysql-session")(session);
+const mongoose = require("mongoose");
+const MongoStore = require("connect-mongo");
 const adminEarnings = require("./routes/adminEarnings");
-
+const adminAuthRoutes = require("./routes/adminAuth");
 /* =========================
    🔹 CRON JOBS
 ========================= */
@@ -48,8 +49,8 @@ process.on("unhandledRejection", (err) => {
 /* =========================
    🔹 ENV CHECK
 ========================= */
-if (!process.env.MYSQL_SERVICE_URL) {
-  throw new Error("❌ MYSQL_SERVICE_URL is not loaded");
+if (!process.env.MONGODB_URL) {
+  throw new Error("❌ MONGODB_URL is not loaded");
 }
 
 /* =========================
@@ -109,10 +110,7 @@ app.use("/api/admin/auth/login", loginLimiter);
 app.use("/api/vendor/login", loginLimiter);
 
 
-app.use((req, res, next) => {
-  req.io = io;
-  next();
-});
+
 
 /* =========================
    🔹 GLOBAL MIDDLEWARES
@@ -122,19 +120,12 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 /* =========================
-   🔹 SESSION STORE (AIVEN MYSQL)
+   🔹 SESSION STORE (MONGODB)
 ========================= */
-const dbUrl = new URL(process.env.MYSQL_SERVICE_URL);
-
-const sessionStore = new MySQLStore({
-  host: dbUrl.hostname,
-  port: dbUrl.port,
-  user: dbUrl.username,
-  password: dbUrl.password,
-  database: dbUrl.pathname.replace("/", ""),
-  ssl: { rejectUnauthorized: false },
-  createDatabaseTable: true,
-  clearExpired: true,
+const sessionStore = MongoStore.default.create({
+  mongoUrl: process.env.MONGODB_URL,
+  collectionName: "sessions",
+  ttl: 24 * 60 * 60, // 1 day
 });
 
 app.use(
@@ -152,6 +143,11 @@ app.use(
     },
   })
 );
+
+app.use((req, res, next) => {
+  req.io = io;
+  next();
+});
 
 /* =========================
    🔹 ROUTES
@@ -173,7 +169,8 @@ app.use("/api/notifications", require("./routes/notificationRoutes"));
 app.use("/api/map", require("./routes/mapRoutes"));
 
 // Admin
-app.use("/api/admin/auth", require("./routes/adminAuth.routes"));
+// app.use("/api/admin/auth", require("./routes/adminAuth.routes"));
+app.use("/api/admin/auth", require("./routes/adminAuth"));
 app.use("/api/admin/dashboard", require("./routes/adminDashboard"));
 app.use("/api/admin/users", require("./routes/adminUsers"));
 app.use("/api/admin/vendors", require("./routes/adminVendors"));
@@ -183,6 +180,7 @@ app.use("/api/admin/notifications", require("./routes/adminNotifications"));
 app.use("/api/admin/audit", require("./routes/adminAudit"));
 app.use("/api/admin/bills", require("./routes/billRoutes"));
 app.use("/api/admin/earnings", adminEarnings);
+
 
 // Static
 app.use("/uploads", express.static("uploads"));
@@ -200,10 +198,10 @@ app.get("/", (req, res) => {
 ========================= */
 app.get("/api/health/db", async (req, res) => {
   try {
-    await db.query("SELECT 1");
-    res.json({ status: "OK", db: "CONNECTED" });
+    const mongoStatus = mongoose.connection.readyState === 1 ? "CONNECTED" : "DOWN";
+    res.json({ status: "OK", mongodb: mongoStatus });
   } catch (err) {
-    res.status(500).json({ status: "FAIL", db: "DOWN" });
+    res.status(500).json({ status: "FAIL", mongodb: "DOWN" });
   }
 });
 
@@ -234,6 +232,9 @@ io.on("connection", (socket) => {
 
 module.exports.io = io;
 
+
+
+
 /* =========================
    🔹 START SERVER
 ========================= */
@@ -242,10 +243,6 @@ const PORT = process.env.PORT || 5000;
 server.listen(PORT, async () => {
   console.log(`🚀 Server + Socket.IO running on port ${PORT}`);
 
-  try {
-    const [rows] = await db.query("SELECT NOW()");
-    console.log("🕒 DB TIME:", rows[0]);
-  } catch (err) {
-    console.error("DB TIME ERROR:", err);
-  }
+  // Connect MongoDB
+  await db.connectDB();
 });

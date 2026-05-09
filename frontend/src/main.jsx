@@ -4,15 +4,19 @@ import App from "./App";
 import axios from "axios";
 import { BrowserRouter } from "react-router-dom";
 import CartProvider from "./components/cartProviser";
-// import { Routes, Route } from "react-router-dom";
+import { AuthProvider } from "./components/AuthContext";
+
 axios.defaults.withCredentials = true;
 axios.defaults.baseURL = "http://localhost:5000";
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
   <BrowserRouter>
+  <AuthProvider>
   <CartProvider>
     <App />
     </CartProvider>
+  </AuthProvider>
   </BrowserRouter>
   </React.StrictMode>
 );

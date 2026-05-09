@@ -1,123 +1,119 @@
-const db = require("../config/db");
+const Order = require("../models/Order");
+const Vendor = require("../models/Vendor");
+const VendorProfile = require("../models/VendorProfile");
+const mongoose = require("mongoose");
 
 exports.getAdminEarnings = async (req, res) => {
-    /* ================= FILTER ================= */
+  const filter = req.query.filter || "all";
 
-const filter = req.query.filter || "all";
-
-let dateCondition = "";
-
-if (filter === "today") {
-  dateCondition = "AND DATE(o.created_at) = CURDATE()";
-}
-
-if (filter === "month") {
-  dateCondition =
-    "AND MONTH(o.created_at) = MONTH(CURDATE()) AND YEAR(o.created_at) = YEAR(CURDATE())";
-}
+  // Build date filter
+  const now = new Date();
+  const dateFilter = {};
+  if (filter === "today") {
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    dateFilter.created_at = { $gte: startOfDay };
+  } else if (filter === "month") {
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    dateFilter.created_at = { $gte: startOfMonth };
+  }
 
   try {
+    // Platform summary
+    const orders = await Order.find({ 
+      $or: [
+        { payment_status: { $in: ["Paid", "paid", "Success", "success"] } },
+        { status: "Delivered" }
+      ],
+      ...dateFilter 
+    });
 
-    /* ===============================
-       PLATFORM SUMMARY
-    =============================== */
-
-    const [orders] = await db.query(`
-      SELECT 
-        total_amount,
-        gst_amount,
-        vendor_earning,
-        admin_commission
-      FROM orders o
-WHERE o.payment_status='Paid'
-${dateCondition.replaceAll("o.", "")}
-    `);
-
-    let totalRevenue = 0;
-    let totalGST = 0;
-    let adminProfit = 0;
-    let vendorEarnings = 0;
-
+    let totalRevenue = 0, totalGST = 0, adminProfit = 0, vendorEarnings = 0;
     orders.forEach(o => {
-
       totalRevenue += Number(o.total_amount || 0);
       totalGST += Number(o.gst_amount || 0);
       adminProfit += Number(o.admin_commission || 0);
       vendorEarnings += Number(o.vendor_earning || 0);
-
     });
 
+    // Vendor ranking (top 5 by revenue)
+    const vendorRankingRaw = await Order.aggregate([
+      { 
+        $match: { 
+          $or: [
+            { payment_status: { $in: ["Paid", "paid", "Success", "success"] } },
+            { status: "Delivered" }
+          ], 
+          ...dateFilter 
+        } 
+      },
+      { $group: { _id: "$vendor_id", revenue: { $sum: "$total_amount" }, orders: { $sum: 1 } } },
+      { $sort: { revenue: -1 } },
+      { $limit: 5 }
+    ]);
 
-    /* ===============================
-       VENDOR RANKING
-    =============================== */
+    const vendorRanking = await Promise.all(vendorRankingRaw.map(async v => {
+      const profile = await VendorProfile.findOne({ vendor_id: v._id });
+      return { shop_name: profile?.shop_name || "N/A", revenue: v.revenue, orders: v.orders };
+    }));
 
-    const [vendorRanking] = await db.query(`
-      SELECT 
-        v.shop_name,
-        SUM(o.total_amount) AS revenue,
-        COUNT(o.id) AS orders
-      FROM vendors v
-      LEFT JOIN orders o 
-      ON v.vendor_id=o.vendor_id 
-      AND o.payment_status='Paid'
-      GROUP BY v.vendor_id
-      ORDER BY revenue DESC
-      LIMIT 5
-    `);
+    // Get ALL approved vendors
+    const allVendors = await Vendor.find({ status: "approved" });
 
+    // Vendor revenue breakdown
+    const vendorRevenue = await Promise.all(allVendors.map(async (vendor) => {
+      const stats = await Order.aggregate([
+        { 
+          $match: { 
+            vendor_id: vendor._id,
+            $or: [
+              { payment_status: { $in: ["Paid", "paid", "Success", "success"] } },
+              { status: "Delivered" }
+            ],
+            ...dateFilter
+          } 
+        },
+        {
+          $group: {
+            _id: "$vendor_id",
+            total_orders: { $sum: 1 },
+            revenue: { $sum: "$total_amount" },
+            vendor_earnings: { $sum: "$vendor_earning" },
+            admin_commission: { $sum: "$admin_commission" },
+            payment_method: { $last: "$payment_method" },
+            payment_status: { $last: "$payment_status" }
+          }
+        }
+      ]);
 
-    /* ===============================
-       VENDOR REVENUE + PAYMENT
-    =============================== */
+      const profile = await VendorProfile.findOne({ vendor_id: vendor._id });
+      const stat = stats[0] || { 
+        total_orders: 0, 
+        revenue: 0, 
+        vendor_earnings: 0, 
+        admin_commission: 0,
+        payment_method: "N/A",
+        payment_status: "N/A"
+      };
 
-   const [vendorRevenue] = await db.query(`
-SELECT 
-  v.vendor_id,
-  v.shop_name,
-  COUNT(o.id) AS total_orders,
-  SUM(o.total_amount) AS revenue,
-  SUM(o.vendor_earning) AS vendor_earnings,
-  SUM(o.admin_commission) AS admin_commission,
-  MAX(o.payment_method) AS payment_method,
-  MAX(o.payment_status) AS payment_status
+      return {
+        ...stat,
+        id: vendor._id,
+        vendor_id: vendor._id,
+        shop_name: profile?.shop_name || "N/A"
+      };
+    }));
 
-FROM vendors v
-
-LEFT JOIN orders o 
-ON v.vendor_id = o.vendor_id
-AND o.payment_status='Paid'
-
-GROUP BY v.vendor_id
-HAVING total_orders > 0
-ORDER BY revenue DESC
-`);
-
+    // Sort by revenue descending
+    vendorRevenue.sort((a, b) => b.revenue - a.revenue);
 
     res.json({
-
-      summary:{
-        totalOrders: orders.length,
-        totalRevenue,
-        totalGST,
-        adminProfit,
-        vendorEarnings
-      },
-
+      summary: { totalOrders: orders.length, totalRevenue, totalGST, adminProfit, vendorEarnings },
       vendorRanking,
       vendorRevenue
-
     });
 
-  } catch(error){
-
+  } catch (error) {
     console.error("Admin Earnings Error:", error);
-
-    res.status(500).json({
-      message:"Earnings fetch failed",
-      error:error.message
-    });
-
+    res.status(500).json({ message: "Earnings fetch failed", error: error.message });
   }
-
 };

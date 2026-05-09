@@ -1,13 +1,8 @@
 const Razorpay = require("razorpay");
 const crypto = require("crypto");
 require("dotenv").config();
-
-
-const generateBillPDF = require("../utils/generateBill");
-const uploadPDF = require("../utils/uploadPDF");
-const sendBillWhatsApp = require("../utils/sendWhatsAppBill");
-
-
+const Order = require("../models/Order");
+const { generateBillAuto } = require("./billController");
 
 // 🔐 Validate Razorpay keys at startup
 if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
@@ -15,10 +10,15 @@ if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
 }
 
 // 🔹 Razorpay instance
+const razorpayKeyId = (process.env.RAZORPAY_KEY_ID || "").trim();
+const razorpayKeySecret = (process.env.RAZORPAY_KEY_SECRET || "").trim();
+
 const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
+  key_id: razorpayKeyId,
+  key_secret: razorpayKeySecret,
 });
+
+console.log("💳 [PaymentController] Key ID:", razorpayKeyId ? `${razorpayKeyId.substring(0, 8)}...${razorpayKeyId.slice(-4)}` : "MISSING");
 
 // ============================
 // 🔹 CREATE RAZORPAY ORDER
@@ -27,14 +27,9 @@ exports.createOrder = async (req, res) => {
   try {
     const { amount } = req.body;
 
-    console.log("➡️ Create order request, amount:", amount);
-
-    // ✅ Validate amount
     const numericAmount = Number(amount);
     if (!numericAmount || isNaN(numericAmount) || numericAmount <= 0) {
-      return res.status(400).json({
-        message: "Invalid amount",
-      });
+      return res.status(400).json({ message: "Invalid amount" });
     }
 
     const options = {
@@ -44,15 +39,13 @@ exports.createOrder = async (req, res) => {
     };
 
     const order = await razorpay.orders.create(options);
-
-    console.log("✅ Razorpay order created:", order.id);
-
-    res.status(200).json(order);
+    res.status(200).json({
+      ...order,
+      key: razorpayKeyId
+    });
   } catch (err) {
     console.error("❌ Razorpay order error:", err);
-    res.status(500).json({
-      message: "Payment order failed",
-    });
+    res.status(500).json({ message: "Payment order failed" });
   }
 };
 
@@ -65,25 +58,16 @@ exports.verifyPayment = async (req, res) => {
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
-      order_id, // 🔥 IMPORTANT
+      order_id,
     } = req.body;
 
-    if (
-      !razorpay_order_id ||
-      !razorpay_payment_id ||
-      !razorpay_signature ||
-      !order_id
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Missing payment details",
-      });
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !order_id) {
+      return res.status(400).json({ success: false, message: "Missing payment details" });
     }
 
     const body = razorpay_order_id + "|" + razorpay_payment_id;
-
     const expectedSignature = crypto
-      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .createHmac("sha256", razorpayKeySecret)
       .update(body)
       .digest("hex");
 
@@ -92,23 +76,21 @@ exports.verifyPayment = async (req, res) => {
     }
 
     /* 🔥 UPDATE ORDER */
-    await db.query(
-      `
-      UPDATE orders
-      SET payment_status = 'Paid',
-          status = 'Preparing',
-          razorpay_payment_id = ?
-      WHERE id = ?
-      `,
-      [razorpay_payment_id, order_id]
-    );
+    await Order.findByIdAndUpdate(order_id, {
+      payment_status: "Paid",
+      status: "Preparing",
+      razorpay_payment_id: razorpay_payment_id
+    });
 
     console.log("✅ Order marked as Paid:", order_id);
 
     /* 🔥 GENERATE BILL */
-    await generateBillAuto(order_id);
-
-    console.log("✅ Bill auto generated");
+    try {
+      await generateBillAuto(order_id);
+      console.log("✅ Bill auto generated");
+    } catch (billErr) {
+      console.error("❌ Bill Generation Error:", billErr);
+    }
 
     res.json({ success: true });
 
@@ -117,4 +99,3 @@ exports.verifyPayment = async (req, res) => {
     res.status(500).json({ success: false });
   }
 };
-module.exports = { paymentSuccess };

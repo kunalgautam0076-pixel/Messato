@@ -282,6 +282,7 @@ const isOnline =
         <table>
           <thead>
             <tr>
+              <th>S.No</th>
               <th>ORDER ID</th>
               <th>USER</th>
               <th>MEAL</th>
@@ -300,8 +301,9 @@ const isOnline =
               </tr>
             )}
 
-            {paginatedOrders.map((o) => (
+            {paginatedOrders.map((o, index) => (
               <tr key={o.id}>
+                <td>{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}</td>
                 <td>#{o.id}</td>
 
                 <td>

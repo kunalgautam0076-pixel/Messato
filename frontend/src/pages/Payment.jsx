@@ -141,6 +141,12 @@ console.log("USER LOCATION:", userLocation);
 
     const data = await res.json();
 
+    if (!res.ok) {
+      alert(`Payment initialization failed: ${data.message || "Invalid Gateway Credentials"}`);
+      setLoading(false);
+      return;
+    }
+
     const options = {
       key: data.key,
       amount: data.amount,

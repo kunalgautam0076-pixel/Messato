@@ -1,10 +1,16 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../config/db");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const crypto = require("crypto");
-const sendEmail = require("../utils/sendEmail");
+const mongoose = require("mongoose");
+
+// Inline Admin model (simple schema)
+const adminSchema = new mongoose.Schema({
+  email: { type: String, required: true, unique: true },
+  password: { type: String, required: true },
+  created_at: { type: Date, default: Date.now }
+});
+const Admin = mongoose.models.Admin || mongoose.model("Admin", adminSchema);
 
 /* =====================
    ADMIN LOGIN
@@ -13,24 +19,19 @@ router.post("/login", async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const [rows] = await db.query(
-      "SELECT * FROM admins WHERE email = ? LIMIT 1",
-      [email]
-    );
+    const admin = await Admin.findOne({ email });
 
-    if (rows.length === 0) {
+    if (!admin) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    const admin = rows[0];
     const match = await bcrypt.compare(password, admin.password);
-
     if (!match) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
     const token = jwt.sign(
-      { id: admin.id, role: "admin" },
+      { id: admin._id, role: "admin" },
       process.env.JWT_SECRET,
       { expiresIn: process.env.JWT_EXPIRES }
     );
@@ -39,40 +40,43 @@ router.post("/login", async (req, res) => {
 
   } catch (err) {
     console.error("LOGIN ERROR:", err.message);
-    return res.status(500).json({ message: "DB timeout or error" });
+    return res.status(500).json({ message: "Server error" });
   }
 });
-
 
 /* =====================
    ADMIN LOGOUT
 ===================== */
 router.post("/logout", (req, res) => {
-  const auth = req.headers.authorization || "";
-  if (auth.startsWith("Bearer ")) {
-    try {
-      const decoded = jwt.verify(auth.split(" ")[1], process.env.JWT_SECRET);
-
-      db.query(
-        `INSERT INTO admin_audit_logs
-         (admin_id, entity, action, description, ip_address)
-         VALUES (?, 'admin', 'logout', 'Admin logged out', ?)`,
-        [decoded.id, req.ip]
-      );
-    } catch {}
-  }
-
+  // JWT is stateless – client simply discards the token
   res.json({ success: true });
 });
 
-app.get("/api/health/db", async (req, res) => {
+/* =====================
+   ADMIN REGISTER
+===================== */
+router.post("/register", async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ message: "Email and password required" });
+  }
+
   try {
-    await db.query("SELECT 1");
-    res.json({ db: "OK" });
+    const existing = await Admin.findOne({ email });
+    if (existing) {
+      return res.status(400).json({ message: "Admin already exists" });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    await Admin.create({ email, password: hashedPassword });
+
+    return res.json({ message: "Admin registered successfully" });
+
   } catch (err) {
-    res.status(500).json({ db: "DOWN" });
+    console.error("REGISTER ERROR:", err);
+    return res.status(500).json({ message: "Server error" });
   }
 });
-
 
 module.exports = router;

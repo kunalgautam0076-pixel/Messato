@@ -1,45 +1,31 @@
 const cron = require("node-cron");
-const db = require("../config/db");
+const UserSubscription = require("../models/UserSubscription");
+const VendorSubscription = require("../models/VendorSubscription");
 
 // 🕛 DAILY CRON – runs every day at 12:05 AM
-cron.schedule("5 0 * * *", () => {
+cron.schedule("5 0 * * *", async () => {
   console.log("🕛 Running subscription expiry cron...");
 
-  // 🔴 EXPIRE USER SUBSCRIPTIONS
-  db.query(
-    `
-    UPDATE user_subscriptions
-    SET status = 'expired'
-    WHERE status = 'active'
-      AND end_date IS NOT NULL
-      AND end_date < CURDATE()
-    `,
-    (err, result) => {
-      if (err) {
-        console.error("❌ USER SUB EXPIRY ERROR:", err);
-      } else {
-        console.log(`✅ User subscriptions expired: ${result.affectedRows}`);
-      }
-    }
-  );
+  const now = new Date();
 
-  // 🔴 EXPIRE VENDOR SUBSCRIPTIONS
-  db.query(
-    `
-    UPDATE vendor_subscriptions
-    SET status = 'expired'
-    WHERE status = 'active'
-      AND end_date IS NOT NULL
-      AND end_date < CURDATE()
-    `,
-    (err, result) => {
-      if (err) {
-        console.error("❌ VENDOR SUB EXPIRY ERROR:", err);
-      } else {
-        console.log(`✅ Vendor subscriptions expired: ${result.affectedRows}`);
-      }
-    }
-  );
+  try {
+    // 🔴 EXPIRE USER SUBSCRIPTIONS
+    const userResult = await UserSubscription.updateMany(
+      { status: "active", end_date: { $ne: null, $lt: now } },
+      { status: "expired" }
+    );
+    console.log(`✅ User subscriptions expired: ${userResult.modifiedCount}`);
+
+    // 🔴 EXPIRE VENDOR SUBSCRIPTIONS
+    const vendorResult = await VendorSubscription.updateMany(
+      { status: "active", end_date: { $ne: null, $lt: now } },
+      { status: "expired" }
+    );
+    console.log(`✅ Vendor subscriptions expired: ${vendorResult.modifiedCount}`);
+
+  } catch (err) {
+    console.error("❌ Subscription expiry cron error:", err);
+  }
 });
 
 module.exports = cron;

@@ -17,16 +17,8 @@ const VendorSideMenu = () => {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    // clear auth data
-    localStorage.removeItem("user");
-  localStorage.removeItem("token");
-  localStorage.removeItem("role");
-  localStorage.removeItem("isLoggedIn");
-
-  navigate("/user-login", { replace: true });
-
     localStorage.clear();
-    navigate("/user-login");
+    navigate("/user-login", { replace: true });
   };
 
   return (
@@ -81,7 +73,7 @@ const VendorSideMenu = () => {
           <FiSettings /> Settings
         </NavLink>
 
-        <button className="/vendor-dashboard/logout-btn" onClick={handleLogout}>
+        <button className="menu-link logout-btn" onClick={handleLogout}>
           <FiLogOut /> Logout
         </button>
       </div>

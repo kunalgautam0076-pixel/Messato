@@ -11,43 +11,19 @@ import CartDrawer from "./CartDrawer";
 // import { io } from "socket.io-client";
 // const socket = io("http://localhost:5000", { withCredentials: true });
 
-/* ─────────────────────────────────────────────────────
-   ROLE DETECTION
-   Single "token" key for both user and vendor.
-   Role determined by which localStorage object exists:
-     vendor login → saves JSON to "vendor" key
-     user login   → saves JSON to "user" key
-───────────────────────────────────────────────────── */
-const getRole = () => {
-  try {
-    const v = localStorage.getItem("vendor");
-    if (v && JSON.parse(v)?.id) return "vendor";
-    const u = localStorage.getItem("user");
-    if (u && JSON.parse(u)?.id) return "user";
-    return null;
-  } catch {
-    return null;
-  }
-};
+import { useAuth } from "./AuthContext";
 
 /* ─────────────────────────────────────────────────────
    ROOT NAVBAR — switches between User ↔ Vendor
    Re-checks on every route change (covers post-login redirect)
-───────────────────────────────────────────────────── */
+ ───────────────────────────────────────────────────── */
 const Navbar = () => {
-  const locationPath    = useLocation().pathname;
-const role = useMemo(() => getRole(), [locationPath]);
+  const { user, vendor, role } = useAuth();
 
   if (role === "vendor") {
-    const vendor = (() => {
-      try { return JSON.parse(localStorage.getItem("vendor")); } catch { return {}; }
-    })();
     return <VendorNavbar vendor={vendor} />;
   }
 
-  const user = (() => {
-    try { return JSON.parse(localStorage.getItem("user")); } catch { return null; }
-  })();
   return <UserNavbar user={user} />;
 };
 
@@ -57,9 +33,7 @@ const role = useMemo(() => getRole(), [locationPath]);
 const UserNavbar = ({ user }) => {
   const navigate     = useNavigate();
   const locationPath = useLocation().pathname;
-
-  const token      = localStorage.getItem("token");
-  const isLoggedIn = Boolean(user);
+  const { logout, isLoggedIn, token } = useAuth();
 
   const { cart }              = useCart();
   const { cartOpen, setCartOpen } = useCart();
@@ -212,7 +186,7 @@ const UserNavbar = ({ user }) => {
     if (!confirmLogout) return;
     setLoggingOut(true);
     setTimeout(() => {
-      localStorage.clear();
+      logout();
       setLoggingOut(false);
       navigate("/", { replace: true });
     }, 1200);
@@ -351,7 +325,7 @@ const UserNavbar = ({ user }) => {
 ═══════════════════════════════════════════════════ */
 const VendorNavbar = ({ vendor: initialVendor }) => {
   const navigate = useNavigate();
-  const token    = localStorage.getItem("token"); // single shared token
+  const { logout, token } = useAuth();
 
   const [vendor, setVendor]             = useState(initialVendor || {});
   const [isActive, setIsActive]         = useState(Boolean(initialVendor?.is_active));
@@ -474,11 +448,10 @@ const VendorNavbar = ({ vendor: initialVendor }) => {
     if (!window.confirm("Logout from vendor panel?")) return;
     setLoggingOut(true);
     setTimeout(() => {
-      localStorage.removeItem("vendor");
-      localStorage.removeItem("token");
+      logout();
+
       setLoggingOut(false);
-      window.dispatchEvent(new Event("auth-changed"));
-      navigate("/user-login", { replace: true });
+      navigate("/", { replace: true });
     }, 1200);
   };
 

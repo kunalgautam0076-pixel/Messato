@@ -1,76 +1,61 @@
-
-
-
 const express = require("express");
 const router = express.Router();
-const db = require("../config/db");
+const Vendor = require("../models/Vendor");
+const VendorProfile = require("../models/VendorProfile");
+const Menu = require("../models/Menu");
+const Order = require("../models/Order");
+const VendorNotification = require("../models/VendorNotification");
 const { verifyUser } = require("../middleware/authMiddleware");
-const auditLog = require("../middleware/auditLogger");
-
-
-router.get(
-  "/vendors/:vendorId/menus",
-  verifyUser("admin"),
-  async (req, res) => {
-    try {
-      const { vendorId } = req.params;
-
-      const [menus] = await db
-        .query(
-          "SELECT * FROM menu WHERE vendor_id = ?",
-          [vendorId]
-        );
-
-      res.json(menus);
-    } catch (err) {
-      console.error("ADMIN FETCH MENUS ERROR:", err);
-      res.status(500).json({ message: "Failed to fetch vendor menus" });
-    }
-  }
-);
-
-
+const mongoose = require("mongoose");
+console.log("🛠️ adminVendors.js loaded");
 
 /* =========================
    GET ALL VENDORS (SEARCH)
-   ✅ UPDATED: JOIN vendor_profiles
 ========================= */
 router.get("/", verifyUser("admin"), async (req, res) => {
   try {
     const q = req.query.q || "";
-    const like = `%${q}%`;
+    
+    // Find vendor profiles matching search
+    const profiles = await VendorProfile.find({
+      $or: [
+        { shop_name: new RegExp(q, "i") },
+        { owner_name: new RegExp(q, "i") },
+        { location: new RegExp(q, "i") }
+      ]
+    });
 
-    const sql = `
-SELECT 
-  v.vendor_id AS id,
-  vp.shop_name,
-  vp.owner_name,
-  vp.mobile AS phone,
-  vp.location,
-  v.status,
-  v.reject_reason,
-  COUNT(DISTINCT m.id) AS menu_count,
-  COUNT(DISTINCT o.id) AS paid_orders
-FROM vendors v
-LEFT JOIN vendor_profiles vp 
-  ON vp.vendor_id = v.vendor_id
-LEFT JOIN menu m
-  ON m.vendor_id = v.vendor_id
-LEFT JOIN orders o
-  ON o.vendor_id = v.vendor_id 
-     AND o.payment_status = 'paid'
-WHERE 
-  vp.shop_name LIKE ?
-  OR vp.owner_name LIKE ?
-  OR vp.location LIKE ?
-GROUP BY v.vendor_id
-ORDER BY v.vendor_id DESC
-`;
+    const vendorIds = profiles.map(p => p.vendor_id);
 
+    // Find vendors
+    const vendors = await Vendor.find({ _id: { $in: vendorIds } }).sort({ _id: -1 });
 
+    // Aggregate counts (Menu & Orders)
+    const result = await Promise.all(vendors.map(async (v) => {
+      const profile = profiles.find(p => p.vendor_id.toString() === v._id.toString());
+      const menuCount = await Menu.countDocuments({ vendor_id: v._id });
+      const orderCount = await Order.countDocuments({ 
+        vendor_id: v._id, 
+        $or: [
+          { payment_status: { $in: ["Paid", "paid", "Success", "success"] } },
+          { status: "Delivered" }
+        ]
+      });
 
-    const [rows] = await db.query(sql, [like, like, like]);
-    res.json(rows);
+      return {
+        id: v._id,
+        shop_name: profile?.shop_name || "N/A",
+        owner_name: profile?.owner_name || "N/A",
+        phone: profile?.mobile || "N/A",
+        location: profile?.location || "N/A",
+        status: v.status,
+        reject_reason: v.reject_reason,
+        menu_count: menuCount,
+        paid_orders: orderCount
+      };
+    }));
+
+    res.json(result);
   } catch (err) {
     console.error("❌ Vendor fetch error:", err);
     res.status(500).json({ message: "Vendor fetch failed" });
@@ -82,14 +67,9 @@ ORDER BY v.vendor_id DESC
 ========================= */
 router.get("/list/simple", verifyUser("admin"), async (req, res) => {
   try {
-    const [rows] = await db.query(
-      `
-      SELECT vendor_id AS id, shop_name
-      FROM vendor_profiles
-      ORDER BY shop_name
-      `
-    );
-    res.json(rows);
+    const profiles = await VendorProfile.find({}, "vendor_id shop_name").sort({ shop_name: 1 });
+    const result = profiles.map(p => ({ id: p.vendor_id, shop_name: p.shop_name }));
+    res.json(result);
   } catch (err) {
     console.error("❌ Vendor dropdown error:", err);
     res.status(500).json([]);
@@ -97,309 +77,134 @@ router.get("/list/simple", verifyUser("admin"), async (req, res) => {
 });
 
 /* =========================
-   ❌ OLD BASIC VENDOR ROUTE
-   (PATH RENAMED – NOT REMOVED)
-========================= */
-router.get("/basic/:id", verifyUser("admin"), async (req, res) => {
-  try {
-    const [rows] = await db.query(
-      "SELECT * FROM vendors WHERE vendor_id=?",
-      [req.params.id]
-    );
-
-    if (!rows.length) {
-      return res.status(404).json({ message: "Vendor not found" });
-    }
-
-    res.json(rows[0]);
-  } catch (err) {
-    console.error("❌ Vendor detail error:", err);
-    res.status(500).json({ message: "DB error" });
-  }
-});
-
-/* =====================================================
-   ❌ OLD STATUS ROUTE
-   (PATH RENAMED – NOT REMOVED)
-===================================================== */
-router.put(
-  "/:id/status_old",
-  verifyUser("admin"),
-  auditLog({
-    entity: "vendor",
-    action: "update",
-    description: "Vendor status updated (OLD)",
-    getEntityId: (req) => req.params.id
-  }),
-  async (req, res) => {
-    return res.status(400).json({
-      message: "Old status route disabled. Use updated logic below."
-    });
-  }
-);
-
-/* =========================
    APPROVE VENDOR
 ========================= */
-router.post(
-  "/:id/approve",
-  verifyUser("admin"),
-  async (req, res) => {
+router.post("/:id/approve", verifyUser("admin"), async (req, res) => {
+  try {
     const vendorId = req.params.id;
 
-    try {
-      await db.query(
-        `
-        UPDATE vendors 
-        SET status='approved', reject_reason=NULL, resubmitted=0 
-        WHERE vendor_id=?
-        `,
-        [vendorId]
-      );
+    await Vendor.findByIdAndUpdate(vendorId, {
+      status: "approved",
+      reject_reason: null,
+      resubmitted: false
+    });
 
-      await db.query(
-        `
-        INSERT INTO vendor_notifications (vendor_id, title, message)
-        VALUES (?, ?, ?)
-        `,
-        [
-          vendorId,
-          "Profile Approved ✅",
-          "Congratulations! Your shop profile has been approved."
-        ]
-      );
+    await VendorNotification.create({
+      vendor_id: vendorId,
+      title: "Profile Approved ✅",
+      message: "Congratulations! Your shop profile has been approved."
+    });
 
-      res.json({ message: "Vendor approved & notified" });
-    } catch (err) {
-      console.error(err);
-      res.status(500).json({ message: "Approve failed" });
-    }
-  }
-);
-
-
-
-router.put("/:vendorId/documents/:docId/status", verifyUser("admin"), async (req, res) => {
-  const { status, reason } = req.body;
-
-  try {
-    await db.query(
-      `UPDATE vendor_documents 
-       SET status=?, reject_reason=?, verified_by=?, verified_at=NOW()
-       WHERE id=?`,
-      [status, status === "rejected" ? reason : null, req.user.id, req.params.docId]
-    );
-
-    res.json({ success: true });
+    res.json({ message: "Vendor approved & notified" });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "Update failed" });
+    res.status(500).json({ message: "Approve failed" });
   }
 });
 
-
-
 /* =========================
-   ✅ REAL STATUS UPDATE
+   UPDATE STATUS
 ========================= */
-router.put(
-  "/:id/status",
-  verifyUser("admin"),
-  auditLog({
-    entity: "vendor",
-    action: "update",
-    description: "Vendor status updated",
-    getEntityId: (req) => req.params.id
-  }),
-  async (req, res) => {
+router.put("/:id/status", verifyUser("admin"), async (req, res) => {
+  try {
     const { status, reason } = req.body;
-
     if (!["approved", "rejected"].includes(status)) {
       return res.status(400).json({ message: "Invalid status" });
     }
 
-    try {
-      await db.query(
-        `
-        UPDATE vendors
-        SET status=?, reject_reason=?
-        WHERE vendor_id=?
-        `,
-        [
-          status,
-          status === "rejected" ? reason || "Not specified" : null,
-          req.params.id
-        ]
-      );
+    await Vendor.findByIdAndUpdate(req.params.id, {
+      status,
+      reject_reason: status === "rejected" ? reason || "Not specified" : null
+    });
 
-      await db.query(
-        `
-        INSERT INTO vendor_notifications (vendor_id, title, message)
-        VALUES (?, ?, ?)
-        `,
-        [
-          req.params.id,
-          status === "approved"
-            ? "Vendor Approved 🎉"
-            : "Vendor Rejected ❌",
-          status === "approved"
-            ? "Your vendor account has been approved."
-            : `Rejected. Reason: ${reason}`
-        ]
-      );
+    await VendorNotification.create({
+      vendor_id: req.params.id,
+      title: status === "approved" ? "Vendor Approved 🎉" : "Vendor Rejected ❌",
+      message: status === "approved" ? "Your vendor account has been approved." : `Rejected. Reason: ${reason}`
+    });
 
-      res.json({ success: true, status });
-    } catch (err) {
-      console.error("❌ Vendor status update error:", err);
-      res.status(500).json({ message: "Vendor update failed" });
-    }
+    res.json({ success: true, status });
+  } catch (err) {
+    console.error("❌ Vendor status update error:", err);
+    res.status(500).json({ message: "Vendor update failed" });
   }
-);
+});
 
 /* =========================
    REJECT VENDOR
 ========================= */
-router.post(
-  "/:id/reject",
-  verifyUser("admin"),
-  async (req, res) => {
+router.post("/:id/reject", verifyUser("admin"), async (req, res) => {
+  try {
     const { reason } = req.body;
+    if (!reason) return res.status(400).json({ message: "Reject reason required" });
 
-    if (!reason) {
-      return res.status(400).json({ message: "Reject reason required" });
-    }
+    await Vendor.findByIdAndUpdate(req.params.id, {
+      status: "rejected",
+      reject_reason: reason,
+      resubmitted: false
+    });
 
-    try {
-      await db.query(
-        `
-        UPDATE vendors 
-        SET status='rejected', reject_reason=?, resubmitted=0 
-        WHERE vendor_id=?
-        `,
-        [reason, req.params.id]
-      );
+    await VendorNotification.create({
+      vendor_id: req.params.id,
+      title: "Profile Rejected ❌",
+      message: `Your profile was rejected. Reason: ${reason}`
+    });
 
-      await db.query(
-        `
-        INSERT INTO vendor_notifications (vendor_id, title, message)
-        VALUES (?, ?, ?)
-        `,
-        [
-          req.params.id,
-          "Profile Rejected ❌",
-          `Your profile was rejected. Reason: ${reason}`
-        ]
-      );
-
-      res.json({ message: "Vendor rejected & notified" });
-    } catch (err) {
-      console.error("Reject vendor error:", err);
-      res.status(500).json({ message: "Reject failed" });
-    }
+    res.json({ message: "Vendor rejected & notified" });
+  } catch (err) {
+    console.error("Reject vendor error:", err);
+    res.status(500).json({ message: "Reject failed" });
   }
-);
+});
+
+/* =========================================
+   GET VENDOR MENUS
+========================================= */
+router.get("/:vendorId/menus", verifyUser("admin"), async (req, res) => {
+  console.log("📥 FETCH VENDOR MENUS HIT:", req.params.vendorId);
+  try {
+    const menus = await Menu.find({ vendor_id: req.params.vendorId }).sort({ created_at: -1 });
+    
+    // Compatibility mapping: convert image array to string for frontend
+    const formatted = menus.map(m => {
+      const menuObj = m.toObject();
+      const imgs = Array.isArray(menuObj.image) ? menuObj.image : (menuObj.image ? [menuObj.image] : []);
+      return {
+        ...menuObj,
+        image: imgs[0] || "",
+        images: imgs
+      };
+    });
+
+    res.json(formatted);
+  } catch (err) {
+    console.error("❌ ADMIN VENDOR MENUS ERROR:", err);
+    res.status(500).json({ message: "Failed to fetch menus" });
+  }
+});
 
 /* =========================
-   ✅ FINAL FULL VENDOR PROFILE
-   (USED BY FRONTEND VIEW DETAILS)
+   FINAL FULL VENDOR PROFILE
 ========================= */
 router.get("/:id", verifyUser("admin"), async (req, res) => {
   try {
-    const sql = `
-      SELECT 
-        v.vendor_id,
-        v.status,
-        v.reject_reason,
-        v.breakfast,
-        v.lunch,
-        v.dinner,
+    const vendor = await Vendor.findById(req.params.id);
+    const profile = await VendorProfile.findOne({ vendor_id: req.params.id });
 
-        vp.shop_name,
-        vp.owner_name,
-        vp.email,
-        vp.mobile,
-        vp.experience,
-        vp.description,
-        vp.profile_image,
+    if (!vendor) return res.status(404).json({ message: "Vendor not found" });
 
-        vp.location,
-        vp.town,
-        vp.service_radius,
+    const result = {
+      ...vendor.toObject(),
+      ...profile?.toObject(),
+      id: vendor._id
+    };
 
-        vp.pure_veg,
-        vp.jain_food,
-        vp.satvik,
-        vp.special_diet,
-        vp.cuisine,
-        vp.onion_garlic,
-        vp.operating_days,
-
-        vp.fssai_number,
-        vp.fssai_certificate,
-        vp.gst_certificate,
-        vp.shop_act_license,
-
-        vp.account_holder,
-        vp.bank_name,
-        vp.account_number,
-        vp.ifsc_code,
-        vp.branch_name
-      FROM vendors v
-      LEFT JOIN vendor_profiles vp 
-        ON vp.vendor_id = v.vendor_id
-      WHERE v.vendor_id = ?
-      LIMIT 1
-    `;
-
-    const [rows] = await db.query(sql, [req.params.id]);
-
-    if (!rows.length) {
-      return res.status(404).json({ message: "Vendor not found" });
-    }
-
-    res.json(rows[0]);
+    res.json(result);
   } catch (err) {
     console.error("❌ Vendor detail error:", err);
     res.status(500).json({ message: "DB error" });
   }
 });
-
-router.get(
-  "/vendors/:vendorId/menus",
-  verifyUser("admin"), // 🔥 THIS WAS MISSING / WRONG
-  async (req, res) => {
-    try {
-      const { vendorId } = req.params;
-
-      const [rows] = await db.query(
-        `
-        SELECT
-          id,
-          vendor_id,
-          name,
-          description,
-          price,
-          image,
-          cuisine,
-          meal_type,
-          food_type,
-          category,
-          is_available
-        FROM menu
-        WHERE vendor_id = ?
-        ORDER BY created_at DESC
-        `,
-        [vendorId]
-      );
-
-      res.json(rows);
-    } catch (err) {
-      console.error("❌ ADMIN VENDOR MENUS ERROR:", err);
-      res.status(500).json({ message: "Failed to fetch menus" });
-    }
-  }
-);
-
 
 /* =========================
    VENDOR REVENUE STATS
@@ -407,36 +212,23 @@ router.get(
 router.get("/:id/stats", verifyUser("admin"), async (req, res) => {
   try {
     const vendorId = req.params.id;
+    const stats = await Order.aggregate([
+      { 
+        $match: { 
+          vendor_id: new mongoose.Types.ObjectId(vendorId), 
+          $or: [
+            { payment_status: { $in: ["Paid", "paid", "Success", "success"] } },
+            { status: "Delivered" }
+          ]
+        } 
+      },
+      { $group: { _id: null, total_orders: { $sum: 1 }, total_revenue: { $sum: "$total_amount" } } }
+    ]);
 
-    const [rows] = await db.query(
-      `
-      SELECT 
-        COUNT(*) AS total_orders,
-        COALESCE(SUM(total_amount), 0) AS total_revenue
-      FROM orders
-      WHERE vendor_id = ?
-        AND payment_status = 'paid'
-      `,
-      [vendorId]
-    );
-
-    res.json(rows[0]);
+    res.json(stats[0] || { total_orders: 0, total_revenue: 0 });
   } catch (err) {
     console.error("❌ Vendor stats error:", err);
     res.status(500).json({ message: "Failed to fetch vendor stats" });
-  }
-});
-
-router.get("/:id/documents", verifyUser("admin"), async (req, res) => {
-  try {
-    const [rows] = await db.query(
-      "SELECT * FROM vendor_documents WHERE vendor_id=?",
-      [req.params.id]
-    );
-    res.json(rows);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json([]);
   }
 });
 

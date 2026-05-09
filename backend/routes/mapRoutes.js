@@ -1,24 +1,9 @@
 const express = require("express");
 const router = express.Router();
-const mysql = require("mysql2/promise");
-const { URL } = require("url");
-const axios = require("axios");
-
-// 🔥 Use native fetch (Node 18+)
-const fetch = global.fetch;
-
-/* =========================
-   🔹 DB CONNECTION
-========================= */
-const dbUrl = new URL(process.env.MYSQL_SERVICE_URL);
-const db = mysql.createPool({
-  host: dbUrl.hostname,
-  port: dbUrl.port,
-  user: dbUrl.username,
-  password: dbUrl.password,
-  database: dbUrl.pathname.replace("/", ""),
-  ssl: { rejectUnauthorized: false },
-});
+const Vendor = require("../models/Vendor");
+const VendorProfile = require("../models/VendorProfile");
+const Review = require("../models/Review");
+const mongoose = require("mongoose");
 
 /* =========================
    GET NEARBY TIFFIN VENDORS
@@ -31,57 +16,64 @@ router.get("/nearby", async (req, res) => {
       return res.status(400).json({ message: "Lat & Lng required" });
     }
 
-    // ✅ convert to numbers
     lat = Number(lat);
     lng = Number(lng);
-    const r = Number(radius);
+    const radiusKm = Number(radius);
 
     if (isNaN(lat) || isNaN(lng)) {
       return res.status(400).json({ message: "Invalid coordinates" });
     }
 
-    const [rows] = await db.query(
-      `
-      SELECT
-        vendor_id,
-        shop_name,
-        rating,
-        latitude,
-        longitude,
+    // Haversine calculation in JS (since we don't have geo-spatial index yet)
+    const vendors = await Vendor.find({
+      latitude: { $ne: null },
+      longitude: { $ne: null },
+      status: "approved",
+      is_active: true
+    });
 
-        (
-          6371 * ACOS(
-            LEAST(1,
-              COS(RADIANS(?)) *
-              COS(RADIANS(latitude)) *
-              COS(RADIANS(longitude) - RADIANS(?)) +
-              SIN(RADIANS(?)) *
-              SIN(RADIANS(latitude))
-            )
-          )
-        ) AS distance
+    const result = await Promise.all(vendors.map(async (v) => {
+      // Calculate distance
+      const R = 6371;
+      const dLat = (v.latitude - lat) * Math.PI / 180;
+      const dLon = (v.longitude - lng) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat * Math.PI / 180) * Math.cos(v.latitude * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      const distance = R * c;
 
-      FROM vendors
+      if (distance > radiusKm) return null;
 
-      WHERE
-        latitude IS NOT NULL
-        AND longitude IS NOT NULL
-        AND status = 'approved'
-        AND is_active = 1
+      // Get rating
+      const ratingData = await Review.aggregate([
+        { $match: { vendor_id: v._id, status: "active" } },
+        { $group: { _id: null, avgRating: { $avg: "$rating" } } }
+      ]);
 
-      HAVING distance <= ?
-      ORDER BY distance ASC
-      `,
-      [lat, lng, lat, r]
-    );
+      // Get profile for image and area
+      const profile = await VendorProfile.findOne({ vendor_id: v._id });
 
-    res.json(rows);
+      return {
+        vendor_id: v._id,
+        shop_name: v.shop_name,
+        rating: ratingData[0]?.avgRating ? Number(ratingData[0].avgRating.toFixed(1)) : 0,
+        latitude: v.latitude,
+        longitude: v.longitude,
+        distance: Number(distance.toFixed(2)),
+        image: profile?.shop_image || null,
+        area: v.area || profile?.area || null,
+        location: v.location || profile?.location || null
+      };
+    }));
+
+    const filtered = result.filter(Boolean).sort((a, b) => a.distance - b.distance);
+    res.json(filtered);
+
   } catch (err) {
     console.error("Nearby vendors error:", err);
     res.status(500).json({ message: "Server error" });
   }
 });
-
-
 
 module.exports = router;

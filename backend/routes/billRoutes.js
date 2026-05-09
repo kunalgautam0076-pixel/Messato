@@ -1,27 +1,55 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../config/db");
+const Bill = require("../models/Bill");
+const Order = require("../models/Order");
+const User = require("../models/User");
 const { generateBill } = require("../controllers/billController");
-
 
 /* =========================
    📄 GET ALL BILLS (ADMIN)
 ========================= */
 router.get("/", async (req, res) => {
   try {
-    const [rows] = await db.query(`
-      SELECT 
-        b.id,
-        b.order_id,
-        b.total_amount,
-        b.bill_url,
-        u.user_number AS phone
-      FROM bills b
-      JOIN users u ON b.user_id = u.id
-      ORDER BY b.created_at DESC
-    `);
+    const bills = await Bill.find()
+      .populate({
+        path: "order_id",
+        populate: [
+          { path: "user_id", select: "user_number phone" },
+          { path: "vendor_id", select: "phone" }
+        ]
+      })
+      .sort({ created_at: -1 });
 
-    res.json(rows);
+    const Vendor = require("../models/Vendor"); // Ensure Vendor model is available
+
+    const formatted = await Promise.all(bills.map(async b => {
+      const order = b.order_id;
+      let user = order?.user_id;
+      const vendor = order?.vendor_id;
+      
+      // 🕵️ EXTRA CHECK: If user is null but user_id exists, it might be a Vendor ID
+      if (!user && order?.user_id) {
+        // We can't use population easily if ref is fixed, so we fetch manually
+        try {
+          const vendorAsUser = await Vendor.findById(order.user_id).select("phone");
+          if (vendorAsUser) {
+             user = { user_number: vendorAsUser.phone };
+          }
+        } catch (e) {}
+      }
+
+      const phoneNumber = user?.user_number || user?.phone || vendor?.phone || "N/A";
+
+      return {
+        id: b._id,
+        order_id: order?._id,
+        total_amount: order?.total_amount,
+        bill_url: b.bill_url,
+        phone: phoneNumber
+      };
+    }));
+
+    res.json(formatted);
   } catch (err) {
     console.error("Fetch Bills Error:", err);
     res.status(500).json({ message: "Server error" });
@@ -33,60 +61,22 @@ router.get("/", async (req, res) => {
 ========================= */
 router.post("/generate/:orderId", generateBill);
 
-// /* =========================
-//    📤 SEND WHATSAPP BILL
-// ========================= */
-// router.post("/:billId/send", async (req, res) => {
-//   try {
-//     const { billId } = req.params;
-
-//     const [[bill]] = await db.query(`
-//   SELECT b.*, u.user_number
-//   FROM bills b
-//   JOIN users u ON b.user_id = u.id
-//   WHERE b.id = ?
-// `, [billId]);
-
-
-//     if (!bill) {
-//       return res.status(404).json({ message: "Bill not found" });
-//     }
-
-//     await sendWhatsApp(
-//       bill.user_number,
-//       `Download Bill:/http://localhost:5000${bill.bill_url}`
-//     );
-
-//     res.json({ success: true, message: "Bill sent on WhatsApp" });
-
-//   } catch (err) {
-//     console.error("🔥 FULL ERROR:", err);
-//     res.status(500).json({ message: err.message });
-//   }
-// });
-
-
+/* =========================
+   📊 BILL SUMMARY
+========================= */
 router.get("/summary", async (req, res) => {
   try {
+    const revenueData = await Order.aggregate([
+      { $match: { payment_status: { $in: ["Paid", "paid", "Completed", "Success"] } } },
+      { $group: { _id: null, totalRevenue: { $sum: "$total_amount" } } }
+    ]);
 
-    // Revenue from PAID orders (same as dashboard)
-    const [[revenue]] = await db.query(`
-      SELECT COALESCE(SUM(total_amount),0) as totalRevenue
-      FROM orders
-      WHERE payment_status IN ('Paid','paid','Completed','Success')
-    `);
-
-    // Bills count from bills table
-    const [[count]] = await db.query(`
-      SELECT COUNT(*) as totalBills
-      FROM bills
-    `);
+    const totalBills = await Bill.countDocuments({});
 
     res.json({
-      totalRevenue: revenue.totalRevenue,
-      totalBills: count.totalBills
+      totalRevenue: revenueData[0]?.totalRevenue || 0,
+      totalBills
     });
-
   } catch (err) {
     console.error("Summary error:", err);
     res.status(500).json({ message: "Server error" });
